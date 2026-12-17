@@ -1,0 +1,7 @@
+tracks=4439 vias=644
+track widths mm: [0.09, 0.108, 0.135, 0.18, 0.3, 0.4]
+via dia/drill mm: [(0.5, 0.25)]
+unconnected items (connectivity): 0
+nets with pads: 179
+DRC violation counts: {'silk_overlap': 15, 'silk_over_copper': 73, 'lib_footprint_issues': 141, 'silk_edge_clearance': 47, 'courtyards_overlap': 17}
+unconnected nets: []

@@ -1,0 +1,1133 @@
+; Payload CLEAR2: inteiros exatos AB% (int16) / AB! (int32) em RAM alta.
+; GERADO por gen_payload.py a partir de ../frente-d/trampolins2.asm
+; (trechos de inteiros apenas; graficos/CIRCLE ja estao na ROM).
+; Nao editar a mao: editar gen_payload.py / trampolins2.asm.
+; Montador: z88dk-z80asm -b -o=mc1000a-payload-inteiros.bin mc1000a-payload-inteiros.asm
+; (checksum ja ajustado nesta copia: reproduz o payload byte a byte)
+;
+; Layout em $3800 (himem=$3800 apos o CLEAR2):
+;   +0    tabela de 30 JP (90 B), copiada p/ os vetores $0070 na ativacao
+;   +90   'I','A',versao,pad,len,checksum (8 B) em $385A
+;   +98   codigo dos inteiros + wrappers de despacho em $3862
+; Checksum: soma16 das palavras LE de toda a imagem == 0.
+; TYPE $038C: 0 float, 1 string, 2 int16, 3 int32
+; FAC $03BF: float MBF ou int32 cru little-endian quando TYPE>=2
+        org $3800
+payload_start:
+
+        jp parse_suffix   ; V0 $3800
+        jp var_create   ; V1 $3803
+        jp let_dispatch   ; V2 $3806
+        jp store_dispatch   ; V3 $3809
+        jp alloc_size   ; V4 $380C
+        jp array_found   ; V5 $380F
+        jp offset_scale   ; V6 $3812
+        jp gc_simple   ; V7 $3815
+        jp gc_array   ; V8 $3818
+        jp primary_clear   ; V9 $381B
+        jp eval_entry   ; V10 $381E
+        jp op_push   ; V11 $3821
+        jp check_numeric   ; V12 $3824
+        jp op_add   ; V13 $3827
+        jp op_sub   ; V14 $382A
+        jp op_mul   ; V15 $382D
+        jp op_div   ; V16 $3830
+        jp op_pow   ; V17 $3833
+        jp op_and   ; V18 $3836
+        jp op_or   ; V19 $3839
+        jp op_rel   ; V20 $383C
+        jp neg_tramp   ; V21 $383F
+        jp print_tramp   ; V22 $3842
+        jp parse_num   ; V23 $3845
+        jp func_entry   ; V24 $3848
+        jp next_load   ; V25 $384B
+        jp next_add   ; V26 $384E
+        jp error_entry   ; V27 $3851
+        jp e51d_entry   ; V28 $3854
+        jp check_string   ; V29 $3857
+
+        defb "IA"       ; magico em $385A
+        defb 1          ; versao do contrato
+        defb 0          ; pad (alinha len/checksum)
+        defw payload_end-payload_start
+        defw $D791       ; checksum em $3860 (soma16 das palavras LE da imagem == 0)
+payload_code:           ; $3862
+
+FAC     equ $03BF
+TYPE    equ $038C
+TMP32   equ $0362
+ACC64   equ $0366
+SIGNB   equ $036E
+OPID    equ $036F
+SAVBC   equ $0370
+SAVHL   equ $0372
+MUL64   equ $0376
+OVFLIT  equ $038B
+
+; ===== sec_a (trampolins2.asm:17-461, 728 bytes) =====
+chunk_sec_a_start:
+; ---------- sufixo em $E4A9: B,C nome; A char; HL texto ----------
+parse_suffix:
+        cp '$'
+        jr z,ps_str
+        cp '%'
+        jr z,ps_i16
+        cp '!'
+        jr z,ps_i32
+        xor a
+        ld (TYPE),a
+        jp $E4B7
+ps_str: ld a,1
+        ld (TYPE),a
+        ld ($0390),a
+        ld a,c
+        or $80
+        ld c,a
+        jr ps_adv
+ps_i16: ld a,2
+        ld (TYPE),a
+        ld a,c
+        xor $40
+        ld c,a
+        jr ps_adv
+ps_i32: ld a,3
+        ld (TYPE),a
+        ld a,b
+        or $80
+        ld b,a
+        ld a,c
+        or $80
+        ld c,a
+ps_adv: push bc
+        call $DDA0
+        pop bc
+        jp $E4B7
+
+; BC nome -> A tipo 0/1/2/3 (preserva BC,DE,HL)
+decode_name:
+        bit 7,b
+        jr nz,dn_b80
+        bit 7,c
+        jr nz,dn_str
+        ld a,c
+        or a
+        jr z,dn_float
+        cp $30
+        jr c,dn_i16chk
+        cp $3A
+        jr c,dn_float
+        cp $41
+        jr c,dn_i16chk
+        cp $5B
+        jr c,dn_float
+dn_i16chk2:
+        ld a,2
+        ret
+dn_float:
+        xor a
+        ret
+dn_i16chk:
+        ld a,2
+        ret
+dn_str: ld a,1
+        ret
+dn_b80: bit 7,c
+        jr z,dn_float   ; DEF FN
+        ld a,3
+        ret
+
+; ---------- helpers ----------
+copy4:  ld bc,4
+        ldir
+        ret
+zero_b: xor a           ; HL destino, B bytes
+zb1:    ld (hl),a
+        inc hl
+        djnz zb1
+        ret
+neg_hl: or a            ; nega 4 bytes em HL
+        ld b,4
+nh1:    ld a,0
+        sbc a,(hl)
+        ld (hl),a
+        inc hl
+        djnz nh1
+        ret
+shl_b:  push bc
+        push hl
+        or a
+sl1:    rl (hl)
+        inc hl
+        djnz sl1
+        pop hl
+        pop bc
+        ret
+shr_b:  push bc
+        push hl
+        or a
+sr1:    rr (hl)
+        dec hl
+        djnz sr1
+        pop hl
+        pop bc
+        ret
+add_b:  or a            ; (DE)+=(HL), B bytes
+ab1:    ld a,(de)
+        adc a,(hl)
+        ld (de),a
+        inc hl
+        inc de
+        djnz ab1
+        ret
+fac_tmp:
+        ld hl,FAC
+        ld de,TMP32
+        jr copy4
+tmp_fac:
+        ld hl,TMP32
+        ld de,FAC
+        jr copy4
+
+; ---------- leitura de variavel em $E392 ----------
+var_load:
+        call $E484
+var_create:
+        push hl
+        ex de,hl
+        ld (FAC),hl
+        ld a,(TYPE)
+        cp 2
+        jr nc,vl_int
+        ld a,($0390)
+        or a
+        call z,$ED11
+        pop hl
+        ret
+vl_int: call var_load_int
+        pop hl
+        ret
+
+; ---------- int exato -> float (se TYPE>=2) ----------
+int2float_if:
+        ld a,(TYPE)
+        cp 2
+        ret c
+        push bc
+        push de
+        push hl
+        xor a
+        ld (TYPE),a
+        call fac_tmp
+        ld a,(TMP32+3)
+        ld (SIGNB),a
+        or a
+        jp p,i2f_abs
+        ld hl,TMP32
+        call neg_hl
+i2f_abs:
+        ld hl,TMP32
+        ld a,(hl)
+        inc hl
+        or (hl)
+        inc hl
+        or (hl)
+        inc hl
+        or (hl)
+        jr nz,i2f_nz
+        ld hl,FAC
+        ld b,4
+        call zero_b
+        jr i2f_done
+i2f_nz: ld b,31
+i2f_norm:
+        bit 7,(hl)
+        jr nz,i2f_pack
+        push bc
+        ld hl,TMP32
+        ld b,4
+        call shl_b
+        pop bc
+        ld hl,TMP32+3
+        dec b
+        jr i2f_norm
+i2f_pack:
+        ld a,b
+        add a,$81
+        ld (FAC+3),a
+        ld a,(TMP32+3)
+        and $7F
+        ld b,a
+        ld a,(SIGNB)
+        and $80
+        or b
+        ld (FAC+2),a
+        ld a,(TMP32+2)
+        ld (FAC+1),a
+        ld a,(TMP32+1)
+        ld (FAC),a
+i2f_done:
+        pop hl
+        pop de
+        pop bc
+        ret
+
+; ---------- FAC -> TMP32 truncando; overflow ?SE ----------
+fac_float_tmp:
+        push bc
+        push de
+        push hl
+        jr ft_float
+fac_to_tmp:
+        push bc
+        push de
+        push hl
+        ld a,(TYPE)
+        cp 2
+        jr c,ft_float
+        call fac_tmp
+        jp ft_done
+ft_float:
+        ld a,(FAC+3)
+        or a
+        jr z,ft_zero
+        sub $81
+        jr c,ft_zero
+        cp 32
+        jr c,ft_ok
+        cp 32
+        jr nz,ft_over
+ft_ok:  ld b,a
+        ld a,(FAC+2)
+        ld (SIGNB),a
+        and $7F
+        or $80
+        ld (TMP32+3),a
+        ld a,(FAC+1)
+        ld (TMP32+2),a
+        ld a,(FAC)
+        ld (TMP32+1),a
+        xor a
+        ld (TMP32),a
+        ld a,31
+        sub b
+        jr z,ft_sign
+        ld b,a
+ft_shift:
+        push bc
+        ld hl,TMP32+3
+        ld b,4
+        call shr_b
+        pop bc
+        djnz ft_shift
+ft_sign:
+        ld a,(SIGNB)
+        or a
+        jp p,ft_check
+        ld hl,TMP32
+        call neg_hl
+ft_check:
+        ld a,(OVFLIT)
+        or a
+        jp nz,ft_over
+        ld a,(FAC+3)
+        cp $A0
+        jp nz,ft_done
+        ld a,(SIGNB)
+        or a
+        jp p,ft_over
+        ld a,(TMP32+3)
+        cp $80
+        jr nz,ft_over
+        ld a,(TMP32+2)
+        or a
+        jr nz,ft_over
+        ld a,(TMP32+1)
+        or a
+        jr nz,ft_over
+        ld a,(TMP32)
+        or a
+        jr nz,ft_over
+        jr ft_done
+ft_zero:
+        ld hl,TMP32
+        ld b,4
+        call zero_b
+ft_done:
+        pop hl
+        pop de
+        pop bc
+        ret
+ft_over:
+        ld e,10
+        jp $D856
+
+; TMP32 -> (HL) conforme A tipo; int16 valida antes de gravar
+store_tmp:
+        cp 3
+        jr z,st_32
+        ld a,(TMP32+2)
+        ld b,a
+        ld a,(TMP32+3)
+        cp b
+        jr nz,ft_over
+        ld a,(TMP32+1)
+        add a,a
+        sbc a,a
+        cp b
+        jr nz,ft_over
+        ld a,(TMP32)
+        ld (hl),a
+        inc hl
+        ld a,(TMP32+1)
+        ld (hl),a
+        ret
+st_32:  ex de,hl
+        ld hl,TMP32
+        jp copy4
+
+; ---------- LET em $DFD7 ----------
+let_tramp:
+let_body:
+        call $E484
+        call $DC11
+        defb $C6
+        push de
+        ld a,(TYPE)
+        push af
+        call $E2D0
+        pop af
+        ex (sp),hl
+        ld ($03AF),hl
+        cp 2
+        jr nc,let_int
+        cp 1
+        jr z,let_str
+        ld a,($0390)
+        or a
+        jr nz,let_tm
+        push hl
+        call int2float_if
+        call $ED2B
+        pop de
+        pop hl
+        ret
+let_str:
+        ld a,($0390)
+        or a
+        jr z,let_tm
+        jp $DFF2
+let_tm: ld e,24
+        jp $D856
+let_int:
+        ld b,a
+        ld a,($0390)
+        or a
+        jr nz,let_tm
+        ld a,b
+        push af
+        push hl
+        call fac_to_tmp
+        pop hl
+        pop af
+        call store_tmp
+        pop hl
+        ret
+
+; ---------- INPUT/READ em $E215 ----------
+store_input:
+        ld a,(TYPE)
+        cp 2
+        jr c,si_float
+        push af
+        push hl
+        call fac_to_tmp
+        pop hl
+        pop af
+        jp store_tmp
+si_float:
+        call int2float_if
+        jp $ED2B
+
+; ---------- arrays ----------
+alloc_size:             ; em $E584, BC nome
+        call decode_type
+        ld de,4
+        cp 2
+        ret nz
+        ld de,2
+        ret
+array_found:            ; em $E56E, BC nome
+        call decode_type
+        ld a,($038F)
+        or a
+        ret
+decode_type:
+        call decode_name
+        ld (TYPE),a
+        ret
+offset_scale:           ; em $E5FC, HL indice, pilha base
+        push af
+        add hl,hl
+        ld a,(TYPE)
+        cp 2
+        jr z,os_done
+        add hl,hl
+os_done:
+        pop af
+        pop bc
+        add hl,bc
+        jp $E600
+
+; ---------- GC ----------
+gc_simple:              ; em $E7A4, HL=B
+        bit 7,(hl)
+        jp z,$E7D8
+        ld de,5
+        add hl,de
+        ret
+gc_array:               ; em $E7B4
+        call $ED22
+        bit 7,e
+        ret z
+        bit 7,d
+        ret z
+        ld e,0
+        ret
+
+primary_clear:          ; em $E344
+        xor a
+        ld ($0390),a
+        ld (TYPE),a
+        ld (OVFLIT),a
+        jp $E348
+eval_numeric:           ; em $E2BC
+        call $E2D0
+        jp check_numeric
+defn_param:             ; em $E652
+        call $E484
+        ld a,(TYPE)
+        cp 2
+        ret c
+        ld e,2
+        jp $D856
+
+chunk_sec_a_end:
+
+; ===== sec_0 (trampolins2.asm:465-895, 830 bytes) =====
+chunk_sec_0_start:
+op_push:                ; em $E32D
+        push bc
+        ld bc,$E2DF
+        push bc
+        ld b,e
+        ld c,d
+        call $ED04
+        ld a,(TYPE)
+        push af
+        ld e,b
+        ld d,c
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+        inc hl
+        push bc
+        ld hl,($03A8)
+        jp $E2D3
+op_add: ld a,0
+        jr op_common
+op_sub: ld a,1
+        jr op_common
+op_mul: ld a,2
+        jr op_common
+op_div: ld a,3
+        jr op_common
+op_pow: ld a,4
+        jr op_common
+op_and: ld a,5
+        jr op_common
+op_or:  ld a,6
+        jr op_common
+op_rel: ld a,7
+op_common:
+        ld (OPID),a
+        ld (SAVBC),bc
+        ld (SAVHL),hl
+        pop af
+        ld ($038A),a
+        ld b,a
+        ld a,($0390)
+        or a
+        jr nz,oc_float
+        ld a,b
+        cp 2
+        jr c,oc_float
+        ld a,(TYPE)
+        cp 2
+        jr c,oc_float
+        ld a,(OPID)
+        cp 2
+        jr c,op_exact
+        cp 7
+        jr z,op_exact
+oc_float:
+        call int2float_if
+        ld hl,FAC
+        ld de,ACC64
+        call copy4
+        pop de
+        pop hl
+        ld (FAC),hl
+        ld (FAC+2),de
+        ld a,($038A)
+        ld (TYPE),a
+        call int2float_if
+        call $ED04
+        ld hl,ACC64
+        ld de,FAC
+        call copy4
+        xor a
+        ld (TYPE),a
+        ld bc,(SAVBC)
+        ld hl,(SAVHL)
+        ld a,(OPID)
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,op_orig
+        add hl,de
+        ld a,(hl)
+        inc hl
+        ld h,(hl)
+        ld l,a
+        jp (hl)
+op_orig:
+        defw $EE72,$EA95,$EBCD,$EC2B,$EF8A,$E3DA,$E3D9,$E414
+op_exact:
+        pop de
+        pop hl
+        ld (TMP32),hl
+        ld (TMP32+2),de
+        ld a,(OPID)
+        or a
+        jr z,oe_add
+        cp 1
+        jr z,oe_sub
+        call cmp32
+        inc a
+        ld b,a
+        ld a,2
+        jr z,oe_bit
+oe_bit_loop:
+        add a,a
+        djnz oe_bit_loop
+oe_bit: ld hl,(SAVBC)
+        and l
+        ld hl,(SAVHL)
+        ld bc,(SAVBC)
+        ld de,0
+        jr z,oe_false
+        ld de,$8081
+oe_false:
+        ld hl,FAC
+        ld b,4
+        call zero_b
+        ld a,d
+        ld (FAC+2),a
+        ld a,e
+        ld (FAC+3),a
+        xor a
+        ld (TYPE),a
+        ld hl,(SAVHL)
+        ret
+oe_add: ld a,(FAC+3)
+        ld (SIGNB),a
+        ld hl,TMP32
+        ld de,FAC
+        ld b,4
+        call add_b
+        ld a,(SIGNB)
+        ld b,a
+        ld a,(TMP32+3)
+        xor b
+        jp m,oe_done
+        ld a,(FAC+3)
+        xor b
+        jp m,op_over
+        jr oe_done
+oe_sub: ld a,(TMP32+3)
+        ld (SIGNB),a
+        ld hl,FAC
+        ld de,TMP32
+        or a
+        ld b,4
+sb1:    ld a,(de)
+        sbc a,(hl)
+        ld (de),a
+        inc hl
+        inc de
+        djnz sb1
+        ld a,(SIGNB)
+        ld b,a
+        ld a,(FAC+3)
+        xor b
+        jp p,oe_subcopy
+        ld a,(TMP32+3)
+        xor b
+        jp m,op_over
+oe_subcopy:
+        call tmp_fac
+        jr oe_done
+oe_done:
+        ld a,3
+        ld (TYPE),a
+        ld bc,(SAVBC)
+        ld hl,(SAVHL)
+        ret
+op_over:
+        ld e,10
+        jp $D856
+cmp32:  ld a,(FAC+3)
+        ld b,a
+        ld a,(TMP32+3)
+        xor b
+        jp m,cmp_sign
+        ld hl,TMP32+3
+        ld de,FAC+3
+        ld b,4
+cmp_loop:
+        ld a,(de)
+        cp (hl)
+        jr nz,cmp_ne
+        dec hl
+        dec de
+        djnz cmp_loop
+        xor a
+        ret
+cmp_ne: jr c,cmp_lt
+        ld a,1
+        ret
+cmp_sign:
+        ld a,b
+        or a
+        jp m,cmp_lt
+        ld a,1
+        ret
+cmp_lt: ld a,-1
+        ret
+; ---------- menos unario em $E381 ----------
+neg_tramp:
+        ld d,$7D
+        call $E2D3
+        ld hl,($03B1)
+        push hl
+        ld a,(TYPE)
+        cp 2
+        jr c,neg_float
+        ld a,(FAC+3)
+        cp $80
+        jr nz,neg_do
+        ld a,(FAC+2)
+        ld b,a
+        ld a,(FAC+1)
+        or b
+        ld b,a
+        ld a,(FAC)
+        or b
+        jp z,op_over
+neg_do: ld hl,FAC
+        call neg_hl
+        pop hl
+        ret
+neg_float:
+        call $ECFC
+        call $E2BF
+        pop hl
+        ret
+
+; ---------- PRINT/STR$ em $EE96 ----------
+print_tramp:
+        ld hl,$03C4
+        ld a,(TYPE)
+        cp 2
+        jp c,$EE99
+        push bc
+        push de
+        push hl
+        call fac_tmp
+        pop hl
+        ld a,' '
+        ld (SIGNB),a
+        ld a,(TMP32+3)
+        or a
+        jp p,pt_abs
+        ld a,'-'
+        ld (SIGNB),a
+        push hl
+        ld hl,TMP32
+        call neg_hl
+        pop hl
+pt_abs: ld a,(SIGNB)
+        ld (hl),a
+        inc hl
+        ld (SAVHL),hl
+        ld b,0
+pt_div: push bc
+        call div10_tmp
+        pop bc
+        add a,'0'
+        push af
+        inc b
+        ld a,(TMP32)
+        ld c,a
+        ld a,(TMP32+1)
+        or c
+        ld c,a
+        ld a,(TMP32+2)
+        or c
+        ld c,a
+        ld a,(TMP32+3)
+        or c
+        jr nz,pt_div
+        ld hl,(SAVHL)
+pt_rev: pop af
+        ld (hl),a
+        inc hl
+        djnz pt_rev
+        xor a
+        ld (hl),a
+        ld hl,$03C4
+        pop de
+        pop bc
+        ret
+div10_tmp:
+        ld de,0
+        ld b,32
+d10_loop:
+        push bc
+        ld hl,TMP32
+        ld b,4
+        call shl_b
+        pop bc
+        rl e
+        rl d
+        ld a,e
+        sub 10
+        jr c,d10_no
+        ld e,a
+        ld a,(TMP32)
+        inc a
+        ld (TMP32),a
+d10_no: djnz d10_loop
+        ld a,e
+        ret
+
+; ---------- parser de numero em $EDEF ----------
+parse_num:
+        xor a
+        ld (OVFLIT),a
+        push hl
+        ld hl,TMP32
+        ld b,4
+        call zero_b
+        pop hl
+        push hl
+        xor a
+        ld (SIGNB),a
+pn_sp:  ld a,(hl)
+        cp ' '
+        jr nz,pn_sg
+        inc hl
+        jr pn_sp
+pn_sg:  cp '-'
+        jr nz,pn_pl
+        ld a,$80
+        ld (SIGNB),a
+        inc hl
+        jr pn_dg
+pn_pl:  cp '+'
+        jr nz,pn_dg
+        inc hl
+pn_dg:  ld a,(hl)
+        sub '0'
+        jp c,pn_fb
+        cp 10
+        jp nc,pn_fb
+pn_lp:  ld (SAVHL),hl
+        ld a,(hl)
+        sub '0'
+        jr c,pn_end
+        cp 10
+        jr nc,pn_end
+        push af
+        push hl
+        call mul10_tmp
+        pop hl
+        pop de
+        jr c,pn_fb_ovf
+        ld a,(TMP32)
+        add a,d
+        ld (TMP32),a
+        ld hl,TMP32+1
+        jr nc,pn_nx
+pn_cy:  inc (hl)
+        jr nz,pn_nx
+        inc hl
+        jr pn_cy
+pn_nx:  ld hl,(SAVHL)
+        inc hl
+        jr pn_lp
+pn_end: ld a,(hl)
+        cp '.'
+        jp z,pn_fb
+        cp 'E'
+        jp z,pn_fb
+        ld a,(TMP32+3)
+        or a
+        jp p,pn_ok
+        cp $80
+        jr nz,pn_fb_ovf
+        ld a,(TMP32+2)
+        ld b,a
+        ld a,(TMP32+1)
+        or b
+        ld b,a
+        ld a,(TMP32)
+        or b
+        jr nz,pn_fb_ovf
+        ld a,(SIGNB)
+        or a
+        jp z,pn_fb
+pn_ok:  ld a,(SIGNB)
+        or a
+        jr z,pn_pos
+        push hl
+        ld hl,TMP32
+        call neg_hl
+        pop hl
+pn_pos: push hl
+        call tmp_fac
+        pop hl
+pn_skip:
+        ld a,(hl)
+        cp ' '
+        jr nz,pn_ret
+        inc hl
+        jr pn_skip
+pn_ret: ld a,3
+        ld (TYPE),a
+        xor a
+        ld ($0390),a
+        pop de
+        ret
+pn_fb_ovf:
+        ld a,1
+        ld (OVFLIT),a
+pn_fb:  pop hl
+        xor a
+        ld (TYPE),a
+        ld a,(hl)
+        cp '-'
+        push af
+        jp $EDF2
+mul10_tmp:
+        ld hl,TMP32
+        ld de,ACC64
+        call copy4
+        call shl_tmp
+        ret c
+        call shl_tmp
+        ret c
+        ld hl,ACC64
+        ld de,TMP32
+        ld b,4
+        call add_b
+        ret c
+shl_tmp:
+        ld hl,TMP32
+        ld b,4
+        jp shl_b
+chunk_sec_0_end:
+
+; ===== sec_1 (trampolins2.asm:900-926, 53 bytes) =====
+chunk_sec_1_start:
+func_tramp:
+        push hl
+        ld a,l
+        rra
+        ld (SIGNB),a
+        pop hl
+        ld a,(TYPE)
+        cp 2
+        jr c,ft_go
+        ld a,(SIGNB)
+        cp 12
+        jr z,ft_go
+        cp 13
+        jr z,ft_go
+        cp 16
+        jr nc,ft_go
+        push hl
+        call int2float_if
+        pop hl
+ft_go:  ld bc,$D561
+        jp $E3D3
+check_string:
+        ld a,(TYPE)
+        cp 2
+        jp c,$E2C0
+        ld e,24
+        jp $D856
+chunk_sec_1_end:
+
+; ===== sec_2 (trampolins2.asm:931-982, 82 bytes) =====
+chunk_sec_2_start:
+next_load:              ; em $E287, DE variavel, HL copia quadro
+        push hl
+        dec de
+        dec de
+        ld a,(de)
+        ld c,a
+        inc de
+        ld a,(de)
+        ld b,a
+        inc de
+        call decode_type
+        cp 2
+        jr c,nl_float
+        ex de,hl
+        call var_load_int
+        call int2float_if
+        pop hl
+        push hl
+        call $EA8C
+        pop hl
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        ret
+nl_float:
+        pop hl
+        jp $ED11
+var_load_int:           ; HL valor, TYPE 2/3 -> FAC exato
+        ld a,(TYPE)
+        cp 3
+        jp z,vli32
+        ld a,(hl)
+        ld (FAC),a
+        inc hl
+        ld a,(hl)
+        ld (FAC+1),a
+        add a,a
+        sbc a,a
+        ld (FAC+2),a
+        ld (FAC+3),a
+        ret
+next_store:             ; em $E290, HL variavel, FAC float soma
+        ld a,(TYPE)
+        cp 2
+        jp c,$ED2B
+        push af
+        push hl
+        call fac_float_tmp
+        pop hl
+        pop af
+        jp store_tmp
+chunk_sec_2_end:
+
+; ===== sec_8 (trampolins2.asm:987-988, 6 bytes) =====
+chunk_sec_8_start:
+vli32:  ld de,FAC
+        jp copy4
+chunk_sec_8_end:
+
+; ===== sec_6 (trampolins2.asm:1043-1051, 19 bytes) =====
+chunk_sec_6_start:
+check_numeric:
+        call int2float_if
+        jp $E2BF
+error_tramp:
+        xor a
+        ld (TYPE),a
+        ld (OVFLIT),a
+        call $D9C7
+        jp $D859
+chunk_sec_6_end:
+
+; ===== sec_7 (trampolins2.asm:1054-1065, 24 bytes) =====
+chunk_sec_7_start:
+e51d_tramp:
+        ld a,(TYPE)
+        cp 2
+        jr c,e51_fl
+        ld hl,FAC
+        ld b,4
+        call zero_b
+        pop hl
+        ret
+e51_fl: xor a
+        ld (FAC+3),a
+        jp $E520
+chunk_sec_7_end:
+
+; ===== sec_5p (trampolins2.asm:1112-1125, 21 bytes) =====
+chunk_sec_5p_start:
+fn_store:
+        call int2float_if
+        jp $ED2B
+next_add:
+        push hl
+        dec hl
+        ld b,(hl)
+        dec hl
+        ld c,(hl)
+        call decode_type
+        pop hl
+        cp 2
+        jp c,$EA8C
+        ret
+chunk_sec_5p_end:
+
+; ---------- wrappers do contrato de 30 vetores ----------
+; V2: LET (cc_let JP, topo da pilha = $DFDA) x DEF FN ($E652 CALL,
+; retorno $E655). No LET o retorno $DFDA e descartado: let_body ja faz
+; o SYNCHK '=' e retorna ao despachante $DD4E abaixo dele.
+; DE/A sao destruidos por $E484 de qualquer forma.
+let_dispatch:
+        pop de
+        ld a,e
+        cp $DA
+        jp z,let_body
+        push de
+        jp defn_param
+; V3: INPUT/READ (ret $E218) x DEF FN arg (ret $E68F) x NEXT (ret $E293).
+; DE e destruido por $ED2B/store_tmp de qualquer forma.
+store_dispatch:
+        pop de
+        push de
+        ld a,e
+        cp $18
+        jp z,store_input
+        cp $8F
+        jp z,fn_store
+        jp next_store
+; Ganchos que viraram CALL vetor mas cuja rotina continua por JP:
+; descarta o retorno sem tocar em registradores (INC SP x2).
+eval_entry:
+        inc sp
+        inc sp
+        jp eval_numeric
+func_entry:
+        inc sp
+        inc sp
+        jp func_tramp
+error_entry:
+        inc sp
+        inc sp
+        jp error_tramp
+e51d_entry:
+        inc sp
+        inc sp
+        jp e51d_tramp
+payload_end:
+
