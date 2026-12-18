@@ -290,8 +290,8 @@ begin
                             (sel_ram = '1' or (PL48 and sel_rom = '1'))) else
             vram_cpu_q when (mem_rd = '1' and sel_vram = '1') else
             ay_do when (io_rd = '1' and io_port = x"40") else
-            x"00" when (io_rd = '1' and io_port = x"04") else
-            x"FF";
+            x"FF";  -- demais portas (incl. $04 impressora ausente:
+                    -- busy=1) leem $FF, como no hardware sem expansao
 
   ------------------------------------------------------------------
   -- Portas de E/S
