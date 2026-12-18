@@ -50,7 +50,7 @@ payload_start:
         defb 1          ; versao do contrato
         defb 0          ; pad (alinha len/checksum)
         defw payload_end-payload_start
-        defw $D791       ; checksum em $3860 (soma16 das palavras LE da imagem == 0)
+        defw $FDF3       ; checksum em $3860 (soma16 das palavras LE da imagem == 0)
 payload_code:           ; $3862
 
 FAC     equ $03BF
@@ -950,27 +950,27 @@ chunk_sec_0_end:
 
 ; ===== sec_1 (trampolins2.asm:900-926, 53 bytes) =====
 chunk_sec_1_start:
-func_tramp:
+func_tramp:             ; HL=2*indice (0 SGN .. 23 MID$), FAC=argumento
         push hl
         ld a,l
+        or a            ; carry limpo (digito apos ')' poe carry no CHRGET)
         rra
         ld (SIGNB),a
         pop hl
         ld a,(TYPE)
         cp 2
-        jr c,ft_go
+        jr c,ft_go      ; float/string: nada a converter
         ld a,(SIGNB)
-        cp 12
-        jr z,ft_go
-        cp 13
-        jr z,ft_go
         cp 16
-        jr nc,ft_go
-        push hl
+        jr c,ft_conv    ; 0-15 numericas (incl. SIN/TAN): int->float
+        cp 20
+        jr nz,ft_go     ; 16 LEN/17 STR$ exato/18 VAL/19 ASC/21-23 LEFT$/
+ft_conv: push hl        ; RIGHT$/MID$ nao convertem; 20 CHR$ converte
         call int2float_if
         pop hl
 ft_go:  ld bc,$D561
         jp $E3D3
+        defb 0,0,0      ; reserva: layout/tamanho do payload inalterados
 check_string:
         ld a,(TYPE)
         cp 2

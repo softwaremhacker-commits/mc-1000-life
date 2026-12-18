@@ -74,12 +74,12 @@ medidas) e estão sinalizados quando a informação é parcial.
 
 Os exemplos e comportamentos descritos seguem a ROM MC-1000B paginada
 na EEPROM de 64 KiB da PL48 (27C512/W27C512/SST27SF512, imagem
-`pl48-27c512.bin`, CRC32 `5799d0c8`): banco 0 principal com
-`DEBUG` (CRC32 `6e925058`), banco 1 com E/S Centronics/RS-232/PS/2,
-os tokens novos `$E0`–`$E7` e o bootstrap SD (`6acd2508`), banco 2
-driver SD + texto `COLUMN` (`a27b4f48`) e banco 3 inteiros
-`CLEAR2` (`85253b76`), com o bloco comum `$FF9F–$FFFF` idêntico
-nos quatro e 36.509 bytes livres na EEPROM. A expansão PL48 tem 48 KiB de RAM e o controlador
+`pl48-27c512.bin`, CRC32 `c29d2f5c`): banco 0 principal com
+`DEBUG` (CRC32 `9a283fc4`), banco 1 com E/S Centronics/RS-232/PS/2,
+os tokens novos `$E0`–`$E7` e o bootstrap SD (`c883bdfb`), banco 2
+driver SD + texto `COLUMN` (`0035d7bb`) e banco 3 inteiros
+`CLEAR2` (`a5324db2`), com o bloco comum `$FF9F–$FFFF` idêntico
+nos quatro e 36.476 bytes livres na EEPROM. A expansão PL48 tem 48 KiB de RAM e o controlador
 CH376; o cartão guarda só arquivos do usuário. Se algo aqui
 divergir do que a máquina mostrar, a máquina vence — e vale anotar a
 divergência.
@@ -451,6 +451,62 @@ para `INPUT`, `READ`/`DATA`, `VAL`, `PRINT` e `STR$`:
 
 Saída: ` 2000000000 2000000001 2000000000`, todos os dígitos, sem ponto
 decimal — inclusive `-2147483648`.
+
+### Matriz completa: destino × origem
+
+Atribuir entre tipos diferentes segue sempre a mesma matriz. A linha
+é o **destino** (lado esquerdo do `=`), a coluna é a **origem**
+(lado direito):
+
+| Destino \ Origem | `AB` (float) | `AB$` (string) | `AB%` (curto) | `AB!` (longo) |
+|---|---|---|---|---|
+| `AB` (float) | cópia | `?TI ERRO` | exato | converte para float |
+| `AB$` (string) | `?TI ERRO` | cópia | `?TI ERRO` | `?TI ERRO` |
+| `AB%` (curto) | trunca; `?SE` fora da faixa | `?TI ERRO` | cópia | exato se couber; `?SE` fora |
+| `AB!` (longo) | trunca; `?SE` fora da faixa | `?TI ERRO` | exato, sempre | cópia |
+
+Em resumo: número com número converte; string com número, em
+qualquer direção, é `?TI ERRO` — mesmo quando a string contém só
+dígitos, como `AB$="42":AB=AB$`. Nas conversões numéricas:
+
+- float para inteiro **trunca em direção a zero** antes de validar a
+  faixa: `-3.9` vira `-3`, `32767.9` cabe em `AB%` como `32767` e
+  `-32768.9` como `-32768`;
+- fora da faixa do destino, `?SE ERRO` e **o valor antigo do destino
+  fica intacto**: com `CD%=7` e `AB!=32768`, `CD%=AB!` dá `?SE ERRO`
+  e `PRINT CD%` continua mostrando ` 7 `;
+- `AB%` para `AB!` é sempre exato (`-32768` e `32767` incluídos), e
+  `AB%` para float também;
+- `AB!` para float passa pela precisão do float (~6–7 dígitos):
+  valores grandes perdem os últimos dígitos.
+
+```basic
+10 AB=-3.9:AB%=-32768
+20 CD%=AB:CD!=AB%:CD=AB%
+30 PRINT CD%;CD!;CD
+40 AB!=2000000001:CD=AB!:PRINT CD
+```
+
+Saída: `-3 -32768 -32768` e, na linha seguinte, ` 2E+09 ` — o
+`2000000001` exato de `AB!` vira o float que imprime `2E+09`. Já
+`AB!=123456:CD=AB!:PRINT CD` imprime ` 123456 `, sem perda visível.
+
+A passagem explícita de string para número é por `VAL`:
+
+```basic
+10 AB$="42.9":CD%=VAL(AB$):PRINT CD%
+```
+
+Saída: ` 42 `. `VAL` lê o número do texto, e a atribuição ao destino
+trunca e valida como acima: `AB$="-3.9":CD!=VAL(AB$)` grava `-3`;
+`VAL("2000000000")` em `AB!` é exato.
+
+A passagem explícita de número para string é por `STR$`, exata
+também para inteiro longo: `AB!=2000000000:CD$=STR$(AB!)` grava
+`" 2000000000"`, com todos os dígitos, antes ou depois do
+`CLEAR2` — como as demais funções de string (`CHR$`, `LEFT$`,
+`MID$`, `RIGHT$`), que se comportam igual com os inteiros ativos
+ou não.
 
 ### Operações com inteiros: o que é exato e o que promove
 
@@ -1216,8 +1272,8 @@ modos não limpa variáveis.
   depois dos modos de texto; sem rotina instalada, `USR("texto")`
   dá `?PI ERRO`, como no original.
 - RAM livre sem programa (`FRE(0)`), na PL48: 47.382 ao iniciar;
-  47.356 após o `CLEAR2`, 47.382 após o `COLUMN 80` (ou o colorido),
-  47.356 com os dois e 47.382 depois de operações SD — o himem não
+  47.370 após o `CLEAR2`, 47.382 após o `COLUMN 80` (ou o colorido),
+  47.370 com os dois e 47.382 depois de operações SD — o himem não
   cai, porque as rotinas moram na ROM (Capítulo 14).
 
 ```basic
@@ -1766,8 +1822,8 @@ RUN
 
 Saída: ` 1  2  3  2000000001`. Antes de ativar, `AB%`/`AB!` dão
 `?SN ERRO`. Segunda chamada só faz a limpeza normal do `CLEAR`.
-Memória sem programa (`FRE(0)`): 47.382 no boot; 47.356 após o
-`CLEAR2`; 47.382 após o `COLUMN 80`; 47.356 com os dois; 47.382
+Memória sem programa (`FRE(0)`): 47.382 no boot; 47.370 após o
+`CLEAR2`; 47.382 após o `COLUMN 80`; 47.370 com os dois; 47.382
 depois de operações SD.
 
 ### Fita cassete (sem aspas), como sempre
@@ -1821,7 +1877,7 @@ Continua valendo o desenho original: só paridade por byte.
 | `$8000`–`$97FF` | VRAM (6 KiB), quando a porta de vídeo seleciona vídeo |
 | `$A000`–`$BFFF` | RAM de expansão livre para programa/variáveis (himem no topo) |
 | `$C000`–`$FFFF` | ROM paginada de 64 KiB: banco 0 principal com `DEBUG`, banco 1 E/S Centronics/RS-232/PS/2 + tokens novos +
-bootstrap SD, banco 2 driver SD + texto `COLUMN`, banco 3 inteiros `CLEAR2`, bloco comum `$FF9F`–`$FFFF` idêntico nos quatro; 36.509 bytes livres na EEPROM |
+bootstrap SD, banco 2 driver SD + texto `COLUMN`, banco 3 inteiros `CLEAR2`, bloco comum `$FF9F`–`$FFFF` idêntico nos quatro; 36.476 bytes livres na EEPROM |
 
 Com a PL48 são 48 KiB de RAM e o banner mostra `47386 BYTES`. O mapa
 detalhado do manual original é imagem na transcrição; o resumo acima
@@ -1837,7 +1893,7 @@ programa, no boot).
 
 - `FRE(0)` devolve a memória livre numérica; `FRE("")` devolve o
   espaço de strings livre. O argumento é pseudo-parâmetro. Sem
-  programa: 47.382 no boot; 47.356 com `CLEAR2` ativo; 47.382 com
+  programa: 47.382 no boot; 47.370 com `CLEAR2` ativo; 47.382 com
   `COLUMN`/SD (Capítulo 14).
 - `PEEK(endereco)` lê um byte (endereço trunca em 16 bits:
   `PEEK(65536)` lê o endereço 0). `PEEK(240)`/`PEEK(241)` são o
@@ -2996,7 +3052,7 @@ Exemplo:
 ### FRE(expr) / FRE(a$)
 
 `FRE(0)`: memória livre numérica — sem programa, 47.382 no boot,
-após `COLUMN`/operações SD, e 47.356 com `CLEAR2` ativo.
+após `COLUMN`/operações SD, e 47.370 com `CLEAR2` ativo.
 `FRE("")`: espaço de strings livre.
 
 Exemplo:
@@ -3970,7 +4026,7 @@ e o tempo do `WAIT` (Capítulo 16). Não existem nesta ROM: `ELSE`, `INKEY$`
   E/S, tokens novos e bootstrap SD moram no banco 1, driver SD +
   texto `COLUMN` no
   banco 2 e inteiros `CLEAR2` no banco 3, com o bloco comum
-  `$FF9F`–`$FFFF` idêntico nos quatro e 36.509 bytes livres na
+  `$FF9F`–`$FFFF` idêntico nos quatro e 36.476 bytes livres na
   EEPROM. Escrever direto na porta `$0A` fora do gate
   troca a ROM debaixo do código em execução.
 - Com inteiros ativos, `POKE` nos vetores `$0070`–`$00CB` ou no
@@ -3984,15 +4040,15 @@ e o tempo do `WAIT` (Capítulo 16). Não existem nesta ROM: `ELSE`, `INKEY$`
 ### Esta ROM, em resumo
 
 Imagem `pl48-27c512.bin` (64 KiB, 4 bancos de 16 KiB, CRC32
-`5799d0c8`; por banco: `6e925058`, `6acd2508`, `a27b4f48`,
-`85253b76`): banco 0
+`c29d2f5c`; por banco: `9a283fc4`, `c883bdfb`, `0035d7bb`,
+`a5324db2`): banco 0
 principal com `DEBUG` integral, banco 1 E/S Centronics/RS-232/PS/2 +
 tokens novos `$E0`–`$E7` + bootstrap SD, banco 2 driver
 SD + texto `COLUMN` e banco 3 inteiros `CLEAR2`, com o bloco comum
-`$FF9F`–`$FFFF` idêntico nos quatro e 36.509 bytes livres na EEPROM.
+`$FF9F`–`$FFFF` idêntico nos quatro e 36.476 bytes livres na EEPROM.
 Com a PL48 conectada são sempre 48 KiB de RAM, banner
 `MC-1000B CCE COLOR COMPUTER` e `47386 BYTES`; `FRE(0)` sem programa
-vale 47.382 no boot/`COLUMN`/SD e 47.356 com `CLEAR2`. Cartão SD por
+vale 47.382 no boot/`COLUMN`/SD e 47.370 com `CLEAR2`. Cartão SD por
 `PR#3`/`PR#4` (dois arquivos sequenciais, `INPUT A$,n`), programa,
 matriz e binário com aspas, `TSAVE`, subdiretórios e resultado em
 `PEEK(240)`–`PEEK(243)`; o cartão guarda só arquivos do usuário, e
@@ -4072,7 +4128,7 @@ página `$0100`–`$01FF` é estado interno.
 Driver SD, texto e inteiros moram na ROM paginada; em RAM ficam só
 estado e buffers de sistema (`$006B`–`$006F`, `$019B`–`$01FA`,
 `$0280`–`$02FF`). Com inteiros ativos, vetores em `$0070`–`$00CB`.
-`FRE(0)` sem programa: 47.382 no boot/`COLUMN`/SD, 47.356 com
+`FRE(0)` sem programa: 47.382 no boot/`COLUMN`/SD, 47.370 com
 `CLEAR2`.
 
 

@@ -1041,23 +1041,63 @@ func_tramp:
         push hl
         ld a,l
         rra
-        ld (SIGNB),a
-        pop hl
-        ld a,(TYPE)
-        cp 2
-        jr c,ft_go
+        ld (SIGNB),a            ; indice da funcao
+        pop hl                  ; HL = 2*indice
         ld a,(SIGNB)
-        cp 12
-        jr z,ft_go
-        cp 13
-        jr z,ft_go
+        cp 17
+        jr z,ft_single          ; STR$: exato, sem converter
+        cp 20
+        jr c,ft_numeric         ; 0-16,18,19: resultado numerico
+        jr z,ft_chr             ; CHR$
+        jr ft_multi             ; LEFT$/RIGHT$/MID$
+ft_numeric:
         cp 16
-        jr nc,ft_go
-        push hl
+        jr z,ft_num0            ; LEN
+        cp 18
+        jr z,ft_num0            ; VAL
+        cp 19
+        jr z,ft_num0            ; ASC
+        push hl                 ; arg inteiro promove p/ float
         call int2float_if
         pop hl
+        jr ft_go
+ft_num0:
+        xor a
+        ld (TYPE),a
+        jr ft_go
+ft_chr:
+        push hl                 ; arg inteiro promove p/ float
+        call int2float_if
+        pop hl
+ft_single:                      ; pilha [$E38D][texto][chamador]
+        exx
+        pop bc                  ; $E38D
+        pop de                  ; texto
+        ld hl,$F6C1             ; str_type_tramp (banco 0)
+        push hl                 ; abaixo do texto
+        push de
+        push bc
+        exx
+        jr ft_go
+ft_multi:                       ; pilha [texto][descritor][chamador]
+        exx
+        pop bc                  ; texto
+        pop de                  ; descritor
+        ld hl,$F6C1             ; str_type_tramp (banco 0)
+        push hl                 ; abaixo do descritor
+        push de
+        push bc
+        exx
 ft_go:  ld bc,$D561
-        jp cb_E3D3
+        exx
+        push bc                 ; dummy x3 p/ o gate_tail
+        push bc
+        push bc
+        ld bc,$E3D3
+        push bc                 ; alvo do gate_tail
+        exx
+        jp $FFD5         ; gate_tail: banco 0, RET p/ $E3D3
+                                ; com a pilha original do despacho
 check_string:
         ld a,(TYPE)
         cp 2
@@ -1258,17 +1298,9 @@ func_entry:
         inc sp
         inc sp
         inc sp
+        inc sp                  ; descarta frame do gate
         inc sp
-        exx
-        pop de                  ; descarta $E3D3
-        pop de                  ; retorno real
-        push bc
-        push bc
-        push bc
-        push de
-        ld de,$FFD5
-        push de
-        exx
+        inc sp                  ; descarta retorno $E3D3
         jp func_tramp
 error_entry:
         inc sp
@@ -1385,10 +1417,6 @@ cb_E2D3:
 cb_E348:
         call gate_b0
         defw $E348
-        ret
-cb_E3D3:
-        call gate_b0
-        defw $E3D3
         ret
 cb_E484:
         call gate_b0

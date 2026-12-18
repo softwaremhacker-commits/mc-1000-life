@@ -637,10 +637,10 @@ não limpa variáveis. RAM livre para o BASIC, sem programa:
 | Situação | `FRE(0)` |
 |---|---:|
 | Ao iniciar | **47.382** |
-| Após `CLEAR2` | **47.356** |
+| Após `CLEAR2` | **47.370** |
 | Após `COLUMN 80` | **47.382** |
-| Após os dois | **47.356** |
-| Com driver SD em uso | **47.382** (47.356 com `CLEAR2`) |
+| Após os dois | **47.370** |
+| Com driver SD em uso | **47.382** (47.370 com `CLEAR2`) |
 
 O **estado mutável** das rotinas (~550 bytes no total: buffer de
 256 B, nome, diretório atual e os dois slots de arquivo do driver;
@@ -1318,7 +1318,7 @@ fita, `PR#0/1/2`, `DEBUG`, warm reset e `USR` livre preservados.
 Extensões (`PR#3/PR#4`, `CLEAR2`, `COLUMN`, SD) não alteram programa
 que não as usa. Divergências conhecidas, declaradas:
 
-- `FRE(0)` com `CLEAR2` ativo mede 47.356, não 47.382 (pilha do gate
+- `FRE(0)` com `CLEAR2` ativo mede 47.370, não 47.382 (pilha do gate
   na avaliação; himem e variáveis intactos).
 - Registradores alternativos (`EXX`/`EX AF,AF'`) são área de trabalho
   do gate/trampolins: código de máquina chamado via `USR`/`CALL` não

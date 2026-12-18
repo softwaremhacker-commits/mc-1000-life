@@ -54,9 +54,9 @@ medidas) e estão sinalizados quando a informação é parcial.
 ### Notas desta edição
 
 Os exemplos e comportamentos descritos seguem a ROM MC-1000A
-(imagem `mc1000a-coluna-sem-usr.zip`, CRC32 do zip `0f615aaf`,
+(imagem `mc1000a-coluna-sem-usr.zip`, CRC32 do zip `65ca141c`,
 com `mc1000.ic17` CRC32 `023fd4a7` e `mc1000.ic12` CRC32
-`1d4aabaf`, em minúsculas; no emulador, o zip vai para a pasta
+`0d6c331b`, em minúsculas; no emulador, o zip vai para a pasta
 de ROMs renomeado para `mc1000.zip`). As fitas dos recursos novos são
 `inteiros-mc1000a.wav` (bloco `INT32`, ~21 s) e
 `texto-sem-usr-bloco.wav` (bloco `TXPRN`, ~17 s); as versões
@@ -401,6 +401,59 @@ para `INPUT`, `READ`/`DATA`, `VAL`, `PRINT` e `STR$`:
 
 Saída: ` 2000000000 2000000001 2000000000`, todos os dígitos, sem ponto
 decimal — inclusive `-2147483648`.
+
+### Matriz completa: destino × origem
+
+Atribuir entre tipos diferentes segue sempre a mesma matriz. A linha
+é o **destino** (lado esquerdo do `=`), a coluna é a **origem**
+(lado direito):
+
+| Destino \ Origem | `AB` (float) | `AB$` (string) | `AB%` (curto) | `AB!` (longo) |
+|---|---|---|---|---|
+| `AB` (float) | cópia | `?TI ERRO` | exato | converte para float |
+| `AB$` (string) | `?TI ERRO` | cópia | `?TI ERRO` | `?TI ERRO` |
+| `AB%` (curto) | trunca; `?SE` fora da faixa | `?TI ERRO` | cópia | exato se couber; `?SE` fora |
+| `AB!` (longo) | trunca; `?SE` fora da faixa | `?TI ERRO` | exato, sempre | cópia |
+
+Em resumo: número com número converte; string com número, em
+qualquer direção, é `?TI ERRO` — mesmo quando a string contém só
+dígitos, como `AB$="42":AB=AB$`. Nas conversões numéricas:
+
+- float para inteiro **trunca em direção a zero** antes de validar a
+  faixa: `-3.9` vira `-3`, `32767.9` cabe em `AB%` como `32767` e
+  `-32768.9` como `-32768`;
+- fora da faixa do destino, `?SE ERRO` e **o valor antigo do destino
+  fica intacto**: com `CD%=7` e `AB!=32768`, `CD%=AB!` dá `?SE ERRO`
+  e `PRINT CD%` continua mostrando ` 7 `;
+- `AB%` para `AB!` é sempre exato (`-32768` e `32767` incluídos), e
+  `AB%` para float também;
+- `AB!` para float passa pela precisão do float (~6–7 dígitos):
+  valores grandes perdem os últimos dígitos.
+
+```basic
+10 AB=-3.9:AB%=-32768
+20 CD%=AB:CD!=AB%:CD=AB%
+30 PRINT CD%;CD!;CD
+40 AB!=2000000001:CD=AB!:PRINT CD
+```
+
+Saída: `-3 -32768 -32768` e, na linha seguinte, ` 2E+09 ` — o
+`2000000001` exato de `AB!` vira o float que imprime `2E+09`. Já
+`AB!=123456:CD=AB!:PRINT CD` imprime ` 123456 `, sem perda visível.
+
+A passagem explícita entre string e número é por `VAL` e `STR$`:
+
+```basic
+10 AB$="42.9":CD%=VAL(AB$):PRINT CD%
+20 AB!=2000000001:CD$=STR$(AB!):PRINT CD$
+```
+
+Saída: ` 42 ` e ` 2000000001`. `VAL` lê o número do texto (e a
+atribuição ao destino trunca e valida como acima:
+`AB$="-3.9":CD!=VAL(AB$)` grava `-3`; `VAL("2000000000")` em `AB!`
+é exato). `STR$` devolve o número como texto, com todos os dígitos
+do inteiro longo e o espaço inicial dos positivos, como no `PRINT`:
+`STR$(-32768)` é `"-32768"`, sem espaço.
 
 ### Operações com inteiros: o que é exato e o que promove
 
@@ -3033,9 +3086,9 @@ novos) e os sufixos de tipo `%` e `!` dos inteiros exatos.
 
 ### Esta ROM, em resumo
 
-Imagem `mc1000a-coluna-sem-usr.zip` (CRC32 do zip `0f615aaf`;
+Imagem `mc1000a-coluna-sem-usr.zip` (CRC32 do zip `65ca141c`;
 ROM única de 16 KiB, `$C000`–`$FFFF`, chips `mc1000.ic12`
-CRC32 `1d4aabaf` e `mc1000.ic17` CRC32 `023fd4a7`): banner
+CRC32 `0d6c331b` e `mc1000.ic17` CRC32 `023fd4a7`): banner
 `MC-1000A CCE COLOR COMPUTER` e `14618 BYTES`; `FRE(0)` sem
 programa vale 14.614 no boot, 12.822 com `CLEAR2` e 11.392 com
 `COLUMN` carregado. A fita cassete é o único armazenamento, e os

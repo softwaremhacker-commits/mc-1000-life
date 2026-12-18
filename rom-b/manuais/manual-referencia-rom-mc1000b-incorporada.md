@@ -52,8 +52,8 @@ driver, do texto e dos inteiros vão no pacote
 | `pl48-27c512.bin` | imagem completa da ROM de 64 KiB (4 bancos) | 65.536 | `259a265f` |
 | banco 0 (chip `$0000–$3FFF`) | principal + `DEBUG` + residente + bloco comum | 16.384 | `e42c7ceb` |
 | banco 1 (chip `$4000–$7FFF`) | E/S + `BEEP ON`/`OFF` + bootstrap SD + bloco comum | 16.384 | `ead1c270` |
-| banco 2 (chip `$8000–$BFFF`) | driver SD + texto + bloco comum | 16.384 | `a0f6236b` |
-| banco 3 (chip `$C000–$FFFF`) | inteiros + bloco comum | 16.384 | `85253b76` |
+| banco 2 (chip `$8000–$BFFF`) | driver SD + texto + bloco comum | 16.384 | `0035d7bb` |
+| banco 3 (chip `$C000–$FFFF`) | inteiros + bloco comum | 16.384 | `a5324db2` |
 
 SHA-256 da imagem: `0490dbf37987a760228bf55774e5f86ef76d8f977bd01d8cc5bad7f1667c1e1d`.
 A ROM original de fábrica, referência das correções, tem CRC32
@@ -62,7 +62,7 @@ o MAME lista para a máquina. No boot, com a PL48 encaixada, o latch
 de banco é limpo pelo /RESET e a máquina entra no banco 0: banner
 `MC-1000B CCE COLOR COMPUTER` e `47386 BYTES`. `FRE(0)` sem
 programa: **47.382** no boot, com `COLUMN` e nas operações SD;
-**47.356** com os inteiros ativados pelo `CLEAR2`.
+**47.370** com os inteiros ativados pelo `CLEAR2`.
 
 ### Convenções
 
@@ -913,7 +913,7 @@ programa é preservado e a execução continua na instrução seguinte.
 com espaço de strings 2 e 25; só `CLEAR2` colado é o comando novo.
 Se o programa já ocupa até perto do himem pedido, o `CLEAR2` dá
 `?FM` **antes** de destruir qualquer coisa, como o `CLEAR`.
-`FRE(0)` sem programa é 47.382 no boot e 47.356 com os inteiros
+`FRE(0)` sem programa é 47.382 no boot e 47.370 com os inteiros
 ativos (a diferença é a pilha do gate na avaliação do próprio
 `FRE`).
 
@@ -1030,7 +1030,7 @@ bytes, ao lado do driver SD) e executa no lugar (XIP), sempre
 disponível. `COLUMN` ativa o modo de imediato, atravessando o gate
 do bloco comum (capítulo 10B), sem
 baixar o himem e sem limpar variáveis. `FRE(0)` não muda com o modo
-de texto: 47.382 sem programa (47.356 com os inteiros ativos).
+de texto: 47.382 sem programa (47.370 com os inteiros ativos).
 
 Gatilhos e transições:
 
@@ -1129,7 +1129,7 @@ texto, banco 3 inteiros. Driver, texto e inteiros executam no lugar
   variáveis de sistema; retorno ao BASIC após jogo não é garantido.
 - Cartão só com arquivos do usuário: nenhum arquivo de sistema é
   lido do cartão.
-- `FRE(0)` sem programa: 47.382 no boot/`COLUMN`/SD; 47.356 com
+- `FRE(0)` sem programa: 47.382 no boot/`COLUMN`/SD; 47.370 com
   `CLEAR2` ativo (pilha do gate na avaliação de `FRE`).
 - **`DEBUG` fecha os dois arquivos sequenciais antes** de entrar no
   monitor (banco 0); o monitor não convive com arquivo aberto.
@@ -1429,8 +1429,8 @@ rotinas novas nos bancos 1–3: 12.361 + 11.311 + 13.932 =
 | 3 | bloco comum duplicado | `$FF9F–$FFFF` | `$FF9F–$FFFF` | 97 |
 | **Total** | | | | **65.536** |
 
-CRC32: imagem `259a265f`; bancos `e42c7ceb`, `ead1c270`, `a0f6236b`,
-`85253b76`.
+CRC32: imagem `259a265f`; bancos `e42c7ceb`, `ead1c270`, `0035d7bb`,
+`a5324db2`.
 
 Dentro do banco 0, o espaço novo veio do padding original de 2.717
 bytes de zeros em `$F563–$FFFF` e de código morto comprovado
@@ -1462,7 +1462,7 @@ e SD com todos os comandos presentes e sem ocupar RAM do usuário.
   `DEBUG`, warm `EXIT` e vetor `USR` livre; `CLEAR2`, `COLUMN`,
   `PR#3`/`PR#4`, `INPUT A$,n` e nome entre aspas (SD) funcionam como
   lá, com as rotinas incorporadas nos bancos 1–3. Divergências
-  declaradas: `FRE(0)` 47.382 no boot/`COLUMN`/SD e 47.356 com
+  declaradas: `FRE(0)` 47.382 no boot/`COLUMN`/SD e 47.370 com
   `CLEAR2` (48 KiB sempre presentes); registradores alternativos são
   área de trabalho do gate; trampolins e estado em RAM de sistema
   conforme o capítulo 10B; nome sem aspas continua sendo o meio
@@ -1523,13 +1523,13 @@ Conferência da imagem `pl48-27c512.bin` (65.536 bytes):
   `0490dbf37987a760228bf55774e5f86ef76d8f977bd01d8cc5bad7f1667c1e1d`.
 - CRC32 por banco de 16.384 bytes, na ordem do chip (deslocamentos
   `$0000`, `$4000`, `$8000`, `$C000`): `e42c7ceb`, `ead1c270`,
-  `a0f6236b`, `85253b76`.
+  `0035d7bb`, `a5324db2`.
 - O bloco comum `$FF9F–$FFFF` (últimos 97 bytes de cada banco, 95
   usados) é byte a byte idêntico nos quatro bancos; as áreas livres
   dos bancos 1–3 (12.361 + 11.311 + 13.932 = 37.604 bytes) são `$FF`.
 - Gravada no chip e com a PL48 encaixada, a máquina entra no banco 0:
   banner `MC-1000B CCE COLOR COMPUTER`, `47386 BYTES` e `FRE(0)`
-  47.382 sem programa (47.356 após o `CLEAR2`).
+  47.382 sem programa (47.370 após o `CLEAR2`).
 
 Como a listagem do Apêndice A foi gerada: descida recursiva com o
 desmontador z80dis sobre o núcleo comum `$C000–$FFFF`, semeada pela

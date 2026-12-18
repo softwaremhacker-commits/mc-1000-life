@@ -82,4 +82,10 @@ hgr_handler:                    ; JP aqui em $D4D6; A/HL=argumento
 hgr_go:
         ld a,1                  ; HGR: paleta 1 (preto/branco)
         jp $F6C9                ; grava paleta, modo 2, GR comum
+str_type_tramp:                 ; $F6C1: retorno de funcao de
+        ex af,af'               ; string com inteiros ativos
+        ld a,1                  ; (CLEAR2): TYPE=1 (string) sem
+        ld ($038C),a            ; tocar AF/BC/DE/HL principais;
+        ex af,af'               ; inserido na pilha pelo
+        ret                     ; func_tramp (banco 3)
 hgrpatch_end:

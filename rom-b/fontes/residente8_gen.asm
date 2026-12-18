@@ -69,7 +69,7 @@ gate_tail:                      ; pilha: [alvo][gate_ret][banco][ret]
 
 stub_int2:
         call gate_b3
-        defw $C7CB
+        defw $C7FC
         ret
 stub_int19:
         call gate_b3
@@ -106,7 +106,7 @@ do_clear2:                      ; HL no token $E6, pilha: [retorno $DD4E]
 clear2_cont:                    ; apos o CLEAR: ativa inteiros da ROM;
         push hl                 ; HL = texto (':' ou fim da linha),
         call gate_b3            ; empilhado p/ o act_ret desempilhar:
-        defw $C855     ; sem isso ele pegava o sentinela 0
+        defw $C87C     ; sem isso ele pegava o sentinela 0
         nop                     ; da pilha resetada e o programa
         jp act_ret              ; encerrava no prompt (HL=0); NOP
                                 ; mantem os stubs seguintes no lugar
@@ -200,7 +200,7 @@ stub_int4:
         ret
 stub_int3:
         call gate_b3
-        defw $C7F1
+        defw $C822
         ret
 stub_int7:
         call gate_b3
@@ -216,7 +216,7 @@ stub_int9:
         ret
 stub_int10:
         call gate_b3
-        defw $C80F
+        defw $C840
         ret
 stub_int11:
         call gate_b3
@@ -224,7 +224,7 @@ stub_int11:
         ret
 stub_int12:
         call gate_b3
-        defw $C78B
+        defw $C7BC
         ret
 stub_int13:
         call gate_b3
@@ -274,19 +274,19 @@ stub_int23:
         ret
 stub_int24:
         call gate_b3
-        defw $C823
+        defw $C854
         ret
 stub_int25:
         call gate_b3
-        defw $C733
+        defw $C764
         ret
 stub_int26:
         call gate_b3
-        defw $C7BC
+        defw $C7ED
         ret
 stub_int27:
         call gate_b3
-        defw $C838
+        defw $C85F
         ret
 
 stub_int18:
@@ -366,7 +366,7 @@ col32_exit:
 ; sem copia do banco 0 nos bancos de extensao.
 stub_int29:
         call gate_b3
-        defw $C726
+        defw $C757
         ret
 char_fast:                      ; CHAR_OUT sem passar pelo banco 1:
         ld a,($0128)            ; PRDEST; C=caractere
@@ -524,7 +524,7 @@ stub_input:
 
 stub_int28:
         call gate_b3
-        defw $C841
+        defw $C868
         ret
 ; ===== $C19B: stubs SD =====
         section frag_cap

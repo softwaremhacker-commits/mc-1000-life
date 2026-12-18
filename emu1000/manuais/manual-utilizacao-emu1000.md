@@ -176,7 +176,7 @@ Duas limpezas declaradas do player:
 
 ## 6. Compatibilidades declaradas do simulador
 
-A ROM B incluída (`rom-b/pl48-27c512.bin`, CRC32 `5799d0c8`) já
+A ROM B incluída (`rom-b/pl48-27c512.bin`, CRC32 `c29d2f5c`) já
 traz corrigidos o GETKEY da mailbox de E/S (grava `IOFUNC=$FF`
 antes de ler a tecla e inicializa a mailbox no boot frio, sem
 depender da RAM ao ligar), a escrita da linha de varredura do
