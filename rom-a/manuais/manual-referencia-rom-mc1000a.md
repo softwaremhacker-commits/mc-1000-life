@@ -1,6 +1,6 @@
 # Manual de referência das ROMs MC-1000A e MC-1000B paginada
 
-## Base `mc1000a-coluna-sem-usr` e variante MC-1000B paginada (PL48 + cartão SD via CH376) — arquitetura, API e fonte completo em assembly Z80
+## Base `MC1000_ROM_A` e variante MC-1000B paginada (PL48 + cartão SD via CH376) — arquitetura, API e fonte completo em assembly Z80
 
 Manual para programador em linguagem de máquina. Descreve a ROM final
 **MC-1000A na variante COLUNA-SEM-USR**: as 25 correções de lógica da ROM
@@ -45,7 +45,7 @@ B paginada vão em `mc1000b-sd-bootstrap.asm`,
 | `mc1000.ic12` | `$E000–$FFFF` | 8.192 | `b244306a` | `7e21786db0d827633cda4f5a8fb5bcc8e35dce93f448f92e79805fa2ec727f74` |
 | imagem 16 KiB (ic17+ic12) | `$C000–$FFFF` | 16.384 | `ed217c6f` | `168074705319941d2f021dcc6476f7a25df7471f617e15754f210d496aedf0b4` |
 | `mc1000a-clear2.zip` | — | 13.467 | `86f03cca` | `ac0059bc4f657cd7d1216b36ea3e55d2371e76d43cff0c891d2597aed1260222` |
-| `mc1000a-coluna-sem-usr.zip` (ROM vigente) | — | 13.545 | ic17 `de604aad`, ic12 `e9d8ffaa` | `f2da63550d8371057d8d4edec50c3827b4e8f81bd6fd63f8ea8aed82f2737976` |
+| `MC1000_ROM_A.zip` (ROM vigente) | — | 13.545 | ic17 `de604aad`, ic12 `e9d8ffaa` | `f2da63550d8371057d8d4edec50c3827b4e8f81bd6fd63f8ea8aed82f2737976` |
 | payload de texto sem USR (fita `TXPRN`) | `$326A–$37FF` | 1.430 | `0b9d941c` | `674ba88e4ce862a8f0ae39bfb98323c448010e1fe2e1e0783844f86c20c2676b` |
 | `texto-sem-usr-bloco.wav` (rápida) | — | 744.312 | `19ba7df4` | `b1e945d5bffc464ced3f1794737ca364576e647d00626dbe6ac28928bd23bf72` |
 | payload de inteiros (fita `INT32`) | `$3800–$3F73` | 1.908 | `1edf1fe0` | `9813c096691eb6444854af9c3c1935f0ff3d7a08bb95eab37cc293892ed71794` |

@@ -43,7 +43,7 @@ Nenhum token ou comando original foi alterado.
 
 ### ROM A
 
-- `mc1000a-coluna-sem-usr.zip` — CRC32 `72fcbf19`
+- `MC1000_ROM_A.zip` — CRC32 `72fcbf19`
   - `mc1000.ic12` — CRC32 `bb14d12a`
   - `mc1000.ic17` — CRC32 `023fd4a7` (inalterado)
 - Fita de inteiros regenerada:

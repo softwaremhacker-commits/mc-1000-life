@@ -27,7 +27,7 @@ ao prompt (idem `CHR$`, `LEFT$`, `MID$`, `RIGHT$`); na ROM A,
   regeneradas (checksum novo).
 
 ## Imagens vigentes (CRC32)
-- ROM A `mc1000a-coluna-sem-usr.zip`: `65ca141c` (ic17 `023fd4a7`,
+- ROM A `mc1000a-coluna-sem-usr.zip` (nome atual do arquivo: `MC1000_ROM_A.zip`): `65ca141c` (ic17 `023fd4a7`,
   ic12 `0d6c331b`); fita inteiros `.cas` `0dbbdb4c`, `.wav`
   `e2b6b399`, `-normal.wav` `a236279b`.
 - ROM B `pl48-27c512.bin`: `c29d2f5c`; bancos `9a283fc4`,
