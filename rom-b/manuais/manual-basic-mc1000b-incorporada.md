@@ -74,12 +74,12 @@ medidas) e estão sinalizados quando a informação é parcial.
 
 Os exemplos e comportamentos descritos seguem a ROM MC-1000B paginada
 na EEPROM de 64 KiB da PL48 (27C512/W27C512/SST27SF512, imagem
-`pl48-27c512.bin`, CRC32 `c29d2f5c`): banco 0 principal com
-`DEBUG` (CRC32 `9a283fc4`), banco 1 com E/S Centronics/RS-232/PS/2,
-os tokens novos `$E0`–`$E7` e o bootstrap SD (`c883bdfb`), banco 2
-driver SD + texto `COLUMN` (`0035d7bb`) e banco 3 inteiros
-`CLEAR2` (`a5324db2`), com o bloco comum `$FF9F–$FFFF` idêntico
-nos quatro e 36.476 bytes livres na EEPROM. A expansão PL48 tem 48 KiB de RAM e o controlador
+`pl48-27c512.bin`, CRC32 `94933eb8`): banco 0 principal com
+`DEBUG` (CRC32 `97786c9e`), banco 1 com E/S Centronics/RS-232/PS/2,
+os tokens novos `$E0`–`$E7` e o bootstrap SD (`e7e61683`), banco 2
+driver SD + texto `COLUMN` (`2f507cc3`) e banco 3 inteiros
+`CLEAR2` (`75e76e8a`), com o bloco comum `$FF9F–$FFFF` idêntico
+nos quatro e 36.457 bytes livres na EEPROM. A expansão PL48 tem 48 KiB de RAM e o controlador
 CH376; o cartão guarda só arquivos do usuário. Se algo aqui
 divergir do que a máquina mostrar, a máquina vence — e vale anotar a
 divergência.
@@ -1877,7 +1877,7 @@ Continua valendo o desenho original: só paridade por byte.
 | `$8000`–`$97FF` | VRAM (6 KiB), quando a porta de vídeo seleciona vídeo |
 | `$A000`–`$BFFF` | RAM de expansão livre para programa/variáveis (himem no topo) |
 | `$C000`–`$FFFF` | ROM paginada de 64 KiB: banco 0 principal com `DEBUG`, banco 1 E/S Centronics/RS-232/PS/2 + tokens novos +
-bootstrap SD, banco 2 driver SD + texto `COLUMN`, banco 3 inteiros `CLEAR2`, bloco comum `$FF9F`–`$FFFF` idêntico nos quatro; 36.476 bytes livres na EEPROM |
+bootstrap SD, banco 2 driver SD + texto `COLUMN`, banco 3 inteiros `CLEAR2`, bloco comum `$FF9F`–`$FFFF` idêntico nos quatro; 36.457 bytes livres na EEPROM |
 
 Com a PL48 são 48 KiB de RAM e o banner mostra `47386 BYTES`. O mapa
 detalhado do manual original é imagem na transcrição; o resumo acima
@@ -4026,7 +4026,7 @@ e o tempo do `WAIT` (Capítulo 16). Não existem nesta ROM: `ELSE`, `INKEY$`
   E/S, tokens novos e bootstrap SD moram no banco 1, driver SD +
   texto `COLUMN` no
   banco 2 e inteiros `CLEAR2` no banco 3, com o bloco comum
-  `$FF9F`–`$FFFF` idêntico nos quatro e 36.476 bytes livres na
+  `$FF9F`–`$FFFF` idêntico nos quatro e 36.457 bytes livres na
   EEPROM. Escrever direto na porta `$0A` fora do gate
   troca a ROM debaixo do código em execução.
 - Com inteiros ativos, `POKE` nos vetores `$0070`–`$00CB` ou no
@@ -4040,12 +4040,12 @@ e o tempo do `WAIT` (Capítulo 16). Não existem nesta ROM: `ELSE`, `INKEY$`
 ### Esta ROM, em resumo
 
 Imagem `pl48-27c512.bin` (64 KiB, 4 bancos de 16 KiB, CRC32
-`c29d2f5c`; por banco: `9a283fc4`, `c883bdfb`, `0035d7bb`,
-`a5324db2`): banco 0
+`94933eb8`; por banco: `97786c9e`, `e7e61683`, `2f507cc3`,
+`75e76e8a`): banco 0
 principal com `DEBUG` integral, banco 1 E/S Centronics/RS-232/PS/2 +
 tokens novos `$E0`–`$E7` + bootstrap SD, banco 2 driver
 SD + texto `COLUMN` e banco 3 inteiros `CLEAR2`, com o bloco comum
-`$FF9F`–`$FFFF` idêntico nos quatro e 36.476 bytes livres na EEPROM.
+`$FF9F`–`$FFFF` idêntico nos quatro e 36.457 bytes livres na EEPROM.
 Com a PL48 conectada são sempre 48 KiB de RAM, banner
 `MC-1000B CCE COLOR COMPUTER` e `47386 BYTES`; `FRE(0)` sem programa
 vale 47.382 no boot/`COLUMN`/SD e 47.370 com `CLEAR2`. Cartão SD por

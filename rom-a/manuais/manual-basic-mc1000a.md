@@ -54,9 +54,9 @@ medidas) e estão sinalizados quando a informação é parcial.
 ### Notas desta edição
 
 Os exemplos e comportamentos descritos seguem a ROM MC-1000A
-(imagem `mc1000a-coluna-sem-usr.zip`, CRC32 do zip `65ca141c`,
+(imagem `mc1000a-coluna-sem-usr.zip`, CRC32 do zip `72fcbf19`,
 com `mc1000.ic17` CRC32 `023fd4a7` e `mc1000.ic12` CRC32
-`0d6c331b`, em minúsculas; no emulador, o zip vai para a pasta
+`bb14d12a`, em minúsculas; no emulador, o zip vai para a pasta
 de ROMs renomeado para `mc1000.zip`). As fitas dos recursos novos são
 `inteiros-mc1000a.wav` (bloco `INT32`, ~21 s) e
 `texto-sem-usr-bloco.wav` (bloco `TXPRN`, ~17 s); as versões
@@ -3086,9 +3086,9 @@ novos) e os sufixos de tipo `%` e `!` dos inteiros exatos.
 
 ### Esta ROM, em resumo
 
-Imagem `mc1000a-coluna-sem-usr.zip` (CRC32 do zip `65ca141c`;
+Imagem `mc1000a-coluna-sem-usr.zip` (CRC32 do zip `72fcbf19`;
 ROM única de 16 KiB, `$C000`–`$FFFF`, chips `mc1000.ic12`
-CRC32 `0d6c331b` e `mc1000.ic17` CRC32 `023fd4a7`): banner
+CRC32 `bb14d12a` e `mc1000.ic17` CRC32 `023fd4a7`): banner
 `MC-1000A CCE COLOR COMPUTER` e `14618 BYTES`; `FRE(0)` sem
 programa vale 14.614 no boot, 12.822 com `CLEAR2` e 11.392 com
 `COLUMN` carregado. A fita cassete é o único armazenamento, e os

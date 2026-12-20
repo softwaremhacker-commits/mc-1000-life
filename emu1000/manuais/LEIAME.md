@@ -18,9 +18,9 @@ Manuais: `manual-instalacao-emu1000` e `manual-utilizacao-emu1000` (MD e PDF).
 | `manual-instalacao-emu1000.pdf` | 29983 | `299168ab` |
 | `manual-utilizacao-emu1000.md` | 11955 | `77e66897` |
 | `manual-utilizacao-emu1000.pdf` | 50782 | `ba4cbbfa` |
-| `rom-a/mc1000.ic12` | 8192 | `0d6c331b` |
+| `rom-a/mc1000.ic12` | 8192 | `bb14d12a` |
 | `rom-a/mc1000.ic17` | 8192 | `023fd4a7` |
-| `rom-b/pl48-27c512.bin` | 65536 | `c29d2f5c` |
+| `rom-b/pl48-27c512.bin` | 65536 | `94933eb8` |
 | `sd/LEIAME.txt` | 143 | `b96bc098` |
 
 Pastas: `rom-a` (ROM A), `rom-b` (ROM B da PL48), `sd` (cartao SD simulado), `fitas` (WAV).
