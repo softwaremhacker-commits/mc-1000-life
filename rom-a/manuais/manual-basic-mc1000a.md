@@ -8,7 +8,8 @@
 > ROM **MC-1000A**: as 25 correções de lógica, os modos
 > `GR6`/`HGR2`, as paletas `COLOR=n`/`COLOR2=n`, o comando
 > `CIRCLE X,Y,R`, os comandos `BEEP`/`NOBEEP` do bip de
-> tecla, o `TSAVE` para gravar bloco de máquina em fita, os inteiros exatos `AB%`/`AB!` ativados pelo
+> tecla, a função `INKEY$` de leitura de tecla sem bloquear, o
+> `TSAVE` para gravar bloco de máquina em fita, os inteiros exatos `AB%`/`AB!` ativados pelo
 > `CLEAR2` e os modos de texto **mono 64×32** (`COLUMN 80`) e
 > **colorido 32 colunas** (`GR`/`GR6` + `COLUMN 32`). O código dos
 > inteiros e o dos modos de texto não mora na ROM: na primeira
@@ -18,7 +19,11 @@
 > texto não pede fita de novo. O armazenamento é só a fita cassete:
 > `SAVE`/`LOAD`/`SAVE*`/`LOAD*`/`TLOAD` pelo nome de até 5
 > caracteres, como sempre, e o novo `TSAVE` pelo nome literal
-> de 1 a 12 caracteres (Capítulo 14).
+> de 1 a 12 caracteres (Capítulo 14). Para linguagem de máquina há
+> ainda os 6 vetores avulsos de salto, extensão A/B nos mesmos
+> endereços da ROM B (Capítulo 17); os comandos de arquivo
+> `KILL`/`RENAME`/`COPY`/`MOVE`, o `FRE(1)`–`FRE(5)`, o `LIST` com
+> filtro, o `EXIT [N]` e o despachante `B_EXT` são só da ROM B.
 
 ### Origem e método
 
@@ -54,10 +59,11 @@ medidas) e estão sinalizados quando a informação é parcial.
 ### Notas desta edição
 
 Os exemplos e comportamentos descritos seguem a ROM MC-1000A
-(imagem `MC1000_ROM_A.zip`, CRC32 do zip `72fcbf19`,
-com `mc1000.ic17` CRC32 `023fd4a7` e `mc1000.ic12` CRC32
-`bb14d12a`, em minúsculas; no emulador, o zip vai para a pasta
-de ROMs renomeado para `mc1000.zip`). As fitas dos recursos novos são
+(imagem `MC1000_ROM_A.zip`, CRC32 do zip `9d77ec8f`,
+com `mc1000.ic17` CRC32 `9e2eefa2` e `mc1000.ic12` CRC32
+`32a8399c`, em minúsculas; no emulador, o zip vai para a pasta
+de ROMs renomeado para `mc1000.zip`). O residente ocupa 1.480 de
+1.498 bytes fragmentados (folga de 18 bytes). As fitas dos recursos novos são
 `inteiros-mc1000a.wav` (bloco `INT32`, ~21 s) e
 `texto-sem-usr-bloco.wav` (bloco `TXPRN`, ~17 s); as versões
 `-normal` são as mesmas fitas em velocidade normal, para o hardware
@@ -82,7 +88,7 @@ vence — e vale anotar a divergência.
 - Capítulo 14 — Fita cassete, CLEAR2 e COLUMN: SAVE, LOAD, TSAVE, TLOAD e os blocos de fita
 - Capítulo 15 — Sistema: memória, PEEK/POKE, portas, modo de jogo
 - Capítulo 16 — Outros comandos: PR#, TRON/TROF, TAB/SPC/VTAB, WIDTH
-- Capítulo 17 — Linguagem de máquina: CALL e USR
+- Capítulo 17 — Linguagem de máquina: CALL, USR e os vetores avulsos
 - Capítulo 18 — O monitor DEBUG
 - Capítulo 19 — Precisão numérica na prática
 - Capítulo 20 — Referência alfabética de comandos e funções
@@ -103,9 +109,9 @@ linguagem dessas instruções.
 
 O **MC-1000A** é a edição corrigida e ampliada dessa ROM para a
 máquina de 16 KiB, sem expansão. Ela mantém os 96 tokens
-originais sem alterá-los, acrescenta 8 tokens novos
-(`$E0`–`$E7`: `CIRCLE`, `BEEP`, `NOBEEP`, `GR6`, `COLOR2`,
-`HGR2`, `CLEAR2` e `TSAVE` — Apêndice B), o formato de
+originais sem alterá-los, acrescenta 9 tokens novos
+(`$E0`–`$E8`: `CIRCLE`, `BEEP`, `NOBEEP`, `GR6`, `COLOR2`,
+`HGR2`, `CLEAR2`, `TSAVE` e `INKEY$` — Apêndice B), o formato de
 programa e o formato de fita do BASIC original, corrige os 25 erros
 de lógica conhecidos e soma gráficos novos, inteiros exatos e modos
 de texto com minúsculas. O código dos inteiros e o dos modos de
@@ -118,7 +124,8 @@ para quem programa:
 | Recurso | Estado |
 |---|---|
 | 25 erros de lógica da ROM original | **CORRIGIDO** (Apêndice D) |
-| Tecla segurada durante o programa | **CORRIGIDO**: não congela mais; `PEEK(285)`/`PEEK(283)` fazem o papel de `INKEY$` |
+| Tecla segurada durante o programa | **CORRIGIDO**: não congela mais; ^C quebra, ^S pausa, espaço freia (Capítulo 8) |
+| `INKEY$` | **NOVO**: função de string sem parênteses; `""` sem tecla, 1 caractere com tecla, sem bloquear (Capítulo 8) |
 | `GR6` 128×192 em 4 cores | **NOVO** |
 | `COLOR2=n` (segunda paleta) | **NOVO** |
 | `HGR2` preto/verde | **NOVO** (o `HGR` sempre foi preto/branco) |
@@ -130,6 +137,7 @@ para quem programa:
 | Texto mono 64×32 e colorido 32 colunas | **NOVO**, via `COLUMN` (bloco `TXPRN` carregado de fita, carga única) |
 | Fita cassete | único armazenamento: `SAVE`/`LOAD`/`SAVE*`/`LOAD*`/`TLOAD` como sempre e o novo `TSAVE`, com as correções do Capítulo 14 |
 | Monitor `DEBUG` | integral, na ROM |
+| 6 vetores avulsos de salto | **NOVO** (extensão A/B): `PLOT_POINT` `$CCB7`, `LINE_DRAW` `$D48F`, `GFX_CLEAR` `$D4D9`, `VRAM_SHOW` `$DB39`, `VRAM_HIDE` `$F8A4`, `PRINT_INT` `$FCFD` sem sinal — programa que os usa não roda na original (Capítulo 17) |
 
 Programas antigos rodam iguais, com as exceções de comportamento
 corrigido listadas no Apêndice C — a principal é remover o hook `JOB`
@@ -326,14 +334,16 @@ para `VAL`.
 
 ### Palavras reservadas
 
-São 104 palavras-chave tokenizadas: as 96 originais, sem
-alteração, mais 8 novas com token próprio (`$E0` `CIRCLE`,
+São 105 palavras-chave tokenizadas: as 96 originais, sem
+alteração, mais 9 novas com token próprio (`$E0` `CIRCLE`,
 `$E1` `BEEP`, `$E2` `NOBEEP`, `$E3` `GR6`, `$E4` `COLOR2`,
-`$E5` `HGR2`, `$E6` `CLEAR2`, `$E7` `TSAVE` — Apêndice B).
-Nome de variável não pode começar com palavra reservada:
-`TOTAL=5` dá `?SN ERRO`, porque tokeniza `TO`+`TAL`;
+`$E5` `HGR2`, `$E6` `CLEAR2`, `$E7` `TSAVE`, `$E8` `INKEY$` —
+Apêndice B). Nome de variável não pode começar com palavra
+reservada: `TOTAL=5` dá `?SN ERRO`, porque tokeniza `TO`+`TAL`;
 `PRINTX=5` idem — e `CIRCLE=5` e `BEEP=5` também não valem
-mais como variável, porque `CIRCLE` e `BEEP` são comandos.
+mais como variável, porque `CIRCLE` e `BEEP` são comandos, e
+`INKEY$` é função reservada. Programas antigos tokenizam
+idênticos: os 96 tokens originais não mudaram.
 Espaços são em geral ignorados: `GO TO` e `FORI=1TO3`
 funcionam. Repare no caso do `CLEAR2`: `CLEAR25` tokeniza
 `CLEAR2` seguido de `5` (é o `CLEAR2` com espaço de strings
@@ -365,11 +375,11 @@ Regras de nome, para todos os tipos:
   `ABC%` e `ABACAXI%` são a mesma variável; `ETA` e `ET` também;
 - variável não atribuída vale 0 (ou string vazia `""`);
 - `%`/`!`/`$` só são sufixo logo após o nome; em outro contexto, erro
-  de sintaxe. Não há tipo `#`. As 8 palavras novas são reservadas
+  de sintaxe. Não há tipo `#`. As 9 palavras novas são reservadas
   como as originais: `CIRCLE`, `BEEP`, `NOBEEP`, `GR6`,
-  `COLOR2`, `HGR2`, `CLEAR2` e `TSAVE` não servem como nome de
-  variável nem no início de um nome (`CIRCLE=5` e `BEEP=5` dão
-  erro).
+  `COLOR2`, `HGR2`, `CLEAR2`, `TSAVE` e `INKEY$` não servem como
+  nome de variável nem no início de um nome (`CIRCLE=5` e
+  `BEEP=5` dão erro).
 
 ### Atribuição e conversão dos inteiros
 
@@ -547,8 +557,15 @@ imprimir texto legível, volte com `TEXT`.
   esquerdo. Funciona direto e em programa.
 - `RUN` executa do início; `RUN 30` executa a partir da linha 30.
   `RUN` limpa variáveis antes.
-- `NEW` apaga programa e variáveis. Antes de digitar programa novo,
-  dê `NEW` — senão as linhas velhas se misturam com as novas.
+- `NEW` apaga programa, variáveis, arrays e `DEF FN` e reinicia a
+  execução — é o mesmo `NEW` nas três ROMs (token `$AC`, rotina
+  `$D9A1`). Não limpa a tela nem o modo de vídeo, não desativa
+  `CLEAR2`/`COLUMN`/inteiros e preserva o teto de memória vigente.
+  Antes de digitar programa novo, dê `NEW` — senão as linhas velhas
+  se misturam com as novas. Contraste: `CLEAR` limpa só
+  variáveis/strings/`DATA`/`CONT`, preservando o programa; `EXIT`
+  é warm reset — restaura o estado e limpa variáveis, preservando
+  o programa (Capítulo 15); `NEW` é o único que apaga o programa.
 
 ```basic
 10 HOME:PRINT "CANTO SUPERIOR"
@@ -602,7 +619,9 @@ e palavra-chave dentro de `DATA` vira texto (`DATA PRINT,FOR` lê
 ### LIST e AUTO (resumo)
 
 `LIST` lista o programa; formas com faixa e o editor estão no
-Capítulo 7. Com `PR#1`/`PR#2`, a listagem vai para a impressora. `AUTO` numera as linhas sozinho a partir de 10
+Capítulo 7. É só numérico nesta ROM — o `LIST` com string (filtro
+de diretório do cartão) é só da ROM B. Com `PR#1`/`PR#2`, a
+listagem vai para a impressora. `AUTO` numera as linhas sozinho a partir de 10
 (`AUTO 100` a partir de 100; `AUTO 100-200` com teto); saia com ^C.
 
 ```basic
@@ -671,8 +690,9 @@ Saída: ` 0 ` e depois ` 2000000001` (na primeira vez, o
 | `LIST 50-` | da 50 ao fim |
 | `LIST -90` | do começo à 90 |
 
-`LIST` é só numérico; com `PR#1`/`PR#2` a listagem vai para a
-impressora. Exemplo: `LIST 50-90` mostra só as linhas de 50 a
+`LIST` é só numérico nesta ROM (o `LIST` string com filtro
+`*`/`?` e nome exato silencioso é só da ROM B, com cartão SD);
+com `PR#1`/`PR#2` a listagem vai para a impressora. Exemplo: `LIST 50-90` mostra só as linhas de 50 a
 90; `LIST -90`, do começo até a 90.
 
 Durante a listagem, ^S pausa (outra tecla continua) e ^C interrompe.
@@ -789,7 +809,7 @@ Relações e lógicos combinam como no Capítulo 4:
 são bit a bit: `(3 AND 1)` vale 1, e comparação vale -1/0, então
 `1<2<3` vale -1 e `3>2>1` vale 0 (encadeamento aritmético).
 
-### A tecla durante o programa — INKEY$ nativo
+### A tecla durante o programa — INKEY$ — NOVO
 
 **CORRIGIDO (o conserto que mais muda jogo em BASIC):** na ROM
 original, a checagem de ^C/^S entre comandos reusava a rotina
@@ -800,28 +820,64 @@ pausa até outra tecla apertada+solta, espaço freia por nível se não
 estiver em `SLOW`, e o bip toca uma vez por tecla nova, só em modo
 BASIC.
 
-De quebra, dois endereços fazem o papel do `INKEY$` que a ROM nunca
-teve, em modo BASIC:
+**NOVO:** sobre essa checagem, a ROM tem a função `INKEY$` (token
+`$E8`, palavra reservada), que lê a tecla **sem bloquear**. A sintaxe
+é sem parênteses e sem argumento, como função de string dentro de
+uma expressão: `A$=INKEY$`, `IF INKEY$="Q" THEN END`,
+`PRINT INKEY$`. `INKEY$()` dá `?SN ERRO`, e `INKEY$` como comando
+solto também: ela só existe dentro de expressão.
 
-- `PEEK(285)` ≠ 0 se há tecla pressionada agora;
-- `PEEK(283)` (`KEY0`) é o código da última tecla detectada.
+O retorno é `""` (string vazia) se nenhuma tecla estava pressionada
+na última checagem do laço de comandos, ou uma string de 1 caractere
+com a tecla. Não há fila nem consumo: tecla segurada repete a cada
+comando, e avaliações repetidas do `INKEY$` no mesmo comando veem o
+mesmo estado, porque a checagem é uma por comando executado. Em modo
+direto vale o estado da última checagem. O joystick entra como tecla
+pelo mesmo caminho, sem código especial. Esperar uma tecla, e sair
+com Q:
 
 ```basic
-10 I$="":IF PEEK(285) THEN I$=CHR$(PEEK(283))
+10 A$=INKEY$:IF A$="" THEN 10
+20 PRINT "TECLA: ";A$
+30 IF A$<>"Q" THEN 10
+```
+
+Num laço de jogo, o padrão é ler uma vez por volta e testar:
+
+```basic
+10 I$=INKEY$
 20 IF I$="Q" THEN END
 30 PRINT I$;:GOTO 10
 ```
 
-Segure Q: o programa percebe sem travar e encerra. A checagem roda uma
-vez por comando executado: laço de comandos curtos percebe a tecla
-quase na hora; um comando longo (um `PRINT` com muitas contas) só
-percebe ao terminar.
+Segure Q: o programa percebe sem travar e encerra. Laço de comandos
+curtos percebe a tecla quase na hora; um comando longo (um `PRINT`
+com muitas contas) só percebe ao terminar. O `INKEY$` funciona antes
+e depois do `CLEAR2` e do `COLUMN`, nos modos de texto inclusive.
+
+Por baixo, o `INKEY$` é o equivalente exato de
+`A$="":IF PEEK(285) THEN A$=CHR$(PEEK(283))`, e os dois endereços
+seguem existindo como base da função, em modo BASIC:
+
+- `PEEK(285)` ≠ 0 se há tecla pressionada na última checagem;
+- `PEEK(283)` (`KEY0`) é o código da última tecla detectada — é por
+  ele que o joystick também entra.
+
+Use os `PEEK` quando quiser o código numérico da tecla; para
+comparar com letra, o `INKEY$` dispensa o `CHR$`.
+
+^C e ^S continuam sendo do laço de comandos, não do programa: em
+programa rodando, ^C quebra e ^S pausa **antes** do próximo comando,
+e o `INKEY$` não devolve `CHR$(3)` nem `CHR$(19)`; a tecla que retoma
+da pausa também não é entregue ao programa. Já o espaço segurado
+freia o laço e o `INKEY$` devolve `" "` enquanto ele estiver
+pressionado.
 
 > **Atenção — hook JOB:** a solução antiga da comunidade (rotina do
 > Ensjo instalada no hook `JOB` em `$0120`) é **incompatível** com esta
 > ROM, porque ela espera o padrão antigo de chamada. Programa que a
-> instala deve removê-la; `PEEK(285)`/`PEEK(283)` nativos fazem o mesmo
-> papel, sem ocupar hook nenhum.
+> instala deve removê-la; o `INKEY$` da ROM (e `PEEK(285)`/`PEEK(283)`,
+> sua base) faz o mesmo papel, sem ocupar hook nenhum.
 
 ### FAST e SLOW
 
@@ -1240,6 +1296,7 @@ programa (Capítulo 14).
 | `MID$(a$,i,n)` | n caracteres a partir da posição i (1-based) | passar do fim devolve o resto; i ≤ 0: `?PI ERRO` |
 | `STR$(x)` | número como string | exato para `AB!` |
 | `VAL(a$)` | número lido do início da string | para no 1º caractere inválido; `VAL("")`=0, `VAL("12A")`=12, `VAL("ABC")`=0; exato para inteiro de 32 bits |
+| `INKEY$` — **NOVO** | `""` sem tecla, ou a tecla em 1 caractere | sem parênteses e sem argumento; não bloqueia (Capítulo 8) |
 
 Concatenação com `+`, até 255 caracteres; acima disso, `?CL ERRO`.
 Espaço de strings padrão: 512 bytes; programa que monta string longa
@@ -1481,10 +1538,16 @@ variáveis de sistema; retorno ao BASIC após jogo não é garantido.
 
 ### FRE, PEEK, POKE
 
-- `FRE(0)` devolve a memória livre numérica; `FRE("")` devolve o
-  espaço de strings livre. O argumento é pseudo-parâmetro. Sem
-  programa: 14.614 no boot; 12.822 com `CLEAR2` ativo; 11.392 com
-  `COLUMN` carregado, com ou sem inteiros (Capítulo 14).
+- `FRE(0)` devolve a memória livre para programa e variáveis;
+  `FRE("")` devolve o espaço de strings livre. É função sempre com
+  parênteses e argumento — `FRE 0` e `FRE()` dão `?SN ERRO` — e o
+  argumento pode ser expressão. Nesta ROM (e na original) só
+  `FRE(0)` e `FRE("")` são formas especiais: qualquer outro
+  número, inclusive `FRE(1)` a `FRE(5)`, devolve a memória livre
+  como `FRE(0)` — os valores 1–5 de contagem do cartão são só da
+  ROM B. Sem programa: 14.614 no boot; 12.822 com `CLEAR2` ativo;
+  11.392 com `COLUMN` carregado, com ou sem inteiros
+  (Capítulo 14).
 - `PEEK(endereco)` lê um byte (endereço trunca em 16 bits:
   `PEEK(65536)` lê o endereço 0).
 - `POKE endereco,valor` escreve um byte (`POKE -1,65` escreve em
@@ -1569,9 +1632,15 @@ o himem já limitado. O modo de texto do `COLUMN` desliga, mas a
 reativação é sem fita. **CORRIGIDO:** na ROM original, `EXIT`/warm
 não restaurava estado (IRQ de jogo continuava viva dentro do BASIC)
 e apagava o programa. Mudança de semântica assumida: quem usava
-`EXIT` para apagar programa deve usar `NEW`. Exemplo: com um
-programa na memória, digite `EXIT` no modo direto — o prompt
-volta, as variáveis somem e `LIST` mostra o programa intacto.
+`EXIT` para apagar programa deve usar `NEW`. Nesta ROM o `EXIT`
+não aceita parâmetro — `EXIT N` dá `?SN ERRO`; o `EXIT [N]` de
+fechamento seletivo de arquivos é só da ROM B. Contraste: `CLEAR`
+limpa variáveis preservando programa, modo e teto; `NEW` apaga
+programa e variáveis sem desativar `CLEAR2`/`COLUMN`; `EXIT`
+restaura o estado e limpa variáveis preservando o programa.
+Exemplo: com um programa na memória, digite `EXIT` no modo direto
+— o prompt volta, as variáveis somem e `LIST` mostra o programa
+intacto.
 
 ## Capítulo 16 — Outros comandos
 
@@ -1639,7 +1708,7 @@ aceita. Se a TV corta a direita, `WIDTH 29` ajuda. Exemplo:
 `WIDTH 29:PRINT "LINHA CURTA"` passa a quebrar a saída em 29
 colunas; `WIDTH 32` volta à largura cheia da tela de texto.
 
-## Capítulo 17 — Linguagem de máquina: CALL e USR
+## Capítulo 17 — Linguagem de máquina: CALL, USR e os vetores avulsos
 
 ### CALL e USR
 
@@ -1661,13 +1730,39 @@ Exemplo mínimo de `CALL` — grava um `RET` (`$C9` = 201) em
 ```
 
 Pontos de chamada preservados nesta ROM: a tabela de 33 saltos em
-`$C000`, as variáveis de sistema `$0100`–`$01FF`, os 96 tokens
-originais inalterados e os 8 tokens novos `$E0`–`$E7`, e os formatos.
+`$C000` (`$C000`–`$C060`, agrupados por sistema, teclado/texto,
+fita, matemática/tempo, vídeo/modo de jogo e impressora/som; mesmos
+endereços nas três ROMs, com a única diferença de destino no
+`$C003`, o EXIT/warm), as variáveis de sistema `$0100`–`$01FF`, os
+96 tokens originais inalterados e os 9 tokens novos `$E0`–`$E8`, e
+os formatos. Somam-se os 6 vetores avulsos abaixo, extensão A/B
+nos mesmos endereços da ROM B: programa que os usa não roda na
+ROM original.
 O residente do `CLEAR2`/`COLUMN` reutiliza código morto comprovado
 (sem chamadores na ROM): programa em linguagem de máquina que chame
 diretamente endereços internos de código morto pode quebrar; chame
 pelos pontos documentados. Todos os comandos BASIC estão presentes,
 e o `DEBUG` é integral na ROM.
+
+
+### Os 6 vetores avulsos de salto — NOVO (extensão A/B)
+
+Seis vetores de 3 bytes (`JP` para rotina interna existente, sem
+código novo), para chamar direto de linguagem de máquina:
+
+| Vetor | Endereço | Destino | Convenção |
+|---|---|---|---|
+| `PLOT_POINT` | `$CCB7` | `JP $D3DA` | A = x, B = y; modo em `$0358`, cor em `$00F6`, desenha/apaga em `$0354`, sem checagem de limites; preserva BC/DE/HL |
+| `LINE_DRAW` | `$D48F` | `JP $D233` | H = x1, L = y1, A = x2, B = y2 (modo/cor/`$0354` como no `PLOT_POINT`) |
+| `GFX_CLEAR` | `$D4D9` | `JP $D4DC` | limpa os 6 KiB da VRAM; preserva HL/DE |
+| `VRAM_SHOW` | `$DB39` | `JP $C886` | mostra a VRAM à CPU (porta `$80`, sombra `$00F5`); preserva AF e os demais |
+| `VRAM_HIDE` | `$F8A4` | `JP $C879` | esconde a VRAM (portas `$12`/`$80`, sombra `$00F5`); preserva AF e os demais |
+| `PRINT_INT` | `$FCFD` | `JP $EE8B` | imprime HL decimal **sem sinal**, 0–65535, sem CRLF; destrói o FAC. HL = `$FFD6` imprime `65494`, não `-42` |
+
+O despachante `B_EXT` em `$C14E` (SD, E/S, texto e inteiros de
+32 bits por registradores) é só da ROM B: nesta ROM, `$C14E` é
+código comum e não deve ser chamado como despachante — a detecção
+segura pela assinatura está no manual da B.
 
 ### USR na prática: a hipotenusa com dois parâmetros
 
@@ -2410,7 +2505,9 @@ Exemplo:
 
 Warm reset por comando: restaura estado, preserva o programa e os
 inteiros do `CLEAR2`, limpa variáveis e desliga o modo de texto
-(reativação sem fita). Para apagar o programa, `NEW`. Capítulo 15.
+(reativação sem fita). Sem parâmetro nesta ROM — `EXIT N` dá
+`?SN ERRO` (o `EXIT [N]` é só da B). Para apagar o programa,
+`NEW`. Capítulo 15.
 
 Exemplo: digite `EXIT` no modo direto — variáveis somem, o programa fica (`LIST` confere).
 
@@ -2437,9 +2534,13 @@ Exemplo: `FOR I=1 TO 3:PRINT I;:NEXT` → ` 1  2  3 `.
 
 ### FRE(expr) / FRE(a$)
 
-`FRE(0)`: memória livre numérica — sem programa, 14.614 no boot,
+Função sempre com parênteses e argumento (`FRE 0`/`FRE()` dão
+`?SN ERRO`); o argumento pode ser expressão. `FRE(0)`: memória
+livre para programa e variáveis — sem programa, 14.614 no boot,
 12.822 com `CLEAR2` ativo e 11.392 com `COLUMN` carregado, com ou
-sem inteiros. `FRE("")`: espaço de strings livre.
+sem inteiros. `FRE("")`: espaço de strings livre. Qualquer outro
+número, inclusive 1–5, devolve memória livre como `FRE(0)` — os
+valores especiais 1–5 são só da ROM B.
 
 Exemplo: `PRINT FRE(0);FRE("")` → ` 14614  512 ` sem programa e sem blocos carregados.
 
@@ -2544,6 +2645,29 @@ Exemplo:
 20 PRINT "DAQUI A 10 ANOS: ";A+10
 ```
 
+### INKEY$ — NOVO
+
+Função de string sem parênteses e sem argumento (token `$E8`,
+palavra reservada): devolve `""` se nenhuma tecla estava
+pressionada na última checagem do laço de comandos, ou uma string
+de 1 caractere com a tecla. Não bloqueia, não consome e não tem
+fila: tecla segurada repete a cada comando, e avaliações repetidas
+no mesmo comando veem o mesmo estado; em modo direto vale o estado
+da última checagem. `INKEY$()` e `INKEY$` como comando solto dão
+`?SN ERRO`. Equivale a `A$="":IF PEEK(285) THEN
+A$=CHR$(PEEK(283))` (Capítulo 8). ^C quebra e ^S pausa antes do
+próximo comando, sem entregar `CHR$(3)`/`CHR$(19)` ao programa;
+espaço segurado freia o laço e devolve `" "`. O joystick entra como
+tecla pelo mesmo caminho.
+
+Exemplo (espera uma tecla; Q sai):
+
+```basic
+10 A$=INKEY$:IF A$="" THEN 10
+20 IF A$="Q" THEN END
+30 PRINT A$;:GOTO 10
+```
+
 ### INT(x)
 
 Maior inteiro menor ou igual a x. `INT(-2.5)` = -3. Não é truncamento
@@ -2581,9 +2705,11 @@ Exemplo: `LET A=6*7:PRINT A` → ` 42 ` (o `LET` pode ser omitido).
 
 ### LIST [faixa]
 
-Lista o programa ou faixa de linhas (`LIST 50-90`, `LIST 50-`,
-`LIST -90`). ^S pausa, ^C interrompe; tecla segurada não congela —
-**CORRIGIDO**. Com `PR#1`/`PR#2`, a listagem vai para a impressora.
+Lista o programa ou faixa de linhas (`LIST`, `LIST 50`,
+`LIST 50-90`, `LIST 50-`, `LIST -90`) no `PR#` ativo. ^S pausa,
+^C interrompe; tecla segurada não congela — **CORRIGIDO**. Só
+numérico nesta ROM: o `LIST` string com filtro/nome exato é só da
+B. Com `PR#1`/`PR#2`, a listagem vai para a impressora.
 
 Exemplo: `LIST 10-20` lista só as linhas de 10 a 20; `LIST` lista tudo.
 
@@ -2605,7 +2731,11 @@ Exemplo: `PRINT LOG(10)` → ` 2.30259 ` (logaritmo natural).
 
 ### NEW
 
-Apaga programa e variáveis.
+Apaga programa, variáveis, arrays e `DEF FN` e reinicia a
+execução — idêntico nas três ROMs (token `$AC`, rotina `$D9A1`).
+Não limpa tela/modo, não desativa `CLEAR2`/`COLUMN`/inteiros e
+preserva o teto de memória. Contraste: `CLEAR` preserva o
+programa; `EXIT` faz warm reset preservando o programa.
 
 Exemplo: digite `NEW` no modo direto antes de começar um programa novo.
 
@@ -2993,11 +3123,11 @@ Mensagens que não são erro: `OK` (prompt), `PAUSA EM n` (`STOP`/^C),
 
 ## Apêndice B — Palavras reservadas
 
-São 104 palavras-chave tokenizadas: as 96 originais, sem
-alteração, mais 8 novas com token próprio (a lista do
+São 105 palavras-chave tokenizadas: as 96 originais, sem
+alteração, mais 9 novas com token próprio (a lista do
 Apêndice B do manual de 1985 é imagem na transcrição; esta é a
 tabela real). Nome de variável não pode começar com nenhuma
-delas.
+delas. Programas antigos tokenizam idênticos.
 
 Comandos originais (54): `END FOR NEXT DATA EXIT INPUT DIM READ LET GOTO RUN IF
 RESTORE GOSUB RETURN REM STOP OUT ON HOME WAIT DEF POKE PRINT PR#
@@ -3011,7 +3141,7 @@ Cláusulas e operadores originais (18): `TAB( TO FN SPC( THEN NOT STEP VTAB(
 Funções originais (24): `SGN INT ABS USR FRE INP POS SQR RND LOG EXP COS SIN TAN
 ATN PEEK LEN STR$ VAL ASC CHR$ LEFT$ RIGHT$ MID$`.
 
-**Comandos novos (8), token próprio acrescentado sem alterar
+**Palavras novas (9), token próprio acrescentado sem alterar
 os 96 originais:**
 
 | Token | Palavra | Uso |
@@ -3024,11 +3154,13 @@ os 96 originais:**
 | `$E5` | `HGR2` | alta resolução preto/verde (Capítulo 12) |
 | `$E6` | `CLEAR2` | `CLEAR` + inteiros exatos de fita (Capítulo 14) |
 | `$E7` | `TSAVE` | `TSAVE "NOME",endereco,tamanho` (Capítulo 14) |
+| `$E8` | `INKEY$` | função de string sem parênteses: tecla sem bloquear (Capítulo 8) |
 
-Como as 8 são palavras reservadas, nenhuma serve como nome de
+Como as 9 são palavras reservadas, nenhuma serve como nome de
 variável nem no início de um nome — `CIRCLE=5` e `BEEP=5` dão
-erro, e programa antigo com variável chamada `CIRCLE` ou
-`BEEP` precisa renomear a variável. Repare também que
+erro, `INKEY$` não serve como variável de string, e programa
+antigo com variável chamada `CIRCLE` ou `BEEP` precisa renomear
+a variável. Repare também que
 `CLEAR25` tokeniza `CLEAR2` seguido de `5` (o `CLEAR2` com
 espaço de strings 5), enquanto `CLEAR 25`, com espaço, é o
 `CLEAR` original com 25.
@@ -3038,8 +3170,9 @@ Sem palavra nova, só uso novo: `COLUMN 32`/`COLUMN 80` (o
 novos) e os sufixos de tipo `%` e `!` dos inteiros exatos.
 `TRON`/`TROF` são o token `TRO` seguido de `N`/`F`. O token
 `DEBUG` é o monitor integral da ROM. Não existem nesta ROM:
-`ELSE`, `INKEY$` (use `PEEK(285)`/`PEEK(283)`), `SCRN`, `SQRT`
-(é `SQR`), `?` para `PRINT`.
+`ELSE`, `SCRN`, `SQRT` (é `SQR`), `?` para `PRINT` — nem
+`KILL`/`RENAME`/`COPY`/`MOVE` (`$E9`–`$EC`, só na ROM B; aqui
+seguem sendo nome comum), nem `FORMAT`/`EXISTS`.
 
 ## Apêndice C — Compatibilidade
 
@@ -3058,21 +3191,31 @@ novos) e os sufixos de tipo `%` e `!` dos inteiros exatos.
   interrupções ligadas.
 - **Hook JOB do Ensjo: remover.** Ele espera o padrão antigo de
   chamada (`CALL` bloqueante) e é incompatível com o conserto nativo;
-  `PEEK(285)`/`PEEK(283)` fazem o mesmo papel sem hook.
+  o `INKEY$` da ROM (e `PEEK(285)`/`PEEK(283)`, sua base) faz o
+  mesmo papel sem hook.
 - Fita com recursos novos (`GR6`, `CIRCLE`, `BEEP`, `NOBEEP`,
-  `TSAVE`, `AB%`/`AB!` etc.) só roda nesta ROM: os 96 tokens
-  originais estão inalterados e os 8 novos (`$E0`–`$E7`) só
-  existem aqui; a ROM original lista mas dá erro ao executar.
+  `TSAVE`, `INKEY$`, `AB%`/`AB!` etc.) só roda nesta ROM (e na
+  MC-1000B, que tem os mesmos 9 tokens `$E0`–`$E8` e mais quatro
+  só dela, `$E9`–`$EC`): os 96 tokens originais estão inalterados
+  e os 9 novos (`$E0`–`$E8`) só existem na A/B; a ROM original
+  lista mas dá erro ao executar. Programa da B com
+  `KILL`/`RENAME`/`COPY`/`MOVE`, `FRE(1)`–`FRE(5)` especiais,
+  `LIST` string ou `EXIT [N]` não roda aqui como na B.
   Fitas antigas, `LOAD`/`SAVE`/`TLOAD`, Freeway e H.E.R.O.
   continuam compatíveis.
 - Variável chamada `CIRCLE`, `BEEP`, `NOBEEP`, `GR6`, `COLOR2`,
-  `HGR2`, `CLEAR2` ou `TSAVE` não vale mais: as 8 palavras são
-  reservadas e o programa precisa renomear a variável. E
+  `HGR2`, `CLEAR2`, `TSAVE` ou `INKEY$` não vale mais: as 9
+  palavras são reservadas e o programa precisa renomear a
+  variável. Fora isso, programa antigo tokeniza idêntico. E
   `CLEAR25` agora é o `CLEAR2` com espaço de strings 5 — quem
   queria o `CLEAR` comum com 25 escreve `CLEAR 25`, com espaço.
-- Código de máquina: tabela de saltos `$C000`, variáveis de sistema,
-  os 96 tokens originais e os formatos preservados, com os 8
-  tokens novos acrescentados. O residente do `CLEAR2`/`COLUMN`
+- Código de máquina: tabela de saltos `$C000` (33 vetores, mesmos
+  endereços nas três ROMs; só o destino do `$C003` difere),
+  variáveis de sistema, os 96 tokens originais e os formatos
+  preservados, com os 9 tokens novos acrescentados e os 6 vetores
+  avulsos de salto como extensão A/B (Capítulo 17) — programa que
+  usa os avulsos não roda na original, e o `B_EXT` em `$C14E` é só
+  da B. O residente do `CLEAR2`/`COLUMN`
   reutiliza código morto comprovado: chamar diretamente endereços
   internos de código morto pode quebrar. Todos os comandos BASIC
   estão presentes e o `DEBUG` é integral na ROM.
@@ -3086,9 +3229,10 @@ novos) e os sufixos de tipo `%` e `!` dos inteiros exatos.
 
 ### Esta ROM, em resumo
 
-Imagem `MC1000_ROM_A.zip` (CRC32 do zip `72fcbf19`;
-ROM única de 16 KiB, `$C000`–`$FFFF`, chips `mc1000.ic12`
-CRC32 `bb14d12a` e `mc1000.ic17` CRC32 `023fd4a7`): banner
+Imagem `MC1000_ROM_A.zip` (CRC32 do zip `9d77ec8f`;
+ROM única de 16 KiB, `$C000`–`$FFFF`, chips `mc1000.ic17`
+CRC32 `9e2eefa2` e `mc1000.ic12` CRC32 `32a8399c`; residente
+1.480/1.498 bytes, folga de 18): banner
 `MC-1000A CCE COLOR COMPUTER` e `14618 BYTES`; `FRE(0)` sem
 programa vale 14.614 no boot, 12.822 com `CLEAR2` e 11.392 com
 `COLUMN` carregado. A fita cassete é o único armazenamento, e os
@@ -3102,7 +3246,7 @@ e patches) está nos documentos da ROM. “Antes” é a ROM original.
 
 | # | Correção | Antes → agora |
 |---:|---|---|
-| 1 | Tecla segurada | congelava o BASIC/LIST → não congela; `PEEK(285)`/`PEEK(283)` como `INKEY$`; ^C quebra sem soltar, ^S pausa, espaço freia |
+| 1 | Tecla segurada | congelava o BASIC/LIST → não congela; `INKEY$` novo lê a tecla sem bloquear (base `PEEK(285)`/`PEEK(283)`); ^C quebra sem soltar, ^S pausa, espaço freia |
 | 2 | Diagonal `PLOT` 45° até x=255 | laço infinito → termina, nos dois sentidos |
 | 3 | `SLOW` | caía no `SET` e dava erro → liga a flag 864; `FAST` desliga |
 | 4 | `VTAB(n)` | cursor fora da VRAM → linha certa, coluna preservada, 32/80 colunas |
@@ -3145,9 +3289,9 @@ página `$0100`–`$01FF` é estado interno.
 | 240–243 (`$00F0`–`$00F3`) | reservados ao resultado/erro/quantidade do cartão SD da ROM B; nesta ROM nascem 0 e não são usados — o endereço fica reservado para o programa ler o mesmo nas duas |
 | 244 (`$00F4`) | flag do bip de tecla: 1 = ligado (`BEEP`), 0 = desligado (`NOBEEP`), igual à ROM B |
 | 262 (`$0106`) | flag de modo: 255 = BASIC, 0 = jogo, 1 = carregando. Não use `POKE` como atalho (Capítulo 15) |
-| 283 (`$011B`) | `KEY0`: código da última tecla detectada |
+| 283 (`$011B`) | `KEY0`: código da última tecla detectada (base do `INKEY$`, Capítulo 8) |
 | 284 (`$011C`) | cópia de `KEY0` consumida pela varredura |
-| 285 (`$011D`) | em BASIC: ≠ 0 se há tecla pressionada; em jogo: `KEY2` |
+| 285 (`$011D`) | em BASIC: ≠ 0 se há tecla pressionada na última checagem (base do `INKEY$`); em jogo: `KEY2` |
 | 286 (`$011E`) | em BASIC: código da tecla já tratado; em jogo: `KEY3` |
 | 288 (`$0120`) | hook `JOB` (chamado na varredura). Não instale a rotina antiga do Ensjo nesta ROM |
 | 304 (`$0130`) | hook do cursor: `POKE 304,201` cursor estável, `POKE 304,195` piscante |

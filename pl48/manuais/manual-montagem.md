@@ -30,7 +30,7 @@ referência está em `bom.csv`.
   bancada com limite de corrente. Pulseira e manta antiestáticas: os
   CIs são soldados direto na placa, sem soquete.
 - Gravador compatível com a ROM escolhida (família TL866/T48) para
-  gravar `pl48-27c512.bin` (65.536 bytes) e verificar.
+  gravar `pl48-27c512.bin` (65.536 bytes, CRC32 `3e3fb788`, cristal UART de 1,8432 MHz; para a placa rev C de 11,0592 MHz, `pl48-rom-b.bin`, CRC32 `68097ee8`) e verificar.
 - Confira o sufixo e o encapsulamento exato de cada CI contra a BOM
   antes de soldar: SOIC, TSOP e TQFP de uma mesma função não são
   intercambiáveis no mesmo footprint. Em especial, a SRAM é
@@ -158,7 +158,7 @@ Alimente a placa com 5 V de bancada (fonte com limite de corrente em
 
 ## 6. Gravar a ROM e primeiro encaixe
 
-1. Grave `pl48-27c512.bin` no chip escolhido, apagando antes conforme o
+1. Grave a imagem do cristal da placa (`pl48-27c512.bin` CRC32 `3e3fb788` para 1,8432 MHz; `pl48-rom-b.bin` CRC32 `68097ee8` para a rev C de 11,0592 MHz) no chip escolhido, apagando antes conforme o
    tipo (UV ~15–21 min, ou elétrico no gravador) e verificando (verify).
    Em 27C512 UV, cubra a janela com etiqueta opaca. Não monte chip de
    32 KiB (27C256/28C256) nem DIP-32 (28C512) neste soquete.
@@ -191,8 +191,9 @@ e online pelo cabo do capítulo 8: `PR#1` e `PRINT "TESTE"` imprime;
 impressora, cada caractere espera ~1,4 s e o BASIC continua.
 
 **RS-232.** Plugue de loopback no DB9 ligando 2–3 (TX/RX) e 7–8
-(RTS/CTS): inicialize a serial (função 13 da mailbox, ver manual do
-BASIC) e envie um byte pela função 5; ele volta pela função 7. Com um
+(RTS/CTS): inicialize a serial (função 21 da mailbox, 9600 8N1,
+ver Apêndice F do manual do BASIC) e envie um byte pela função 5;
+ele volta pela função 7. Com um
 terminal de PC a 9600 8N1 (cabo direto DB9, a placa é DTE), o mesmo
 teste nos dois sentidos. Taxas de 300 a 115200 pela função 4.
 
@@ -260,12 +261,20 @@ direto, sem modificação.
 | $0E | índice UART | índice UART (D2–D0) |
 | $0F | registrador UART | registrador UART |
 
-Na ROM B: `PR#1`/`PR#2` imprimem na Centronics da placa; serial e
-PS/2 são acessados pela mailbox em 720–767 com `USR(0)` (funções
-0–20, detalhadas no manual do BASIC); o editor PS/2, quando ligado,
-convive com o teclado do micro. `SAVE`/`LOAD`/`SAVE*`/`LOAD*` aceitam nome entre aspas ou expressão string (`SAVE A$`, `SAVE "PROG"+".BAS"`); nome nu é fita. `BEEP ON`/`BEEP OFF` liga e desliga só o bip de tecla. As rotinas de E/S ocupam 2.322 bytes
-do banco 1 da EEPROM ($C000–$C911); restam 37.604 bytes livres nos
-bancos de extensão (12.361 no banco 1, 11.311 no banco 2, 13.932 no banco 3).
+Na ROM B: `PR#1`/`PR#2` imprimem na Centronics da placa, `PR#5` é
+a serial como dispositivo; serial e PS/2 também são acessados pela
+mailbox em 720–767 com `USR(0)` (funções 0–21, detalhadas no
+Apêndice F do manual do BASIC) ou, em linguagem de máquina, pela
+função `$28` do despachante `B_EXT`; o editor PS/2, quando ligado,
+convive com o teclado do micro. `SAVE`/`LOAD`/`SAVE*`/`LOAD*`
+aceitam nome entre aspas ou expressão string (`SAVE A$`,
+`SAVE "PROG"+".BAS"`); nome nu é fita. No cartão:
+`KILL`/`RENAME`/`COPY`/`MOVE`, `LIST` com filtro e nome exato
+silencioso, `FRE(1)`–`FRE(5)` e `EXIT [N]` (manual do BASIC,
+capítulos 14, 15 e 18). `BEEP`/`NOBEEP` liga e desliga só o bip de
+tecla. As rotinas de E/S ocupam 2.983 bytes do banco 1 da EEPROM
+(rev C 2.989); restam 27.901 bytes livres nos bancos 1–3 (10.462
+no banco 1, 4.669 no banco 2, 12.770 no banco 3; rev C 27.895).
 
 ## 10. Problemas comuns
 

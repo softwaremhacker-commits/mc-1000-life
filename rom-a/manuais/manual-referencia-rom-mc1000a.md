@@ -1,6 +1,6 @@
-# Manual de referência das ROMs MC-1000A e MC-1000B paginada
+# Manual de referência da ROM MC-1000A
 
-## Base `MC1000_ROM_A` e variante MC-1000B paginada (PL48 + cartão SD via CH376) — arquitetura, API e fonte completo em assembly Z80
+## Base `MC1000_ROM_A` e resumo da MC-1000B incorporada (PL48 + cartão SD via CH376) — arquitetura, API e fonte em assembly Z80
 
 Manual para programador em linguagem de máquina. Descreve a ROM final
 **MC-1000A na variante COLUNA-SEM-USR**: as 25 correções de lógica da ROM
@@ -10,61 +10,50 @@ o residente `CLEAR2`, que carrega de fita o payload dos inteiros exatos
 `AB%` (16 bits) e `AB!` (32 bits) para a RAM alta, e o residente dos
 modos de texto por fita — mono 64×32 por `COLUMN 80` e colorido de 32
 colunas por `GR`/`GR6` + `COLUMN 32`, com transição direta entre eles e
-payload único `TXPRN` (capítulo 10A). Na base MC-1000A, **nenhum comando
-BASIC original foi sacrificado**. O capítulo 10B descreve a variante
-**MC-1000B paginada** para a expansão PL48 (48 KiB de RAM + controlador
-CH376 nas portas `$08`/`$09`): a EEPROM 28C256 de 32 KiB guarda dois
-bancos de 16 KiB na janela `$C000–$FFFF` — **banco 0, a ROM MC-1000B
-principal com o monitor `DEBUG` integral; banco 1, a extensão SD** (cópia
-da B com bootstrap SD na área do `DEBUG` e na área gráfica, `$F1BD–$F558` + `$F626–$F770`) — trocados por
-software pela porta de E/S `$0A` através do **bloco comum `$FF9F–$FFFF`
-(97 bytes, gate + stubs), duplicado byte a byte idêntico nos dois
-bancos**. O driver SD completo mora em RAM a partir de `$A000` (himem
-`$9FFF` com o driver), carregado de `SDDRV.BIN` na raiz do cartão;
-`PR#3`/`PR#4` são dois arquivos sequenciais simultâneos, `INPUT A$,n` lê
-bytes com quantidade e o resultado fica em `PEEK(240)`–`PEEK(243)`.
-Nenhum comando foi sacrificado nesta variante: o `DEBUG` e o bootstrap
-SD coexistem em bancos diferentes. Os capítulos 1–10A e os apêndices
-descrevem a base comum/MC-1000A; onde a B paginada difere, o texto marca
-**[MC-1000B-SD]**.
+payload único `TXPRN` (capítulo 10A). Somam-se o `INKEY$` (token
+`$E8`) e os 6 vetores avulsos de salto, extensão A/B nos mesmos
+endereços da ROM B (capítulo 7). Na MC-1000A, **nenhum comando BASIC
+original foi sacrificado**; o residente ocupa 1.480 de 1.498 bytes
+fragmentados (folga de 18). O capítulo 10B resume a **MC-1000B
+incorporada** para a expansão PL48 (48 KiB de RAM + CH376): EEPROM de
+64 KiB em 4 bancos de 16 KiB na janela `$C000–$FFFF`, com driver SD,
+texto e inteiros executando da própria ROM, `PR#3`/`PR#4`/`PR#5`,
+`KILL`/`RENAME`/`COPY`/`MOVE`, LIST com filtro, `FRE(1)`–`FRE(5)`,
+`EXIT [N]` e o despachante `B_EXT` — o detalhe completo está no
+Manual de referência da ROM MC-1000B incorporada. Os capítulos 1–10A
+e os apêndices descrevem a base comum/MC-1000A; onde a B incorporada
+difere, o texto marca **[MC-1000B]**.
 
-O Apêndice A traz o **fonte completo da ROM em assembly Z80 comentado**
-da base CLEAR2 (9.069 linhas), o Apêndice B o fonte do payload de
-inteiros e o Apêndice C o fonte real do residente CLEAR2. O residente
-vigente dos modos de texto e o payload `TXPRN` vão nos arquivos
-`mc1000a-residente-coluna-sem-usr.asm` e `texto-sem-usr-mc1000a.asm`
-que acompanham este manual; bootstrap, gate/residente e driver da
-B paginada vão em `mc1000b-sd-bootstrap.asm`,
-`mc1000b-sd-residente.asm` e `mc1000b-sd-driver.asm`.
+O Apêndice A traz a **listagem em assembly Z80 comentada** do núcleo
+comum, o Apêndice B o fonte do payload de inteiros e o Apêndice C o
+fonte real do residente CLEAR2. A listagem é anterior aos ganchos
+mais recentes (`INKEY$`, vetores avulsos e ajustes de
+`FRE`/`LIST`/`EXIT` da B); a ressalva de defasagem está no início do
+Apêndice A.
 
 ### Identificação desta ROM
 
 | Arquivo | Faixa | Tamanho | CRC32 | SHA-256 |
 |---|---|---:|---|---|
-| `mc1000.ic17` | `$C000–$DFFF` | 8.192 | `00b98df6` | `8d92a1b28c93592462548ce046351e2a1ba28e05b589e791e799f915ce61b4d0` |
-| `mc1000.ic12` | `$E000–$FFFF` | 8.192 | `b244306a` | `7e21786db0d827633cda4f5a8fb5bcc8e35dce93f448f92e79805fa2ec727f74` |
-| imagem 16 KiB (ic17+ic12) | `$C000–$FFFF` | 16.384 | `ed217c6f` | `168074705319941d2f021dcc6476f7a25df7471f617e15754f210d496aedf0b4` |
-| `mc1000a-clear2.zip` | — | 13.467 | `86f03cca` | `ac0059bc4f657cd7d1216b36ea3e55d2371e76d43cff0c891d2597aed1260222` |
-| `MC1000_ROM_A.zip` (ROM vigente) | — | 13.545 | ic17 `de604aad`, ic12 `e9d8ffaa` | `f2da63550d8371057d8d4edec50c3827b4e8f81bd6fd63f8ea8aed82f2737976` |
+| `MC1000_ROM_A.zip` (ROM vigente) | — | 13.569 | `9d77ec8f` | `b72ddd163d08abb751518b26973c6bdf4ab133ab052e2d4ebed8e06670b7ed8d` |
+| `mc1000.ic17` | `$C000–$DFFF` | 8.192 | `9e2eefa2` | `3284a026905944ff48b81e961c62e0e5374fb3e8c8a6c88239cac4913247b582` |
+| `mc1000.ic12` | `$E000–$FFFF` | 8.192 | `32a8399c` | `3be7d2367b9a94e94e437e849023fe471bc11731ad5a830829a56587a9bc4501` |
 | payload de texto sem USR (fita `TXPRN`) | `$326A–$37FF` | 1.430 | `0b9d941c` | `674ba88e4ce862a8f0ae39bfb98323c448010e1fe2e1e0783844f86c20c2676b` |
-| `texto-sem-usr-bloco.wav` (rápida) | — | 744.312 | `19ba7df4` | `b1e945d5bffc464ced3f1794737ca364576e647d00626dbe6ac28928bd23bf72` |
 | payload de inteiros (fita `INT32`) | `$3800–$3F73` | 1.908 | `1edf1fe0` | `9813c096691eb6444854af9c3c1935f0ff3d7a08bb95eab37cc293892ed71794` |
-| `inteiros-mc1000a.cas` | — | 1.919 | `3080df04` | `aa821314b59ae33a92a2193f2358e48bfa6b97d82e9e90cf98cf1c2833b90c6e` |
-| `inteiros-mc1000a.wav` (rápida) | — | 931.868 | `fa119c90` | `db6f2e5c8f4e64a4adfa8f71543820a9216dbd4ae3311f8f747ae191bfa7e814` |
-| `inteiros-mc1000a-normal.wav` | — | 1.064.004 | `c0863aba` | `f82e8b7c913481cfe047c24ff64a9267c778d220ffa59904284e6ea262e45051` |
 
 A ROM original de fábrica, base desta edição, tem CRC32 `8e78d80d` (ic17) e
 `750c95f0` (ic12) — os mesmos que o MAME lista para a máquina. No boot, o
 banner mostra `MC-1000A CCE COLOR COMPUTER` e `14618 BYTES` (máquina de
-16 KiB). **[MC-1000B-SD]** A imagem da EEPROM é `pl48-28c256-sd.bin`
-(32.768 bytes: banco 0 principal com `DEBUG`, banco 1 extensão SD, bloco
-comum `$FF9F–$FFFF` idêntico nos dois); os arquivos da raiz do cartão são
-`SDDRV.BIN` (driver em RAM a partir de `$A000`), `INT48.BIN` (payload de
-inteiros) e `TXPRB.BIN` (payload de texto). Com a PL48 e JP3 em AUTO, o
-boot é no banco 0: banner `MC-1000B CCE COLOR COMPUTER` e
-`47386 BYTES`; `FRE(0)` sem programa é 47.382 no boot e 39.446 com o driver SD
-instalado (himem `$9FFF`). CRC32 da EEPROM: `12dcca17`; banco 0
-`a85884f2`, banco 1 `1e003672`, `SDDRV.BIN` `739c3d24`.
+16 KiB); `FRE(0)` sem programa é 14.614 no boot, 12.822 com `CLEAR2`
+e 11.392 com `COLUMN`. **[MC-1000B]** A imagem da EEPROM é
+`pl48-27c512.bin` (65.536 bytes, CRC32 `3e3fb788`, bancos
+`54882ee0`/`866d7183`/`49dc94ed`/`1a076367`, cristal UART de
+1,8432 MHz); para a placa rev C (11,0592 MHz), `pl48-rom-b.bin`
+(CRC32 `68097ee8`, bancos `dd311900`/`b0627fa5`/`49dc94ed`/
+`1a076367`). Com a PL48 encaixada, o boot é no banco 0: banner
+`MC-1000B CCE COLOR COMPUTER`, `47386 BYTES` e `FRE(0)` 47.382 sem
+programa (47.370 com `CLEAR2`); o cartão guarda só arquivos do
+usuário.
 
 ### Convenções
 
@@ -72,8 +61,8 @@ instalado (himem `$9FFF`). CRC32 da EEPROM: `12dcca17`; banco 0
   não é preservado; flags são destruídas salvo indicação contrária.
 - **[MC-1000A]** marca o que difere da ROM original: correção, recurso novo
   ou gancho. Na listagem do Apêndice A, toda linha com bytes diferentes do
-  original leva essa marca no comentário. **[MC-1000B-SD]** marca o que é
-  específico da variante paginada com cartão SD (capítulo 10B).
+  original leva essa marca no comentário. **[MC-1000B]** marca o que é
+  específico da ROM B incorporada com cartão SD (capítulo 10B).
 - Contratos de registradores foram conferidos no código; quando um contrato
   é inferência da leitura (não provado por execução), o texto diz isso.
 - Nomes de rotina em maiúsculas (`KEY_SCAN`, `FAC_ADD`) são os rótulos da
@@ -94,19 +83,34 @@ instalado (himem `$9FFF`). CRC32 da EEPROM: `12dcca17`; banco 0
    comportamento original e `AB%`/`AB!` dão `?SN`, como na ROM de fábrica.
 4. **Banner** `MC-1000A CCE COLOR COMPUTER` (string em `$D542`, mesmo
    comprimento da original).
-5. **[MC-1000B-SD] Cartão SD via CH376 e paginação** (capítulo 10B):
-   portas `$08` (dados) / `$09` (comando/status) com polling e timeout
-   e porta `$0A` para o bit de banco da EEPROM (D0=0 banco 0 principal
-   com `DEBUG` integral, D0=1 banco 1 extensão SD, latch limpo pelo
-   /RESET); bootstrap SD em `$F1BD–$F558` + `$F626–$F770` do banco 1, bloco comum de
-   troca `$FF9F–$FFFF` (97 bytes, gate + stubs) idêntico nos dois
-   bancos, gate com DI/EI e registradores alternativos; driver
-   completo em RAM a partir de `$A000` (himem `$9FFF`) carregado de
-   `SDDRV.BIN` na raiz do cartão; `PR#3`/`PR#4` dois arquivos
-   sequenciais simultâneos, `INPUT A$,n` com quantidade, aspas = SD e
-   sem aspas = fita, `TSAVE`, subdiretórios e
-   `PEEK(240)`–`PEEK(243)`. Nenhum comando sacrificado.
-
+5. **[MC-1000B] Cartão SD via CH376 e paginação** (capítulo 10B):
+   EEPROM de 64 KiB em 4 bancos de 16 KiB (porta `$0A`, D1D0 =
+   banco), bloco comum de troca `$FF9F–$FFFF` idêntico nos quatro
+   bancos e gate com DI/EI e registradores alternativos; driver SD,
+   texto `COLUMN` e inteiros executando da ROM (bancos 2 e 3), E/S
+   Centronics/RS-232/PS/2 e bootstrap SD no banco 1; `PR#3`/`PR#4`
+   dois arquivos sequenciais simultâneos, `PR#5` serial,
+   `INPUT A$,n` com quantidade, nome entre aspas/expressão = SD e
+   nome nu = meio legado, `TSAVE`, subdiretórios,
+   `KILL`/`RENAME`/`COPY`/`MOVE`, LIST com filtro/nome exato
+   silencioso, `FRE(1)`–`FRE(5)`, `EXIT [N]` e contadores em
+   `PEEK(240)`/`PEEK(241)` e no contador de bytes de 32 bits
+   `PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)`. Nenhum comando
+   sacrificado; livres 27.901 bytes nos bancos 1–3.
+6. **Palavras novas e `INKEY$`**: 9 tokens novos `$E0`–`$E8`
+   (`CIRCLE`, `BEEP`, `NOBEEP`, `GR6`, `COLOR2`, `HGR2`, `CLEAR2`,
+   `TSAVE` e `INKEY$`) somados aos 96 originais inalterados —
+   programas antigos tokenizam idênticos. Na B são 13
+   (`$E0`–`$EC`, com `KILL`/`RENAME`/`COPY`/`MOVE` só dela). O
+   `INKEY$` (`$E8`) é função de string sem parênteses e sem
+   argumento, com gancho no primário em `$E375` e rotina em
+   `$CC98` (capítulo 8.1).
+7. **Vetores avulsos**: 6 vetores `JP` de 3 bytes nos mesmos
+   endereços na A e na B (`PLOT_POINT` `$CCB7`, `LINE_DRAW`
+   `$D48F`, `GFX_CLEAR` `$D4D9`, `VRAM_SHOW` `$DB39`, `VRAM_HIDE`
+   `$F8A4`, `PRINT_INT` `$FCFD` sem sinal) — extensão A/B, programa
+   que os usa não roda na original. O despachante `B_EXT` em
+   `$C14E` é só da B (capítulos 7 e 10B).
 ## Sumário
 
 1. Arquitetura e mapa de memória
@@ -120,8 +124,8 @@ instalado (himem `$9FFF`). CRC32 da EEPROM: `12dcca17`; banco 0
 9. As 25 correções e os recursos novos
 10. CLEAR2, vetores e payload de inteiros
 10A. Modos de texto por fita: COLUMN 80, COLUMN 32 colorido e TXPRN
-10B. MC-1000B paginada: EEPROM dois bancos, cartão SD via CH376 (gate $FF9F, driver RAM $A000, PR#3/PR#4, INPUT A$,n, PEEK 240–243)
-11. Conta de espaço (base MC-1000A e ROM B-SD, com otimizações)
+10B. MC-1000B incorporada (resumo): EEPROM 64 KiB/4 bancos, cartão SD via CH376, PR#3/PR#4/PR#5, LIST com filtro, KILL/RENAME/COPY/MOVE, FRE(1)–FRE(5), EXIT [N], B_EXT, contadores
+11. Conta de espaço (base MC-1000A e ROM B incorporada)
 12. Compatibilidade
 13. Como montar e conferir
 - Apêndice A — Fonte completo da ROM em assembly Z80
@@ -145,7 +149,7 @@ a `$C000+` (modelo do driver do MAME).
 |---|---|
 | `$0000–$00FF` | Página zero: vetores RST/IRQ, vetores dos inteiros, sombras de porta/vídeo/cassete (1.2) |
 | `$0100–$01FF` | Variáveis de sistema e do modo de jogo (música, teclado, hooks, placar/recordes, nome de fita) |
-| `$0200–$02FF` | Buffer de linha do editor; no modo de jogo, ponto de entrada do programa (`$0200`) e pilha inicial. **[MC-1000B-SD]** `$0280–$02FF`: buffers de trabalho do driver SD (escrita/diretório/campo de `INPUT`, nome 8.3, caminho atual), fora da alocação do driver |
+| `$0200–$02FF` | Buffer de linha do editor; no modo de jogo, ponto de entrada do programa (`$0200`) e pilha inicial. **[MC-1000B]** `$0280–$02FF`: buffers de trabalho do driver SD (escrita/diretório/campo de `INPUT`, nome 8.3, caminho atual), fora da alocação do driver |
 | `$0300–$034D` | Modelo do BASIC copiado de `$D792` (trampolins USR/OUT/INP/WAIT, semente do RND, variáveis) |
 | `$034E–$03D4` | Variáveis do interpretador, FAC, buffer de impressão (capítulo 2) |
 | `$03D5–` | Programa BASIC tokenizado → variáveis simples → arrays → área livre → pilha (desce) → espaço de strings → himem |
@@ -154,9 +158,9 @@ a `$C000+` (modelo do driver do MAME).
 | `$4000–$7FFF` | RAM de expansão (só com mais de 16 KiB) |
 | `$8000–$97FF` | VRAM do MC6847 (6 KiB), quando o bit 0 da porta `$80` é 0; com bit 0 = 1, a janela `$8000–$9FFF` mostra RAM de expansão, se houver |
 | `$9800–$9FFF` | Últimos 2 KiB da janela: VRAM expandida de 8 KiB em hardware modificado (nunca acessados pelo MC6847); **não emulada no MAME4droid** (capítulo 12) |
-| `$A000–$BFFF` | RAM de expansão; com 64 KiB, `$0000–$BFFF` (48 KiB) são utilizáveis sob a ROM. **[MC-1000B-SD]** Topo protegido com driver/payloads instalados: driver SD a partir de `$A000` (himem do BASIC `$9FFF`), payload de texto `$B2F6–$B88B`, payload de inteiros `$B88C–$BFFF` |
+| `$A000–$BFFF` | RAM de expansão; com 64 KiB, `$0000–$BFFF` (48 KiB) são utilizáveis sob a ROM. **[MC-1000B]** Topo protegido com driver/payloads instalados: driver SD a partir de `$A000` (himem do BASIC `$9FFF`), payload de texto `$B2F6–$B88B`, payload de inteiros `$B88C–$BFFF` |
 | `$C000–$DFFF` | ROM metade baixa (`mc1000.ic17`): tabela de saltos, kernel, modo de jogo, comandos gráficos/som, núcleo do BASIC |
-| `$E000–$FFFF` | ROM metade alta (`mc1000.ic12`): núcleo do BASIC, matemática float, monitor DEBUG, trampolins das correções/gráficos/residente no antigo padding. **[MC-1000B-SD]** Janela paginada: banco 0 com `DEBUG` integral em `$F1BD–$F562`, banco 1 com bootstrap SD em `$F1BD–$F558` + `$F626–$F770`; bloco comum de troca `$FF9F–$FFFF` (97 bytes) idêntico nos dois bancos |
+| `$E000–$FFFF` | ROM metade alta (`mc1000.ic12`): núcleo do BASIC, matemática float, monitor DEBUG, trampolins das correções/gráficos/residente no antigo padding. **[MC-1000B]** Janela paginada da EEPROM de 64 KiB: banco 0 principal com `DEBUG` integral, banco 1 E/S + tokext/`B_EXT` + bootstrap SD, banco 2 driver SD + texto, banco 3 inteiros; bloco comum de troca `$FF9F–$FFFF` (95 de 97 bytes) idêntico nos quatro bancos |
 
 Observações para quem programa em LM:
 
@@ -171,9 +175,9 @@ Observações para quem programa em LM:
   `$10/$11/$12`) é provisão de fábrica que nunca virou produto; a ROM tem
   o código completo dele e o detecta no boot. Sem o cartão, na base
   MC-1000A o `COLUMN 80` carrega o payload de texto por fita (capítulo
-  10A); **[MC-1000B-SD]** carrega `TXPRB.BIN` da raiz do cartão, com
+  10A); **[MC-1000B]** carrega `TXPRB.BIN` da raiz do cartão, com
   fita como alternativa (capítulo 10B).
-- **[MC-1000B-SD]** A janela `$C000–$FFFF` é paginada pela porta `$0A`
+- **[MC-1000B]** A janela `$C000–$FFFF` é paginada pela porta `$0A`
   (capítulo 10B): o código que roda fora do bloco comum `$FF9F–$FFFF`
   enxerga sempre um banco só, e retornos empilhados só são válidos no
   banco em que foram empilhados — daí o gate com DI/EI e registradores
@@ -185,18 +189,18 @@ Observações para quem programa em LM:
 |---|---|---|
 | `$0000–$0002` | — | `$0002` recebe 0 quando o último canal de música desliga (resíduo sem outro uso) |
 | `$000F` | — | Modo de texto atual: 0 = 32 colunas, ≠0 = 80 colunas |
-| `$0030` | `RST30_VEC` | Vetor do `RST $30`: o monitor DEBUG instala `JP $F4F2` (breakpoint). **[MC-1000B-SD]** o monitor mora no banco 0; entrar nele fecha os dois arquivos SD antes (10B) |
+| `$0030` | `RST30_VEC` | Vetor do `RST $30`: o monitor DEBUG instala `JP $F4F2` (breakpoint). **[MC-1000B]** o monitor mora no banco 0; entrar nele fecha os dois arquivos SD antes (10B) |
 | `$0038` | `IRQ_VEC` | Vetor IM1: o reset instala `JP $C55F` (IRQ de música). Não há NMI na ROM (`$0066` é RAM sem fonte no hardware) |
 | `$0040–$006F` | — | Livre (não referenciado pela ROM) |
 | `$0070–$00C9` | `VEC_0`–`VEC_29` | **[MC-1000A]** 30 vetores `JP destino` dos inteiros (capítulo 10). No boot apontam para o comportamento original |
 | `$00CA` | `INT_FLAG` | **[MC-1000A]** 1 = inteiros ativos, 0 = inativos |
 | `$00CB–$00CC` | `CLEAR2_RET` | **[MC-1000A]** Retorno do despachante salvo durante o `CLEAR2` |
 | `$00CD–$00EF` | — | Livre |
-| `$00F0` | — | **[MC-1000B-SD]** Resultado/quantidade da última operação SD, lido por `PEEK(240)`: 1 = sucesso, 0 = falha/não encontrado; no `LIST ""`/`LIST "*"`, quantidade de entradas; no `INPUT A$,n`, quantidade de bytes lida |
-| `$00F1` | — | **[MC-1000B-SD]** Código de erro SD 0–8, lido por `PEEK(241)` (tabela no capítulo 10B) |
-| `$00F2` | — | **[MC-1000B-SD]** Quantidade de bytes lida na última operação de leitura, byte baixo, lido por `PEEK(242)` |
-| `$00F3` | — | **[MC-1000B-SD]** Quantidade de bytes lida na última operação de leitura, byte alto, lido por `PEEK(243)` |
-| `$00F4` | `BEEP_FLAG` | Bip de tecla: 1 = ligado (`BEEP ON`, nasce assim no boot frio), 0 = desligado (`BEEP OFF`); warm preserva. Lido por `PEEK(244)` — mesmo endereço e sentido da ROM B. `$00F0`–`$00F3` ficam reservados ao SD da B e nascem 0 nesta ROM |
+| `$00F0` | — | **[MC-1000B]** Resultado/quantidade da última operação SD, lido por `PEEK(240)`: 1 = sucesso, 0 = falha/não encontrado; no `LIST ""`/`LIST "*"`, quantidade de entradas; no `INPUT A$,n`, quantidade de bytes lida |
+| `$00F1` | — | **[MC-1000B]** Código de erro SD 0–8, lido por `PEEK(241)` (tabela no capítulo 10B) |
+| `$00F2` | — | **[MC-1000B]** Quantidade de bytes lida na última operação de leitura, byte baixo, lido por `PEEK(242)` |
+| `$00F3` | — | **[MC-1000B]** Quantidade de bytes lida na última operação de leitura, byte alto, lido por `PEEK(243)` |
+| `$00F4` | `BEEP_FLAG` | Bip de tecla: 1 = ligado (`BEEP`, nasce assim no boot frio), 0 = desligado (`NOBEEP`); warm preserva. Lido por `PEEK(244)` — mesmo endereço e sentido da ROM B. `$00F0`–`$00F3` e `$01D5`–`$01D6` (469/470) ficam reservados aos contadores do SD da B e nascem 0 nesta ROM |
 | `$00F5` | `PORT80_SHADOW` | Sombra da porta `$80` (modo de vídeo/CSS/banco) |
 | `$00F6` | `COLOR_CUR` | Cor de desenho atual (0–3) |
 | `$00F7–$00F8` | `CURSOR_SHOW_VEC` | Vetor "mostra cursor" (`$CB1D` 32 col, `$CB3F` 80 col) |
@@ -221,13 +225,13 @@ original em `$0300`.
 | `$40` | AY-3-8910: leitura = dado do registrador selecionado |
 | `$60` | AY-3-8910: escrita = dado do registrador selecionado |
 | `$80` | MC6847 + banco de VRAM (1.4) |
-| `$08` | **[MC-1000B-SD]** CH376: porta de dados (leitura/escrita), interface paralela, polling com timeout |
-| `$09` | **[MC-1000B-SD]** CH376: escrita = comando, leitura = status |
-| `$0A` | **[MC-1000B-SD]** Banco da EEPROM da PL48, só escrita: D0=0 banco 0 (principal/`DEBUG`), D0=1 banco 1 (extensão SD); latch 74HC74 limpo pelo /RESET, JP3 em AUTO/INT/EXT escolhe a fonte do A14 |
+| `$08` | **[MC-1000B]** CH376: porta de dados (leitura/escrita), interface paralela, polling com timeout |
+| `$09` | **[MC-1000B]** CH376: escrita = comando, leitura = status |
+| `$0A` | **[MC-1000B]** Banco da EEPROM da PL48, só escrita: D0=0 banco 0 (principal/`DEBUG`), D0=1 banco 1 (extensão SD); latch 74HC74 limpo pelo /RESET, JP3 em AUTO/INT/EXT escolhe a fonte do A14 |
 
 As portas `$00/$02/$0D` (seleção de ROM/disco) são citadas no Manual de
 Referência para expansões que nunca existiram; a ROM não as usa.
-**[MC-1000B-SD]** Quem fala com `$08`/`$09` é o bootstrap/driver SD e
+**[MC-1000B]** Quem fala com `$08`/`$09` é o bootstrap/driver SD e
 quem escreve em `$0A` é o gate do bloco comum `$FF9F–$FFFF`;
 `OUT`/`INP` direto em `$08`/`$09` durante uma operação dessincroniza o
 controlador, e `OUT` em `$0A` fora do gate troca o banco debaixo do
@@ -266,14 +270,14 @@ VRAM nesses modos. `GR` (`$88`) e `GR6` (`$98`) já têm bit 0 = 0.
 | `$010B–$011A` | `RECORD_AREA` | Recordes: 8 pares de bytes (placares A/B), passo 2 |
 | `$0113–$0114` | `DLNG` | Largura da linha de texto (32 ou 80) |
 | `$0115/$0116` | — | Linha/coluna recebidas pela sequência `ESC =` |
-| `$011B` | `KEY0` (283) | Código da última tecla varrida; em modo de jogo, `KEY0–KEY3` = até 4 teclas simultâneas |
+| `$011B` | `KEY0` (283) | Código da última tecla varrida (base do `INKEY$`, capítulo 8.1); em modo de jogo, `KEY0–KEY3` = até 4 teclas simultâneas |
 | `$011C` | `KEY0_COPY` (284) | Cópia do código feita por `KEY_POLL` |
-| `$011D` | `KEY_PRESSED` (285) | Em modo BASIC **[MC-1000A]**: `$FF` = tecla pressionada na última checagem, `$00` = nenhuma. Em modo de jogo é `KEY2` e não é tocado |
+| `$011D` | `KEY_PRESSED` (285) | Em modo BASIC **[MC-1000A]**: `$FF` = tecla pressionada na última checagem, `$00` = nenhuma; com `KEY0`, é a base do `INKEY$` (capítulo 8.1). Em modo de jogo é `KEY2` e não é tocado |
 | `$011E` | `KEY_HANDLED` (286) | Em modo BASIC **[MC-1000A]**: código da tecla já tratada (detecção de borda p/ bip e CTRL-C/S). Em modo de jogo é `KEY3` |
 | `$0120–$0122` | `JOB` | Hook chamado a cada varredura de teclado (padrão: `RET`) |
 | `$0123/$0124` | `SCORE_A`/`SCORE_B` | Placares gravados nos recordes por `RECORD_ADD` |
 | `$0125` | `COLLISION` | 1 = colisão detectada por `SHAPE_COLL` |
-| `$0128` | — | Destino de saída do `PR#` (0 tela, 1 impressora, 2 tela+impressora; **[MC-1000B-SD]** 3 arquivo SD 1, 4 arquivo SD 2) |
+| `$0128` | — | Destino de saída do `PR#` (0 tela, 1 impressora, 2 tela+impressora; **[MC-1000B]** 3 arquivo SD 1, 4 arquivo SD 2) |
 | `$012D` | `COL80_FLAG` | Bit 1 = cartão de 80 colunas presente; bits 0/6/7 = estado da sequência `ESC`/`ESC =` do PUTCHAR |
 | `$012E` | `KEYSW` | Tecla detectada e ainda não liberada (`KEY`/`KEY_POLL`) |
 | `$012F` | — | Contador de piscamento do cursor |
@@ -480,12 +484,21 @@ nem tratamento de ghosting.
 - **Laço do BASIC** **[corrigido #1]**: a cada comando, o interpretador
   checa o teclado só com `KEY_POLL`, sem esperar soltar; tecla comum não
   congela mais o programa, `KEY0` é atualizado e 285/286 sinalizam
-  pressionada/tratada — `INKEY$` nativo:
-  `I$="":IF PEEK(285) THEN I$=CHR$(PEEK(283))`. CTRL-C quebra sem esperar
-  soltar, CTRL-S pausa até outra tecla apertada+solta, espaço freia por
-  nível (se não estiver em SLOW) e o bip toca 1× por tecla nova, só em
-  modo BASIC. `KEY`/`KEY?`/editor/INPUT intactos. O hook `JOB` do Ensjo
-  (contorno antigo) é incompatível com esta ROM e deve ser removido.
+  pressionada/tratada. Sobre esse estado, a função `INKEY$` (token
+  `$E8`, capítulo 8.1) devolve a tecla como string sem bloquear —
+  equivalente exato de `A$="":IF PEEK(285) THEN A$=CHR$(PEEK(283))`:
+  `""` sem tecla, 1 caractere com tecla, sem fila nem consumo (tecla
+  segurada repete a cada comando; avaliações repetidas no mesmo
+  comando veem o mesmo estado, pois a checagem é por comando; em modo
+  direto vale o estado da última checagem). O joystick entra como
+  tecla pelo mesmo caminho de `KEY0`/285. CTRL-C quebra e CTRL-S pausa
+  antes do próximo comando, sem esperar soltar e sem entregar
+  `CHR$(3)`/`CHR$(19)` ao `INKEY$` em programa rodando (a tecla que
+  retoma da pausa também não é entregue); espaço freia por nível (se
+  não estiver em SLOW) e o `INKEY$` devolve `" "` enquanto ele estiver
+  pressionado; o bip toca 1× por tecla nova, só em modo BASIC.
+  `KEY`/`KEY?`/editor/INPUT intactos. O hook `JOB` do Ensjo (contorno
+  antigo) é incompatível com esta ROM e deve ser removido.
 - **Hooks**: `JOB` (`$0120`) e `JOBM` (`$0130`) são `JP`/`RET` em RAM
   chamados de dentro da varredura, com HL/DE/BC salvos na pilha pela
   varredura. Quem instala hook próprio deve preservar registradores e
@@ -532,7 +545,7 @@ de linha (reg 14), então não corrompe varredura em andamento.
 
 ## 6. Cassete
 
-**[MC-1000B-SD]** Nome sem aspas continua sendo fita, inalterado; nome
+**[MC-1000B]** Nome sem aspas continua sendo fita, inalterado; nome
 entre aspas é cartão SD e `PR#3`/`PR#4` são os dois dispositivos
 sequenciais do cartão (capítulo 10B). O formato de bloco abaixo é o da fita e também o
 conteúdo gravado nos arquivos de programa/matriz/binário do cartão
@@ -589,50 +602,51 @@ gráfico deve restaurar a sombra `$00F5` (o loader do CLEAR2 faz isso).
 
 ## 7. Tabela de saltos `$C000` — API pública
 
-33 vetores `JP` de 3 bytes, mesmos endereços da ROM original. Só um
-destino muda **[MC-1000A]**: `$C003` (EXIT/warm) aponta para o trampolim
-`warm_exit` (`$FD29`), que restaura o estado e volta ao BASIC pelo mesmo
-caminho (correção #24). Chame sempre pelo vetor, nunca pelo destino:
-destinos internos podem ganhar trampolim; o vetor, não.
+33 vetores `JP` de 3 bytes (`$C000`–`$C060`), mesmos endereços nas
+três ROMs, agrupados na tabela por sistema, teclado/texto, fita,
+matemática/tempo, vídeo/modo de jogo e impressora/som. A única
+diferença de destino é o `$C003` (EXIT/warm) **[MC-1000A]**: aponta
+para o trampolim `warm_exit` (`$FD29`), que restaura o estado e volta
+ao BASIC preservando o programa (correção #24). Chame sempre pelo
+vetor, nunca pelo destino: destinos internos podem ganhar trampolim;
+o vetor, não.
 
-| Vetor | Destino | Nome | Parâmetros | Retorno / destrói |
-|---|---|---|---|---|
-| `$C000` | `$C063`→`cold_init` `$FD00` | RESET | — | Não retorna: init fria completa, banner e prompt do BASIC |
-| `$C003` | `warm_exit` `$FD29` | EXIT | — | Não retorna: warm reset, **preserva o programa**, limpa variáveis, restaura IRQ/hooks/vídeo/AY, himem com teto se inteiros ativos |
-| `$C006` | `$C31B` | KEY | — | A = código da tecla, após apertar e soltar. Destrói A/flags |
-| `$C009` | `$C347` | KEY? | — | A ≠ 0 e `KEY0` = tecla estável; A = 0 sem tecla. Não bloqueia |
-| `$C00C` | `$C897` | PUTCHAR | C = caractere/controle | Preserva HL/DE/BC/AF |
-| `$C00F` | `$C162` | CAS_NAME | nome esperado em `$018D` (BASIC) | NZ = erro/repetir busca; destrói registradores, `DI` durante, `EI` na volta |
-| `$C012` | `$C4B7` | CAS_SAVE | `($00FB)` início, `($00FD)` fim, nome em `$018D` | A = 1/carry 0 ok; A = 0/carry 1 rejeitado sem gravar |
-| `$C015` | `$C188` | CAS_DATA | destino em `($00FB)` | NZ = erro de leitura/validação; dados em `($00FB)` |
-| `$C018` | `$C0DE` | PRINT_STR | HL = string terminada em 0 | HL no terminador; destrói A/C/flags |
-| `$C01B` | `$C154` | TLOAD | fita montada | Não retorna: carrega p/ `$0100`, modo de jogo, salta `$0200` com `EI` |
-| `$C01E` | `$DAC9` | LINE_EDITOR | — | Edita linha no buffer `$0200`; carry = CTRL-C; destrói registradores |
-| `$C021` | `$C7CE` | HOME | `$000F` escolhe 32/80 col | Limpa a tela de texto e posiciona o cursor; destrói A/BC/HL/flags |
-| `$C024` | `$C55F`→`irq_entry` `$F9BE` | IRQ | — (vetor IM1 em `$0038`) | Tick de música; preserva AF/HL/DE/BC, `EI`+`RETI` |
-| `$C027` | `$C37F` | KEY_SCAN (SKEY?) | — | A = `$FF` com tecla em `KEY0`, A = 0 sem; chama hooks `JOB`/`JOBM`; preserva HL/DE/BC |
-| `$C02A` | `$C46E` | MUL8 | A × C | HL = produto; A volta ao valor original (8 rotações), BC/DE preservados |
-| `$C02D` | `$C483` | DIV16_8 | HL ÷ C (exige H < C) | Carry = 1: L = quociente, H = resto; carry = 0: estouro (H ≥ C), HL intacto. BC preservado, destrói A |
-| `$C030` | `$CB61` | VRAM_CLEAR | B = byte de preenchimento | Preenche `$8000–$87FF` com B; destrói A/HL/flags. Exige VRAM visível (bit 0 da porta `$80` = 0) |
-| `$C033` | `$CB64` | VRAM_FILL | HL = início, B = byte | Preenche de HL até `$87FF`; idem |
-| `$C036` | `$CB6D` | DRAW_5LINES | DE = fonte (5 bytes), HL = destino VRAM | Copia 5 linhas com passo de 32 bytes; destrói A/B/DE/HL/flags |
-| `$C039` | `$CB7D` | SCORE_SCREEN | placares em `$0100+` | Tela de placar do modo de jogo (GR, limpa VRAM); destrói registradores |
-| `$C03C` | `$CB8A` | DRAW_NUMBER | A = valor | Número grande em `$8040`; destrói registradores |
-| `$C03F` | `$CB8D` | DRAW_SCORE_NUM | A = valor, DE = destino VRAM | Número de 2 dígitos (limitado a 99 **[corrigido #20]**); destrói registradores |
-| `$C042` | `$CBAD`→`digit_draw` | DRAW_DIGIT | B = dígito, C = byte somado aos pixels, DE = destino | Dígito 5×2 da fonte `$CCFF`; só escreve se couber em `$8000–$97FF` **[corrigido #20]** |
-| `$C045` | `$CBD5` | GAME_TOPIC | A = tecla/tópico | Tela de tópico do modo de jogo (CTRL-H); destrói registradores |
-| `$C048` | `$C30E` | DELAY | BC = contagem | Atraso ≈ BC × 210 × ~13T; BC = 0 na volta, destrói A/flags |
-| `$C04B` | `$CD95` | RECORD_SCREEN | recordes em `$010B+` | Não retorna (laço esperando tecla): tela de recordes |
-| `$C04E` | `$CE6E`→`record_guard` | RECORD_ADD | `SCORE_A`/`SCORE_B`, `($0109)` ponteiro | Anexa o placar aos recordes; ponteiro fora de `$010B–$011B` ímpar é ignorado **[corrigido #20]** |
-| `$C051` | `$CCBA`→`shape_draw` | SHAPE | HL = base VRAM, DE = lista (delta,valor) terminada em `$FF` | A = `$FF`, Z; preserva HL/DE/BC/IX; só escreve em `$8000–$97FF`, teto de 8.192 pares **[corrigido #20]** |
-| `$C054` | `$CCD7`→`shape_coll` | SHAPE_COLL | idem | Idem; `COLLISION` (`$0125`) = 1 se algum byte diferia ou caiu fora da VRAM |
-| `$C057` | `$CB8F`→`digit_clamp` | DRAW_NUMBER2 | A = valor, DE = destino, H = suprime zero à esquerda | Número de 2 dígitos limitado a 99; destrói registradores |
-| `$C05A` | `$C0CB`→`prn_timeout` | PRN_SEND | C = caractere | Carry = 1 se não enviou (timeout ~1,4 s **[corrigido #25]**); preserva A/C |
-| `$C05D` | `$C0DA` | PRN_STATUS | — | Carry = impressora ocupada; destrói A/flags |
-| `$C060` | `$C0FC`→`beep_new` | BEEP | — | Bip no canal C; salva/restaura AY 4/7/10/13, sombra e estado de interrupção **[corrigido #16/#19]** |
-
+| Vetor | Grupo | Destino | Nome | Parâmetros | Retorno / destrói |
+|---|---|---|---|---|---|
+| `$C000` | Sistema | `$C063`→`cold_init` `$FD00` | RESET | — | Não retorna: init fria completa, banner e prompt do BASIC |
+| `$C003` | Sistema | `warm_exit` `$FD29` | EXIT | — | Não retorna: warm reset, **preserva o programa**, limpa variáveis, restaura IRQ/hooks/vídeo/AY, himem com teto se inteiros ativos |
+| `$C006` | Teclado/texto | `$C31B` | KEY | — | A = código da tecla, após apertar e soltar. Destrói A/flags |
+| `$C009` | Teclado/texto | `$C347` | KEY? | — | A ≠ 0 e `KEY0` = tecla estável; A = 0 sem tecla. Não bloqueia |
+| `$C00C` | Teclado/texto | `$C897` | PUTCHAR | C = caractere/controle | Preserva HL/DE/BC/AF |
+| `$C00F` | Fita | `$C162` | CAS_NAME | nome esperado em `$018D` (BASIC) | NZ = erro/repetir busca; destrói registradores, `DI` durante, `EI` na volta |
+| `$C012` | Fita | `$C4B7` | CAS_SAVE | `($00FB)` início, `($00FD)` fim, nome em `$018D` | A = 1/carry 0 ok; A = 0/carry 1 rejeitado sem gravar |
+| `$C015` | Fita | `$C188` | CAS_DATA | destino em `($00FB)` | NZ = erro de leitura/validação; dados em `($00FB)` |
+| `$C018` | Teclado/texto | `$C0DE` | PRINT_STR | HL = string terminada em 0 | HL no terminador; destrói A/C/flags |
+| `$C01B` | Fita | `$C154` | TLOAD | fita montada | Não retorna: carrega p/ `$0100`, modo de jogo, salta `$0200` com `EI` |
+| `$C01E` | Teclado/texto | `$DAC9` | LINE_EDITOR | — | Edita linha no buffer `$0200`; carry = CTRL-C; destrói registradores |
+| `$C021` | Teclado/texto | `$C7CE` | HOME | `$000F` escolhe 32/80 col | Limpa a tela de texto e posiciona o cursor; destrói A/BC/HL/flags |
+| `$C024` | Sistema | `$C55F`→`irq_entry` `$F9BE` | IRQ | — (vetor IM1 em `$0038`) | Tick de música; preserva AF/HL/DE/BC, `EI`+`RETI` |
+| `$C027` | Teclado/texto | `$C37F` | KEY_SCAN (SKEY?) | — | A = `$FF` com tecla em `KEY0`, A = 0 sem; chama hooks `JOB`/`JOBM`; preserva HL/DE/BC |
+| `$C02A` | Matemática/tempo | `$C46E` | MUL8 | A × C | HL = produto; A volta ao valor original (8 rotações), BC/DE preservados |
+| `$C02D` | Matemática/tempo | `$C483` | DIV16_8 | HL ÷ C (exige H < C) | Carry = 1: L = quociente, H = resto; carry = 0: estouro (H ≥ C), HL intacto. BC preservado, destrói A |
+| `$C030` | Vídeo/modo de jogo | `$CB61` | VRAM_CLEAR | B = byte de preenchimento | Preenche `$8000–$87FF` com B; destrói A/HL/flags. Exige VRAM visível (bit 0 da porta `$80` = 0) |
+| `$C033` | Vídeo/modo de jogo | `$CB64` | VRAM_FILL | HL = início, B = byte | Preenche de HL até `$87FF`; idem |
+| `$C036` | Vídeo/modo de jogo | `$CB6D` | DRAW_5LINES | DE = fonte (5 bytes), HL = destino VRAM | Copia 5 linhas com passo de 32 bytes; destrói A/B/DE/HL/flags |
+| `$C039` | Vídeo/modo de jogo | `$CB7D` | SCORE_SCREEN | placares em `$0100+` | Tela de placar do modo de jogo (GR, limpa VRAM); destrói registradores |
+| `$C03C` | Vídeo/modo de jogo | `$CB8A` | DRAW_NUMBER | A = valor | Número grande em `$8040`; destrói registradores |
+| `$C03F` | Vídeo/modo de jogo | `$CB8D` | DRAW_SCORE_NUM | A = valor, DE = destino VRAM | Número de 2 dígitos (limitado a 99 **[corrigido #20]**); destrói registradores |
+| `$C042` | Vídeo/modo de jogo | `$CBAD`→`digit_draw` | DRAW_DIGIT | B = dígito, C = byte somado aos pixels, DE = destino | Dígito 5×2 da fonte `$CCFF`; só escreve se couber em `$8000–$97FF` **[corrigido #20]** |
+| `$C045` | Vídeo/modo de jogo | `$CBD5` | GAME_TOPIC | A = tecla/tópico | Tela de tópico do modo de jogo (CTRL-H); destrói registradores |
+| `$C048` | Sistema | `$C30E` | DELAY | BC = contagem | Atraso ≈ BC × 210 × ~13T; BC = 0 na volta, destrói A/flags |
+| `$C04B` | Vídeo/modo de jogo | `$CD95` | RECORD_SCREEN | recordes em `$010B+` | Não retorna (laço esperando tecla): tela de recordes |
+| `$C04E` | Vídeo/modo de jogo | `$CE6E`→`record_guard` | RECORD_ADD | `SCORE_A`/`SCORE_B`, `($0109)` ponteiro | Anexa o placar aos recordes; ponteiro fora de `$010B–$011B` ímpar é ignorado **[corrigido #20]** |
+| `$C051` | Vídeo/modo de jogo | `$CCBA`→`shape_draw` | SHAPE | HL = base VRAM, DE = lista (delta,valor) terminada em `$FF` | A = `$FF`, Z; preserva HL/DE/BC/IX; só escreve em `$8000–$97FF`, teto de 8.192 pares **[corrigido #20]** |
+| `$C054` | Vídeo/modo de jogo | `$CCD7`→`shape_coll` | SHAPE_COLL | idem | Idem; `COLLISION` (`$0125`) = 1 se algum byte diferia ou caiu fora da VRAM |
+| `$C057` | Vídeo/modo de jogo | `$CB8F`→`digit_clamp` | DRAW_NUMBER2 | A = valor, DE = destino, H = suprime zero à esquerda | Número de 2 dígitos limitado a 99; destrói registradores |
+| `$C05A` | Impressora/som | `$C0CB`→`prn_timeout` | PRN_SEND | C = caractere | Carry = 1 se não enviou (timeout ~1,4 s **[corrigido #25]**); preserva A/C |
+| `$C05D` | Impressora/som | `$C0DA` | PRN_STATUS | — | Carry = impressora ocupada; destrói A/flags |
+| `$C060` | Impressora/som | `$C0FC`→`beep_new` | BEEP | — | Bip no canal C; salva/restaura AY 4/7/10/13, sombra e estado de interrupção **[corrigido #16/#19]** |
 Notas de contrato:
-
 - Rotinas de vídeo/placar/shape pressupõem a VRAM visível para a CPU
   (bit 0 da porta `$80` = 0, como em `GR`/`GR6` ou após `VRAM_SHOW`).
   `SCORE_SCREEN`/`RECORD_SCREEN` forçam a porta para `$88` elas mesmas.
@@ -643,12 +657,33 @@ Notas de contrato:
   `CALL 49169` = `$C001`, um byte dentro do primeiro vetor — prefira o
   vetor exato).
 
+### 7.1 Vetores avulsos de salto — extensão A/B
+
+Seis vetores de 3 bytes (`JP` para rotina interna existente, sem
+código novo), nos mesmos endereços da ROM B. Programa que usa
+qualquer um deles **não roda na ROM original**.
+
+| Vetor | Endereço | Destino | Convenção |
+|---|---|---|---|
+| `PLOT_POINT` | `$CCB7` | `JP $D3DA` | A = x, B = y; modo `$0358`, cor `$00F6`, desenha/apaga `$0354`, sem limites; preserva BC/DE/HL |
+| `LINE_DRAW` | `$D48F` | `JP $D233` | H = x1, L = y1, A = x2, B = y2 |
+| `GFX_CLEAR` | `$D4D9` | `JP $D4DC` | limpa os 6 KiB da VRAM; preserva HL/DE |
+| `VRAM_SHOW` | `$DB39` | `JP $C886` | mostra a VRAM (porta `$80`, sombra `$00F5`); preserva AF e os demais |
+| `VRAM_HIDE` | `$F8A4` | `JP $C879` | esconde a VRAM (portas `$12`/`$80`, sombra `$00F5`); preserva AF e os demais |
+| `PRINT_INT` | `$FCFD` | `JP $EE8B` | HL decimal **sem sinal**, 0–65535, sem CRLF; destrói o FAC. HL = `$FFD6` imprime `65494`, não `-42` |
+
+O despachante `B_EXT` em `$C14E` é só da ROM B: nesta ROM, `$C14E`
+é código comum (detecção segura pela assinatura no capítulo 10B).
+
 ## 8. Núcleo do BASIC: tokens, erros e formatos
 
 ### 8.1 Tokens e despacho
 
-Palavras-chave em `$D591–$D6EA`: 96 tokens `$80–$DF`, primeira letra com
-bit 7, terminador `$80` em `$D6EA`. Comandos despacham pela tabela
+Palavras-chave em `$D591–$D6EA`: 96 tokens originais `$80–$DF`,
+primeira letra com bit 7, terminador `$80` em `$D6EA`, mais 9
+palavras novas com token próprio `$E0–$E8` (105 no total; tabela
+abaixo). Na ROM B são 13 (`$E0`–`$EC`), com
+`KILL`/`RENAME`/`COPY`/`MOVE` (`$E9`–`$EC`) só dela. Comandos originais despacham pela tabela
 `$D6EB` (54 entradas, tokens `$80–$B5`, indexada em `STMT_DISPATCH`
 `$DD7D`); funções pela tabela `$D561` (24 entradas, `$C8–$DF`, em
 `FUNC_DISPATCH` `$E3A3`); operadores pela tabela `$D757` (precedência +
@@ -707,11 +742,63 @@ Operadores (tabela `$D757`, precedência maior liga mais forte):
 `^` `$7F` → V17 (`$EF8A`), `AND` `$50` → V18 (`$E3DA`), `OR` `$46` → V19
 (`$E3D9`). Relacionais `>`/`=`/`<` em `$E400–$E414`, handler pelo vetor
 V20 (original `$E414`); comparação verdadeira vale −1, falsa 0.
-`GR6`, `COLOR2`, `HGR2`, `CIRCLE` e `CLEAR2` **não têm token próprio**:
-tokenizam como `GR`+`6`, `COLOR`+`2`, `HGR`+`2`, letras e `CLEAR`+`2`, e
-são reconhecidos pelos trampolins — por isso programas antigos e o
-formato de fita não mudam, e variáveis chamadas `GR6`/`COLOR2`/`HGR2` já
-eram inválidas antes.
+**Palavras novas (9), token próprio `$E0–$E8`**, acrescentadas sem
+alterar os 96 tokens originais — programas antigos tokenizam
+idênticos e o formato de fita não muda. As 9 são reservadas: nome de
+variável não pode começar com nenhuma delas.
+
+| Token | Palavra | Tipo / uso |
+|---|---|---|
+| `$E0` | `CIRCLE` | comando `CIRCLE x,y,r` |
+| `$E1` | `BEEP` | comando: liga o bip de tecla |
+| `$E2` | `NOBEEP` | comando: desliga o bip de tecla |
+| `$E3` | `GR6` | comando: modo gráfico 128×192 em 4 cores |
+| `$E4` | `COLOR2` | comando `COLOR2=n`, segunda paleta |
+| `$E5` | `HGR2` | comando: alta resolução preto/verde |
+| `$E6` | `CLEAR2` | comando: `CLEAR` + inteiros exatos (capítulo 10) |
+| `$E7` | `TSAVE` | comando `TSAVE "NOME",endereço,tamanho` |
+| `$E8` | `INKEY$` | função de string sem parênteses e sem argumento |
+
+O **`INKEY$`** é a única função entre as novas e não entra na tabela
+de funções originais `$D561`/`FUNC_DISPATCH`: o gancho fica no
+primário, em `$E375` — o ponto em que o primário subtrai `$C8` para
+despachar as funções `$C8–$DF`. O gancho reconhece o token `$E8` e
+desvia para a rotina do `INKEY$` em `$CC98–$CCB8` (desvio+rotina);
+qualquer outro token segue o fluxo original (`SUB $C8` →
+`FUNC_DISPATCH` `$E3A3`). A sintaxe é só o nome, dentro de expressão
+(`A$=INKEY$`, `IF INKEY$="Q" THEN END`, `PRINT INKEY$`): `INKEY$()`
+dá `?SN` e `INKEY$` como comando solto também, pois não é comando —
+só primário de expressão. A rotina não varre o teclado de novo: lê o
+estado que a checagem do laço de comandos já deixou em 285
+(`KEY_PRESSED`) e 283 (`KEY0`) e monta o resultado string — `""` se
+285 = 0, senão o caractere de `KEY0` —, equivalente exato de
+`A$="":IF PEEK(285) THEN A$=CHR$(PEEK(283))`. Daí a semântica do
+capítulo 4: não bloqueia, sem fila nem consumo, tecla segurada repete
+a cada comando, avaliações repetidas no mesmo comando veem o mesmo
+estado, em modo direto vale a última checagem, e o joystick entra
+como tecla pelo mesmo `KEY0`. O resultado sai como string no FAC
+(descritor), com `STRING_FLAG` (`$0390`) = 1 e, com os inteiros do
+`CLEAR2` ativos, `TYPE` (`$038C`) = 1 (string) — nunca como inteiro.
+Funciona antes e depois do `CLEAR2` e do `COLUMN`. `FRE(0)` não
+muda: 14.614 no boot, 12.822 com `CLEAR2`, 11.392 com `COLUMN`
+carregado.
+
+**`NEW`** (token `$AC`, rotina `$D9A1`) é idêntico nas três ROMs:
+apaga programa, variáveis, arrays e `DEF FN` e reinicia a execução,
+sem limpar tela/modo, sem desativar `CLEAR2`/`COLUMN`/inteiros e
+preservando o teto de memória — contraste com `CLEAR` (preserva o
+programa) e `EXIT` (warm reset preservando o programa).
+
+**`FRE`, `LIST` e `EXIT` nesta ROM.** `FRE` é função sempre com
+parênteses e argumento (`FRE 0`/`FRE()` dão `?SN`), argumento pode
+ser expressão; só `FRE(0)` (memória livre para programa e
+variáveis) e `FRE("")` (strings) são especiais — qualquer outro
+número, inclusive `FRE(1)`–`FRE(5)`, devolve memória livre como
+`FRE(0)` (os valores 1–5 são só da B). O `LIST` é só numérico
+(`LIST`, `LIST 50`, `LIST 50-90`, `LIST 50-`, `LIST -90`) no `PR#`
+ativo, ^S pausa e ^C interrompe; o LIST string com filtro é só da
+B. O `EXIT` não aceita parâmetro (`EXIT N` dá `?SN`); o `EXIT [N]`
+é só da B.
 
 O tokenizador (`TOKENIZE`, `$D9EE`) não tokeniza dentro de strings nem
 após `REM`/`DATA`; nome de variável começando por palavra-chave quebra
@@ -815,7 +902,7 @@ originais e trampolins no padding `$F563–$FFFF` (frente A `$F563–$F625`,
 
 | # | Achado | Endereço(s) | Correção |
 |---:|---|---|---|
-| 1 | BASIC congela com tecla segurada | `$DD5E/$DDDB/$DDDC/$DDFE` → `key_check` `$F563`, `pause_wait` `$F5BC` | Checagem por comando só com `KEY?`; 285/286 sinalizam; CTRL-C sem esperar soltar, CTRL-S pausa, bip 1×/tecla nova em BASIC |
+| 1 | BASIC congela com tecla segurada | `$DD5E/$DDDB/$DDDC/$DDFE` → `key_check` `$F563`, `pause_wait` `$F5BC` | Checagem por comando só com `KEY?`; 285/286 sinalizam; CTRL-C sem esperar soltar, CTRL-S pausa, bip 1×/tecla nova em BASIC; `INKEY$` (`$E8`) expõe 285/283 como função de string (capítulo 8.1) |
 | 2 | Diagonal PLOT 45° até x=255 trava | `$D2C4` | Continua enquanto x plotado < final (termina por igualdade, sem wrap) |
 | 3 | SLOW cai no SET | `$D222` → `slow_tramp` `$F5EC` | Grava 1 em `$0360` e volta pelo trecho do FAST |
 | 4 | VTAB cursor selvagem | `$E141` (no lugar) | cursor = `SNAM` + n × largura, 32/80 col, coluna preservada |
@@ -1065,345 +1152,108 @@ modos de texto, e o warm reset preserva o payload para reativação sem
 fita. Com o cartão de 80 colunas presente, o modo 80 original mantém
 prioridade.
 
-## 10B. MC-1000B paginada: EEPROM dois bancos e cartão SD via CH376
+## 10B. MC-1000B incorporada (resumo)
 
-Variante para a expansão PL48 (48 KiB de RAM). A EEPROM 28C256 de
-32 KiB guarda dois bancos de 16 KiB na janela `$C000–$FFFF`, e a lógica
-SD de verdade não mora em nenhum deles: é o driver em RAM carregado do
-próprio cartão, trocando espaço de ROM por RAM do BASIC e um arquivo no
-cartão. Em ROM ficam bootstrap, ganchos e o gate de troca de banco.
+Variante para a expansão PL48 (48 KiB de RAM, CH376 nas portas
+`$08`/`$09`, banco da EEPROM na porta `$0A`, E/S Centronics/
+RS-232/PS/2 nas portas `$0B`–`$0F`). Este capítulo é o resumo; o
+detalhe completo — arquitetura, contratos, contadores, `B_EXT` e
+listagem — está no **Manual de referência da ROM MC-1000B
+incorporada**.
 
-### 10B.1 Arquitetura: dois bancos, bloco comum, bootstrap e driver em RAM
+A EEPROM de 64 KiB guarda 4 bancos de 16 KiB na janela
+`$C000–$FFFF`, trocados pela porta `$0A` (D1D0 = banco, só
+escrita) através do bloco comum `$FF9F–$FFFF` (95 de 97 bytes,
+gate + IRQ), byte a byte idêntico nos quatro bancos, com DI/EI e
+registradores alternativos no gate. Banco 0: ROM principal com
+`DEBUG` integral, residente (782/820 B), 6 vetores avulsos e stub
+`B_EXT` `$C14E`. Banco 1: E/S Centronics/RS-232/PS/2 (2.983 B;
+rev C 2.989 B), seção tokext em `$D000` (1.378 B: tokens novos,
+parse de `KILL`/`RENAME`/`COPY`/`MOVE`/LIST string, `exit_hook`,
+despachante `B_EXT`) e bootstrap SD (856 + 608 B); livres 10.462 B
+(rev C 10.456 B). Banco 2: driver SD/CH376 (9.985 B) + texto
+`COLUMN` (1.633 B), executando da ROM; livres 4.669 B. Banco 3:
+inteiros exatos `CLEAR2` + inteiros de 32 bits do `B_EXT`; livres
+12.770 B. Livres nos bancos 1–3: 27.901 B (rev C 27.895 B).
+Nenhuma rotina incorporada mora em RAM e o cartão guarda só
+arquivos do usuário; `FRE(0)` sem programa é 47.382 no boot e
+47.370 com `CLEAR2`. Imagens: `pl48-27c512.bin` CRC32 `3e3fb788`
+(cristal UART de 1,8432 MHz) e `pl48-rom-b.bin` CRC32 `68097ee8`
+(placa rev C, 11,0592 MHz).
 
-- **Banco 0 — ROM MC-1000B principal**, com o monitor `DEBUG` integral
-  em `$F1BD–$F558` + `$F626–$F770`. É o banco do boot: o latch de banco (74HC74 na
-  placa) é limpo pelo /RESET e o JP3 em AUTO deixa o A14 da EEPROM por
-  conta dele. JP3 em INT fixa o banco 0 e em EXT fixa o banco 1, para
-  teste; posição normal é AUTO (detalhe de hardware no documento da
-  PL48, §4.5).
-- **Banco 1 — extensão SD**: cópia da B com o **bootstrap SD em
-  `$F1BD–$F558` + `$F626–$F770`**, no lugar do monitor e dos trampolins gráficos (gráficos rodam no banco 0; trampolins de correção `$F563–$F625` preservados nos dois bancos). Fora essa área e os ganchos que
-  chamam a extensão, os bancos são a mesma ROM — tokens, formatos,
-  tabela de saltos e comportamento do BASIC não mudam com o banco.
-- **Bloco comum de troca `$FF9F–$FFFF`** (97 bytes: gate + stubs),
-  duplicado **byte a byte idêntico nos dois bancos**, no fim das duas
-  ROMs. É a única travessia: o gate escreve na **porta `$0A`**
-  (`OUT ($0A),A`, D0=0 banco 0, D0=1 banco 1, D1–D7 ignorados) e a
-  instrução seguinte, já no outro banco, é a mesma bytes. A troca roda
-  com **interrupções desligadas** (gate DI/EI — um tick de IRQ no meio
-  chamaria o handler do banco errado) e usa os **registradores
-  alternativos EXX/EX AF** como área de trabalho; só o `DEBUG` usa os
-  alternativos, e ele roda em banco 0 sem gate, sem colisão. Código em
-  RAM que escreva em `$0A` fora do gate assume o risco: retornos
-  empilhados passam a apontar para o outro banco. Ler `$0A` não devolve
-  o latch.
-- **CH376 nas portas `$08` (dados) / `$09` (comando/status)**,
-  interface paralela, polling com timeout em tudo: operação sem
-  cartão/chip não trava, registra erro (10B.6). As portas conhecidas
-  (`$04`/`$05` impressora, `$10–$12` 80 colunas, `$20`/`$40`/`$60` AY,
-  `$80` vídeo) não colidem com `$08`/`$09`/`$0A`, decodificadas por
-  completo na placa.
-- **Driver completo em RAM**: `SDDRV.BIN`, carregado automaticamente
-  do cartão (`SDDRV.BIN` sempre na **raiz**) na primeira operação SD ou
-  em `CLEAR2`/`COLUMN`, para a RAM a partir de **`$A000`**. Formato do
-  arquivo: magic `SD`, versão 1, comprimento LE, checksum (soma16 de
-  palavras = 0), padding e instalador PIC no offset 16; o bootstrap
-  valida magic/comprimento/checksum antes de copiar para `$A000`.
-- O driver é protegido do BASIC: himem **`$9FFF`** enquanto instalado;
-  sobrevive a `CLEAR` e a warm reset (warm fecha os dois arquivos
-  sequenciais). Cold reset invalida o driver, limpa o latch de banco
-  para o banco 0 e zera o resultado SD; ele é recarregado na próxima
-  operação.
-- **A primeira instalação faz um `CLEAR`** de variáveis e quadros
-  `FOR`/`GOSUB`, preservando o programa (análogo ao `CLEAR2`). Para
-  `SAVE*`/`LOAD*`, instale antes com um `LIST ""`, senão a matriz some
-  no `CLEAR` da instalação.
-- Buffers de trabalho do driver (escrita/diretório/campo de `INPUT`,
-  nome 8.3, caminho atual e estado/posição dos dois arquivos) ficam em
-  **`$0280–$02FF`**, fora da alocação do driver. Um jogo carregado por
-  `TLOAD` assume a máquina e pode sobrescrever essa área e as
-  variáveis de sistema; retorno ao BASIC após jogo não é garantido.
-- Arquivos na raiz do cartão: `SDDRV.BIN` (obrigatório para qualquer
-  operação SD), `INT48.BIN` (1.912 bytes, payload de inteiros para o
-  `CLEAR2`) e `TXPRB.BIN` (1.434 bytes, payload de texto para o
-  `COLUMN 80`). Payloads são sempre procurados na raiz, mesmo com
-  subdiretório atual selecionado. `CLEAR2`/`COLUMN` tentam o SD e caem
-  para a fita sem cartão/chip/arquivo; payload presente mas inválido
-  não cai para a fita (10B.6).
-- `FRE(0)` sem programa: 47.382 no boot (banner 47.386 BYTES); com o
-  driver instalado, cai na proporção do himem `$9FFF`.
-- **`DEBUG` fecha os dois arquivos sequenciais antes** de entrar no
-  monitor (banco 0); o monitor não convive com arquivo aberto.
+Comandos e comportamento, em resumo:
 
-### 10B.2 PR#3/PR#4 e os dois arquivos sequenciais
-
-`PR#3` (arquivo SD 1) e `PR#4` (arquivo SD 2) são dois dispositivos
-sequenciais independentes, no mesmo mecanismo/variável de estado
-(`$0128`) de `PRINT`/`LIST`:
-
-| Comando | Destino |
-|---|---|
-| `PR#0` | tela |
-| `PR#1` | impressora (preservado) |
-| `PR#2` | tela + impressora, como sempre foi (preservado) |
-| `PR#3` | arquivo SD 1 |
-| `PR#4` | arquivo SD 2 |
-| acima de 4 | `?PI` |
-
-- `PR#3`/`PR#4` **persistem entre comandos diretos e após o prompt**
-  (o `MAIN_LOOP` não os zera), para o fluxo `PR#3` / `SAVE "NOME"` /
-  `PRINT ...` / `EXIT` em comandos separados funcionar. `PR#1`/`PR#2`
-  voltam para a tela no prompt, como antes.
-- **`PR#0`/`PR#1`/`PR#2` não fecham arquivo nenhum.** Trocar de
-  dispositivo só muda o destino de `PRINT`/`LIST` e a origem do
-  `INPUT`; cada arquivo guarda modo (leitura/escrita) e posição, e
-  voltar ao `PR#` dele continua de onde parou.
-- `EXIT` com `PR#3`/`PR#4` ativo **fecha só o arquivo daquele `PR#` e
-  a execução continua**, voltando ao `PR#0` (não sai do BASIC).
-  Sem arquivo aberto naquele `PR#`: código 3, sem parar e sem warm
-  reset. `EXIT` sem `PR#3`/`PR#4` mantém o warm reset de sempre (que
-  fecha os dois arquivos).
-- `PR#3`/`PR#4` sozinho não abre arquivo; o nome vai no `SAVE`/`LOAD`.
-  Abrir um arquivo novo num `PR#` fecha antes o que estava aberto
-  naquele `PR#`, sem tocar o outro; se o novo falhar, aquele `PR#`
-  fica sem arquivo.
-- **Operação SD não sequencial fecha os dois arquivos antes de
-  executar** (programa sem `PR#3`/`PR#4`, matriz, `TSAVE`, `TLOAD`
-  com aspas, `LIST ""`, `CLEAR2`/`COLUMN`, criar/entrar em
-  diretório). Não há suspensão/retomada; se a operação seguinte
-  falhar, os arquivos já ficaram fechados. `DEBUG` idem.
-
-Com `PR#3` ou `PR#4`, `SAVE "NOME"` cria/trunca (arquivo existente é
-apagado pelo `FILE_CREATE` do CH376) e deixa aberto para saída
-naquele `PR#`; `LOAD "NOME"` abre existente para leitura. **Um
-arquivo lendo e outro gravando ao mesmo tempo** é o uso normal
-(cópia): o CH376 mantém um único arquivo aberto por vez, e o driver
-fecha, reabre o outro e faz seek para a posição guardada a cada troca
-de `PR#`, transparente para o programa. Abrir o mesmo nome para
-leitura num `PR#` e escrita no outro é erro do programador: o `SAVE`
-trunca o arquivo sob a leitura.
-
-```basic
-PR#3
-LOAD "ORIGEM.TXT"
-PR#4
-SAVE "COPIA.TXT"
-10 PR#3:INPUT N$,A,B
-20 IF PEEK(240)=0 THEN 50
-30 PR#4:PRINT N$;A;B
-40 GOTO 10
-50 PR#3:EXIT
-60 PR#4:EXIT
-70 PR#0
-```
-
-- `PRINT` grava com a formatação normal de tela (`;`, `,`,
-  `TAB`/`SPC`, números, quebra de linha e largura), byte a byte como
-  iria para a tela; `LIST` numérico vai para o arquivo do `PR#`
-  ativo, como iria para a impressora. Somente a saída de `PRINT` e
-  `LIST` numérico vai ao arquivo: `OK`, erros, prompt e eco do editor
-  continuam na tela.
-- `PRINT`/`LIST` numérico com `PR#3`/`PR#4` sem arquivo de saída
-  aberto naquele `PR#` (ou com arquivo de leitura aberto) **não para
-  o BASIC**: resultado 0, código 3 (10B.6).
-- `SAVE`/`LOAD` consomem o resto da linha no tokenizer legado: em
-  programa, use linhas separadas, não `SAVE "X":PRINT ...`.
-- `INPUT` com `PR#3`/`PR#4` e arquivo de leitura aberto lê campos do
-  arquivo daquele `PR#`, numéricos e string, inclusive `AB%`/`AB!`
-  após `CLEAR2`; também funciona em modo direto (o `INPUT` de teclado
-  continua restrito a programa, `?DI` direto). Separadores: vírgula,
-  CR e LF; linhas vazias ignoradas; campo vazio entre vírgulas vale
-  `0`/`""`; string entre aspas pode conter vírgula; espaços iniciais
-  ignorados, finais de string sem aspas preservados. Prompt
-  `INPUT "texto";A` vai para a tela, sem acrescentar `?`. Sem arquivo
-  de leitura naquele `PR#`: não para, cada variável recebe `0`/`""`,
-  código 3. EOF antes de um campo, campo numérico inválido, string
-  sem fechar aspas, lixo após aspa de fechamento ou campo maior que
-  **79 caracteres**: variável recebe `0`/`""`, código 4, sem parar.
-
-### 10B.3 INPUT A$,n — leitura com quantidade
-
-Forma nova do `INPUT` de arquivo: `INPUT A$,n` lê `n` bytes crus do
-arquivo do `PR#` ativo (`PR#3`/`PR#4`) para a string `A$`, binário
-inclusive (byte zero dentro conta em `LEN(A$)`), sem separador,
-prompt nem interpretação de campo.
-
-- `n` é número ou expressão após a vírgula; expressão com variável
-  vai entre parênteses: `INPUT A$,(N*2)`. Sem parênteses, `INPUT A$,B`
-  continua sendo duas variáveis (campo string + campo numérico) — é
-  assim que o parser distingue quantidade de segunda variável.
-- EOF antes de completar `n`: a string fica com o que veio,
-  `PEEK(240)` e `PEEK(242)`/`PEEK(243)` dizem quantos bytes foram
-  lidos e o código é 4 (EOF), sem parar. Leitura exata de `n` bytes:
-  código 0.
-- `n=0`: string vazia, código 0 (sucesso — o código separa "pediu
-  zero" de "acabou o arquivo", ambos com quantidade 0).
-- `n>255`: lê 255 bytes (teto da string) e o resto fica no arquivo,
-  na posição seguinte, para o próximo `INPUT`; código 0.
-- `n<0`: código 6, string vazia, nenhum byte consumido, sem parar.
-- Sem arquivo de leitura no `PR#` ativo (ou arquivo de saída
-  aberto): string vazia, código 3, sem parar.
-
-```basic
-10 PR#3
-20 LOAD "BLOCO.BIN"
-30 INPUT A$,4
-40 Q=PEEK(242)+256*PEEK(243):E=PEEK(241)
-50 PR#0:PRINT "LERAM";Q;"BYTES, CODIGO";E
-60 PR#3:EXIT
-70 PR#0
-```
-
-### 10B.4 Programa, matriz e binário (aspas = SD, sem aspas = fita)
-
-Sem `PR#3`/`PR#4`, as aspas distinguem o SD da fita legada:
-
-```basic
-SAVE "NOME.BAS"
-LOAD "NOME.BAS"
-SAVE* AB,"ARQ.BIN"
-LOAD* AB,"ARQ.BIN"
-TLOAD "JOGO.BIN"
-TSAVE "ARQ.BIN",endereço,tamanho
-```
-
-- `SAVE "NOME.BAS"`/`LOAD "NOME.BAS"` gravam/leem o programa no
-  diretório atual, fechando os dois arquivos sequenciais antes. O
-  `LOAD` abre/valida antes de apagar o atual; erro preserva programa
-  e variáveis e não para.
-- Sem aspas, `SAVE`/`LOAD`/`SAVE*`/`LOAD*`/`TLOAD` continuam fita
-  legada, inalterados. `SAVE*`/`LOAD*` com aspas são SD não
-  sequenciais e fecham os dois arquivos antes, qualquer que seja o
-  `PR#`.
-- `TLOAD "NOME"` é SD; exige cabeçalho de bloco com início `$0100`,
-  valida tamanho, não sobrescreve o driver e executa em `$0200`.
-  Fecha os dois arquivos antes. Inexistente: não para, código 2.
-- `TSAVE "NOME",endereço,tamanho`: sempre SD com aspas; fecha os dois
-  arquivos antes. Endereço e tamanho são **expressões numéricas**.
-  Grava cabeçalho início/fim + dados (compatível com `TLOAD` se o
-  endereço for `$0100`). Valida tamanho > 0 e
-  `endereço+tamanho <= $C000` sem wrap; fora disso, `?PI`.
-  Reconhecimento por nome no despacho do `LET` (o tokenizer produz
-  `T` + token `SAVE`, sem token novo): variável `T` e `CIRCLE` não
-  quebram. `TSAVE` deve ser o último comando da linha; `:` após os
-  argumentos dá `?SN`.
-- Formato de bloco programa/matriz/`TLOAD`/`TSAVE`/payload:
-  cabeçalho de 4 bytes (início LE, fim LE) + dados, mesmo conteúdo do
-  bloco de fita, sem nome/líder. Programa é a imagem tokenizada
-  `TXTTAB..VARTAB-1`. `INT48.BIN`/`TXPRB.BIN` têm esse cabeçalho: não
-  são os `.bin` crus de fita.
-- Nomes 8.3 maiúsculos; minúsculas são normalizadas. Nome inválido dá
-  `?SN`.
-
-### 10B.5 Diretório e subdiretórios
-
-```basic
-LIST ""
-LIST "*"
-SAVE "/PASTA"
-LOAD "/PASTA"
-LOAD ".."
-```
-
-- `LIST ""`/`LIST "*"` lista o diretório atual na tela, distinguindo
-  subdiretórios com `<DIR>`, sem listar `.`/`..`, e fecha os dois
-  arquivos sequenciais antes. `PEEK(240)` guarda a quantidade de
-  entradas. Padrões como `LIST "*.BAS"`/`LIST "PROG*"` não existem
-  nesta versão: outro padrão dá `?SN`. O `LIST` numérico continua
-  sendo o do BASIC (e, com `PR#3`/`PR#4` e arquivo de saída aberto
-  naquele `PR#`, grava no arquivo).
-- Sem `PR#3`/`PR#4`: `SAVE "/NOME"` cria o subdiretório `NOME` no
-  atual, sem entrar; se já existir arquivo ou diretório com o nome,
-  código 5, sem parar. `SAVE ".."` dá `?SN`. `LOAD "/NOME"` entra no
-  subdiretório (não abre arquivo); inexistente, código 2 e atual
-  inalterado; se `NOME` é arquivo, código 8 e atual inalterado.
-  `LOAD ".."` sobe ao pai; na raiz, código 8, sem parar, atual
-  inalterado. Criar/entrar em diretório fecha os dois arquivos
-  sequenciais antes.
-- Um nível por vez: `LOAD "/PASTA/ARQ.TXT"` dá `?SN`. Nome de
-  diretório é 8.3; caminho atual máximo de 34 caracteres, entrar além
-  disso dá código 8. Falha ao navegar para o caminho guardado reseta
-  o atual para a raiz e dá código 8.
-- Operações SD comuns (programa sem `PR#3`/`PR#4`, sequencial,
-  `TSAVE`/`TLOAD`, matriz, `LIST`) usam o diretório atual;
-  `SDDRV.BIN` e payloads `CLEAR2`/`COLUMN` são sempre da raiz.
-- No CH376: `SET_FILE_NAME` sem barra resolve no diretório atual do
-  chip e com `/` inicial na raiz; como cada operação faz mount, o
-  driver guarda o caminho e navega nível a nível com `FILE_OPEN` em
-  diretório (status `$41`). `DIR_CREATE` é `$40`; o driver pré-checa
-  existência com `FILE_OPEN` para dar o código 5 em vez de reabrir o
-  existente. Para os dois arquivos sequenciais, o driver guarda nome,
-  modo e posição de cada um e reabre + seek ao alternar de `PR#`,
-  porque o chip mantém um único arquivo aberto por vez.
-
-### 10B.6 Resultado, erro e quantidade por PEEK — erro de SD não para o BASIC
-
-- **`PEEK(240)` (`$00F0`) = resultado/quantidade.** Sucesso de
-  operação de arquivo: `1`. Falha/não encontrado: `0`.
-  `LIST ""`/`LIST "*"`: quantidade de entradas listadas (`0` é
-  nenhuma encontrada, sem erro se a listagem funcionou). `INPUT` de
-  campos com sucesso: `1`; EOF/erro/sem arquivo: `0`. `INPUT A$,n`:
-  quantidade de bytes lida (0–255).
-- **`PEEK(241)` (`$00F1`) = código de erro**:
-
-| Código | Significado |
-|---|---|
-| 0 | sem erro |
-| 1 | sem cartão/chip/driver |
-| 2 | não encontrado |
-| 3 | sem arquivo aberto ou modo errado (inclusive `EXIT` sem arquivo no `PR#` ativo) |
-| 4 | EOF ou campo de `INPUT` inválido/longo |
-| 5 | já existe |
-| 6 | arquivo inválido/tamanho/cabeçalho; quantidade negativa no `INPUT A$,n` |
-| 7 | erro genérico de leitura/escrita/timeout/fechamento |
-| 8 | diretório inválido, sem pai, não é diretório ou caminho longo demais |
-
-- **`PEEK(242)` (`$00F2`) / `PEEK(243)` (`$00F3`) = quantidade de
-  bytes lida na última operação de leitura**, byte baixo/alto
-  (total = `PEEK(242)+256*PEEK(243)`). No `INPUT A$,n` é a quantidade
-  efetiva (byte alto 0, teto 255); nas demais leituras (programa,
-  matriz, binário, campos), o total de bytes lidos da operação.
-
-Erros de SD **não param o BASIC**: apenas atualizam
-`PEEK(240)`–`PEEK(243)` e a execução continua na próxima instrução (o
-resto da linha após o comando que falhou é pulado até `:` ou fim,
-ciente de aspas). Cada operação SD atualiza os endereços, inclusive o
-`EXIT` ao fechar — capture o resultado antes de fechar se ele
-importar. `EXIT` com erro ao fechar: `PEEK(240)=0`, `PEEK(241)=7`,
-continua no mesmo `PR#`. Payload `CLEAR2`/`COLUMN`: sem SD/driver,
-0/código 1 e cai para a fita; payload ausente no SD, 0/código 2 e cai
-para a fita; sucesso SD, 1/código 0; se cair para a fita e a fita
-tiver sucesso, `PEEK(240/241)` continua refletindo a tentativa SD.
-Exceção: payload presente mas inválido dá código 6 e ainda para com o
-`?FI` do `CLEAR2`/`COLUMN`, sem fallback. Erros de sintaxe `?SN` e de
-parâmetro `?PI` continuam parando, como no BASIC original. `DEBUG` é
-o monitor integral do banco 0 (fecha os dois arquivos antes); não é
-operação SD.
-
-Limites do desenho: primeira operação SD faz `CLEAR` de
-variáveis/quadros (programa preservado); operação SD não sequencial
-fecha os dois arquivos, sem suspensão/retomada; `LIST` de diretório
-só `""`/`"*"`; campo de `INPUT` até 79 caracteres; caminho atual até
-34 caracteres, um nível de diretório por comando; `TSAVE` é o último
-comando da linha e `SAVE`/`LOAD` consomem o resto da linha; payload
-inválido para com `?FI`; cold/reset pode perder buffer de escrita não
-gravado (flush ao encher o buffer, em LF e no fechamento; warm fecha
-os dois arquivos); buffers em `$0280–$02FF` podem ser corrompidos por
-`TLOAD`/`POKE` nessa área; escrita direta na porta `$0A` fora do gate
-troca o banco sem as proteções da travessia.
+- **`PR#3`/`PR#4`** dois arquivos sequenciais simultâneos e
+  **`PR#5`** serial RS-232 como dispositivo; `INPUT A$,n` lê bytes
+  com quantidade; nome entre aspas ou expressão string é SD e nome
+  nu é o meio legado; `TSAVE`, subdiretórios (nome 8.3, cartão até
+  32 GB FAT12/16/32, só a primeira partição FAT montada). Erro de
+  SD não para o BASIC: atualiza os contadores e pula o resto da
+  linha.
+- **`KILL`/`RENAME`/`COPY`/`MOVE`** (tokens `$E9`–`$EC`, 13
+  palavras novas na B; a A segue com 9): apagar arquivo/diretório
+  vazio, renomear no mesmo diretório, copiar/mover inclusive
+  `"/JOGOS/ARQ.TXT"` nos dois sentidos; literal ou expressão,
+  `/DIR/` um nível, destino existente nunca sobrescrito,
+  KILL/RENAME recusam aberto, COPY/MOVE exigem `FRE(2)=0`, sem
+  curinga, cwd/`PR#` preservados, erro sem parar com código em
+  `PEEK(241)` (0 ok, 1 sem cartão, 2 não encontrado, 5 destino
+  existe, 6 inválido/em uso, 7 genérico, 8 diretório/caminho);
+  falha no meio apaga o destino parcial e preserva a origem do
+  MOVE. Não há `FORMAT`.
+- **LIST string**: numérico lista o programa no `PR#` ativo;
+  string lista o diretório corrente — `LIST ""`/`"*"`/`"*.*"` tudo,
+  filtro `*`/`?` por componente 8.3 sem caixa (`"*.BAS"`,
+  `"PROG?.TXT"`, `"JOGO*"`; sem ponto qualquer extensão, `"PROG."`
+  só sem extensão), nome exato sem curinga é consulta silenciosa
+  sem imprimir em nenhuma saída sob qualquer `PR#`. Preserva
+  abertos/cwd/`PR#`.
+- **`FRE(1)`–`FRE(5)`**: arquivos no diretório corrente, arquivos
+  abertos `PR#3`/`PR#4` (0–2), bytes livres no cartão, arquivos em
+  todo o cartão recursivo e arquivos da última consulta do LIST
+  string; função sempre com parênteses e argumento expressão, só
+  valores exatos 1–5 especiais, qualquer outro número é memória
+  livre como `FRE(0)`; sem cartão, 1/3/4 devolvem -1 com código
+  sem parar.
+- **`EXIT [N]`**: sem parâmetro fecha os dois arquivos qualquer
+  canal (sob `PR#3`/`PR#4`/`PR#5` volta ao `PR#0` e continua; sob
+  `PR#0`/`PR#1`/`PR#2` warm completo preservando o programa);
+  `EXIT 0` fecha os dois e continua sem warm; `EXIT 3`/`EXIT 4`
+  fecha só o slot. Na A, `EXIT N` continua `?SN`.
+- **Contadores compartilhados**: `PEEK(240)` contador único de
+  arquivos (LIST grava casados saturando 255, `FRE(1)` reconta e
+  grava, `FRE(5)` lê), `PEEK(241)` código (0 ok, 2 nome exato não
+  encontrado, 1 sem cartão) e contador de bytes de 32 bits
+  compartilhado LIST/`FRE(3)`: baixos `PEEK(242)`/`PEEK(243)`,
+  altos `PEEK(469)`/`PEEK(470)`, fórmula
+  `PEEK(242)+256*PEEK(243)+65536*(PEEK(469)+256*PEEK(470))`.
+- **`B_EXT`**: despachante único em `$C14E`, `CALL` com A = função,
+  assinatura `CD A5 FF ED D1 C9` e detecção segura (conferir
+  `CD A5 FF`, `C9` final e DW em `$D000`–`$F1BC`) distinguindo a B
+  da A/original; `$00` info, `$10`–`$20` SD, `$21`–`$25`
+  KILL/RENAME/COPY/MOVE/consulta LIST, `$26`/`$27` reservados,
+  `$28` E/S por registradores (= mailbox), `$30`–`$34` texto
+  COLUMN, `$40`–`$46` inteiros de 32 bits; slot 1/2 = `PR#3`/`PR#4`
+  com estado compartilhado com o BASIC, status em A no padrão SD,
+  só chamar com o banco 0 paginado.
+- **`NEW`** é idêntico nas três ROMs (token `$AC`, rotina
+  `$D9A1`): apaga programa/variáveis/arrays/`DEF FN` sem limpar
+  tela/modo nem desativar `CLEAR2`/`COLUMN`/inteiros/SD, preservando
+  o teto de memória — contraste com `CLEAR` e `EXIT` no capítulo
+  8.1.
 
 ## 11. Conta de espaço
 
-Padding original: 2.717 bytes de zeros em `$F563–$FFFF`. Código morto
-comprovado reutilizado: 209 bytes. Orçamento total: 2.926 bytes.
-
-| Item | Bytes | Onde |
-|---|---:|---|
-| Correções (trampolins A+B+C) | 1.815 | `$F563–$F625` (195), `$F900–$FCB4` (949), `$FD00–$FF9E` (671) |
-| Gráficos + CIRCLE + banner | 649 | `$F626–$F8AE` (banner a custo zero, no lugar) |
-| Residente CLEAR2 | 451 | 8 fragmentos (abaixo) |
-| **Total usado** | **2.915** | |
-| **Sobra** | **11** | 1+3+2+2+2+1 nos fragmentos do residente |
+Na imagem vigente, o residente ocupa **1.480 de 1.498 bytes**
+fragmentados (folga de 18 bytes), incluindo reconhecimento
+`CLEAR2`/`COLUMN`, `INKEY$`, os 6 vetores avulsos e os ganchos.
+Correções (trampolins A+B+C, 1.815 B) e gráficos + `CIRCLE` +
+banner (649 B em `$F626–$F8AE`) moram no padding original de 2.717
+bytes de zeros em `$F563–$FFFF` e em código morto comprovado
+reutilizado. A tabela de fragmentos abaixo é a base do residente
+CLEAR2 sobre a qual os recursos seguintes foram acomodados nas
+folgas e em caudas mortas adicionais; a conta vigente é a do
+residente completo, 1.480/1.498.
 
 | Fragmento do residente | Endereço | Usado/capacidade | Origem | Conteúdo |
 |---|---|---:|---|---|
@@ -1428,62 +1278,33 @@ bytes) não mora na ROM: vem da fita para a RAM alta, que é o que permite
 inteiros exatos completos sem sacrificar nenhum comando — em ROM eles
 custariam 1.763 bytes e não caberiam em nenhum orçamento sem sacrifício.
 
-### Conta da ROM B paginada e otimizações
+### Conta da ROM B incorporada
 
-A paginação muda a natureza da conta: não há mais um orçamento único de
-16 KiB disputado entre monitor e bootstrap. São dois bancos de 16 KiB
-com papéis distintos e um bloco comum que precisa caber nos dois:
-
-| Item | Onde | Observação |
-|---|---|---|
-| ROM principal com `DEBUG` integral | banco 0, `$C000–$FFFF` | monitor em `$F1BD–$F562`; CRC32 `a85884f2` |
-| Extensão SD (bootstrap + ganchos) | banco 1, `$C000–$FFFF` | bootstrap 924 B em `$F1BD–$F558` (folga 10) + 331 B em `$F626–$F770` (folga 318 até `$F8AE`); CRC32 `1e003672` |
-| Bloco comum de troca (gate + stubs) | `$FF9F–$FFFF` nos dois bancos | 87 de 97 bytes usados, folga 10, byte a byte idênticos |
-| Residente PL48 (fragmentos, dois bancos) | vãos/padding/código morto | 791 de 820 bytes, folga fragmentada de 29 |
-| Driver SD (RAM, não ROM) | `$A000–$B017`, himem `$9FFF` | `SDDRV.BIN` 4.120 bytes, folga de 734 até `$B2F5` |
-| EEPROM `pl48-28c256-sd.bin` | 32.768 bytes | CRC32 `12dcca17`, SHA-256 `4092f58f8699d3cfdbbaf51d8a224088228777eaf3c853ba9f19e2d8e5d0fe20` |
-
-O residente PL48 não ocupa um bloco contíguo livre: são fragmentos
-reaproveitados de padding, código morto/corpos órfãos e vãos da ROM
-original, e o bloco comum `$FF9F–$FFFF` é o fragmento que os dois
-bancos compartilham — código novo de travessia precisa caber nesses
-97 bytes idênticos ou ser movido para o driver em RAM. Nenhum comando
-foi sacrificado: o `DEBUG` mora no banco 0 e o bootstrap SD no banco
-1, cada um com os 934 bytes contíguos de `$F1BD–$F562` para si. A
-lógica SD de verdade não está em ROM nenhuma: é o driver em RAM
-carregado de `SDDRV.BIN`, trocando espaço de ROM por RAM do BASIC
-(himem `$9FFF` com driver) e um arquivo no cartão. A ROM original
-tinha 2.717 bytes de padding no total, mas grande parte já foi
-consumida pelos patches MC-1000A/B, pelo residente, tabelas e
-bootstrap; não é espaço livre atual.
-
-Opções de otimização sem perder compatibilidade:
-
-- **Subconjunto Z80 seguro, ~75–110 bytes**, com ganho de velocidade
-  nesses pontos: `DJNZ` nos 22 laços `DEC B` (22 bytes), salto de
-  cauda `CALL`+`RET` → `JP` em 11 casos (11 bytes), laços de cópia →
-  `LDIR`/`LDDR` (15–30 bytes) e `PLOT` refeito com
-  deslocamento/tabela de máscaras (25–45 bytes).
-- **`JP`/`JP cc` curto → `JR` só no kernel: 152 bytes**, mas o salto
-  tomado fica ~2 ciclos mais lento, custo em laços do kernel. Na ROM
-  inteira o total mecânico estimado é ~290 bytes.
-- **Estrutural adicional: 150–350 bytes** (total realista 450–700),
-  com risco de compatibilidade por endereços internos, temporização
-  de cassete/teclado/música e perda da referência byte a byte. Não
-  recomendado sem revisão extensa.
-- **Código morto restante**: exige auditoria de fluxo atualizada; os
-  fragmentos órfãos já foram muito reaproveitados pelo residente, sem
-  número confiável sem medir.
-- **Driver RAM do SD**: já é a estratégia atual; manter a lógica fora
-  da ROM e só bootstrap/ganchos/gate na ROM.
-
-Recomendação registrada: o subconjunto Z80 seguro (~75–110 bytes)
-somado a manter o driver em RAM devolve folga útil sem sacrificar
-nenhum comando. `JP`→`JR` no kernel só se precisar de mais 152 bytes
-aceitando a lentidão; reescrita completa não se justifica.
-
+Quatro bancos de 16.384 B = 65.536 B, bloco comum contado em cada
+banco. Residente do banco 0: 782 de 820 B fragmentados (folga 38,
+incluindo vetores avulsos e stub `B_EXT`); bloco comum
+`$FF9F–$FFFF` com 95 de 97 B idêntico nos quatro bancos. Livres
+nos bancos 1–3: 10.462 + 4.669 + 12.770 = **27.901 B** (rev C:
+10.456 + 4.669 + 12.770 = 27.895 B). Conteúdos: banco 1 E/S
+2.983 B (rev C 2.989), tokext 1.378 B, bootstrap SD 856 + 608 B;
+banco 2 driver SD 9.985 B + texto 1.633 B; banco 3 inteiros
+`CLEAR2`/32 bits. CRC32: imagem padrão `3e3fb788` (bancos
+`54882ee0`/`866d7183`/`49dc94ed`/`1a076367`), rev C `68097ee8`
+(bancos `dd311900`/`b0627fa5`/`49dc94ed`/`1a076367`). Detalhe no
+Manual de referência da ROM MC-1000B incorporada, capítulo 11.
 ## 12. Compatibilidade
 
+- **Tokens novos `$E0–$E8`**: os 96 tokens originais estão
+  inalterados e programas antigos tokenizam idênticos; linha com
+  token novo só executa nesta ROM (e na MC-1000B, que tem os mesmos
+  9 e mais quatro só dela, `$E9`–`$EC`). As 9 palavras são
+  reservadas — variável chamada `CIRCLE`, `BEEP`, `INKEY$` etc.
+  precisa ser renomeada; `KILL`/`RENAME`/`COPY`/`MOVE` seguem sendo
+  nome comum nesta ROM. Programa da B com `FRE(1)`–`FRE(5)`
+  especiais, LIST string ou `EXIT [N]` não roda aqui como na B. Os
+  6 vetores avulsos são extensão A/B: programa que os usa não roda
+  na original. O hook `JOB` do Ensjo é incompatível e deve ser
+  removido: o `INKEY$` da ROM faz o papel sem hook.
 - **LM que chama código morto reutilizado quebra**: programas em
   linguagem de máquina que chamem diretamente `$CC2C` (JSTICK),
   `$CF41–$CF75` (helpers), `$DB30` ou `$EA18` encontram o residente
@@ -1509,19 +1330,20 @@ aceitando a lentidão; reescrita completa não se justifica.
   termina com o reg 7 selecionado) e de reconfigurar a direção do reg 7
   após varredura de teclado. `LD A,I` chamado de dentro de handler de
   IRQ trata como "EI" (igual ao comportamento original sempre-EI).
-- **[MC-1000B-SD]** Nenhum comando sacrificado: `DEBUG` integral no
-  banco 0, bootstrap SD em `$F1BD–$F558` + `$F626–$F770` do banco 1, bloco comum
-  `$FF9F–$FFFF` idêntico nos dois e troca pela porta `$0A` só pelo
-  gate (DI/EI, registradores alternativos). O driver ocupa RAM a
-  partir de `$A000` com himem `$9FFF` e buffers em `$0280–$02FF`:
-  `POKE`/`TLOAD` nessas áreas pode corromper operação em andamento, e
-  retorno ao BASIC após jogo não é garantido. A primeira operação SD
-  limpa variáveis/quadros preservando o programa; operação SD não
-  sequencial e `DEBUG` fecham os dois arquivos sequenciais antes;
-  erro de SD não para o BASIC e fica em
-  `PEEK(240)`–`PEEK(243)`. Escrever direto em `$0A` fora do gate, ou
-  usar os registradores alternativos esperando que sobrevivam a uma
-  operação SD, quebra a travessia.
+- **[MC-1000B]** Nenhum comando sacrificado: `DEBUG` integral no
+  banco 0, E/S + tokext/`B_EXT` + bootstrap SD no banco 1, driver e
+  texto no banco 2, inteiros no banco 3, bloco comum
+  `$FF9F–$FFFF` idêntico nos quatro bancos e troca pela porta `$0A`
+  só pelo gate (DI/EI, registradores alternativos). Driver, texto e
+  inteiros executam da ROM; buffers em `$0280–$02FF` e estado em
+  RAM de sistema podem ser corrompidos por `POKE`/`TLOAD` nessas
+  áreas, e retorno ao BASIC após jogo não é garantido. Operação SD
+  não sequencial e `DEBUG` fecham os dois arquivos antes, exceto
+  LIST string, `FRE(1)`/`FRE(3)`/`FRE(4)`, `KILL`/`RENAME` e
+  `CLEAR2`/`COLUMN`, que preservam os abertos; erro de SD não para
+  o BASIC e fica nos contadores. Escrever direto em `$0A` fora do
+  gate, ou usar os registradores alternativos esperando que
+  sobrevivam a uma operação SD, quebra a travessia.
 - A listagem do Apêndice A é desmontagem anotada da ROM final, não o
   fonte original da CCE (que não é público completo): rótulos de rotina
   são nomes prováveis conferidos no código, e trechos órfãos/mortos são
@@ -1538,9 +1360,8 @@ Arquivos entregues com este manual:
 | `manual-referencia-rom-mc1000a.md` / `.pdf` | Este manual |
 | `mc1000a-rom.asm` | Fonte completo da ROM (Apêndice A), montável |
 | `mc1000a-payload-inteiros.asm` | Fonte do payload de inteiros (Apêndice B), montável |
-| `mc1000b-sd-bootstrap.asm` / `mc1000b-sd-residente.asm` / `mc1000b-sd-driver.asm` | **[MC-1000B-SD]** Fontes do bootstrap do banco 1 (`$F1BD`), do gate/residente (bloco comum `$FF9F–$FFFF`) e do driver RAM (`SDDRV.BIN`, a partir de `$A000`) |
-| `pl48-28c256-sd.bin` | **[MC-1000B-SD]** Imagem da EEPROM 28C256: banco 0 principal com `DEBUG`, banco 1 extensão SD, bloco comum idêntico nos dois (identificação no início do manual) |
-| `SDDRV.BIN` / `INT48.BIN` / `TXPRB.BIN` | **[MC-1000B-SD]** Arquivos da raiz do cartão SD |
+| `pl48-27c512.bin` | **[MC-1000B]** Imagem da EEPROM de 64 KiB (cristal UART de 1,8432 MHz): 4 bancos, bloco comum idêntico nos quatro (identificação no início do manual) |
+| `pl48-rom-b.bin` | **[MC-1000B]** Mesma ROM para a placa rev C (11,0592 MHz) |
 
 Montagem com o z88dk-z80asm (o montador usado em todo o projeto):
 
@@ -1550,11 +1371,13 @@ z88dk-z80asm -b -o=mc1000a-rom.bin mc1000a-rom.asm
 z88dk-z80asm -b -o=payload.bin mc1000a-payload-inteiros.asm
 ```
 
-Resultado conferido na produção deste manual: a remontagem da ROM é
-**byte a byte idêntica** à imagem `mc1000.ic17`+`mc1000.ic12` do
-`mc1000a-clear2.zip` (16.384 bytes, CRC32 `ed217c6f`, `cmp` sem
-diferenças) e a do payload é idêntica aos 1.908 bytes da fita `INT32`
-(CRC32 `1edf1fe0`, checksum já ajustado na cópia entregue). Nenhum trecho
+A imagem vigente é a do `MC1000_ROM_A.zip` (CRC32 `9d77ec8f`;
+`mc1000.ic17` `9e2eefa2`, `mc1000.ic12` `32a8399c`); a listagem do
+Apêndice A é anterior aos ganchos mais recentes (ressalva no início
+do apêndice) e a remontagem dela reproduz a base CLEAR2, não a
+imagem vigente byte a byte. O payload é idêntico aos 1.908 bytes da
+fita `INT32` (CRC32 `1edf1fe0`, checksum já ajustado na cópia
+entregue). Nenhum trecho
 precisou de `DB` para forçar bytes: código é instrução, dado é
 `DB`/`DW`/texto identificado, padding é `DEFS`, e as 33 entradas
 sobrepostas de 1 byte viram `EQU` no topo do fonte (o fluxo principal
@@ -1576,16 +1399,23 @@ dado; marca `[MC-1000A]` por comparação byte a byte com a ROM original.
 ## Apêndice A — Fonte completo da ROM em assembly Z80
 
 Listagem completa e comentada da ROM base MC-1000A `$C000–$FFFF`,
-idêntica ao arquivo `mc1000a-rom.asm` entregue. **[MC-1000B-SD]** A
-variante paginada difere desta listagem no banco 1 (bootstrap SD em
-`$F1BD–$F562`, no lugar do monitor), no bloco comum de troca
-`$FF9F–$FFFF` idêntico nos dois bancos, nos ganchos do residente e no
-driver em RAM a partir de `$A000` — fontes em `mc1000b-sd-bootstrap.asm`,
-`mc1000b-sd-residente.asm` e `mc1000b-sd-driver.asm`, descritos no
-capítulo 10B. Endereços e bytes em cada linha,
+idêntica ao arquivo `mc1000a-rom.asm` entregue. **Ressalva de
+defasagem:** a imagem vigente difere desta listagem nos ganchos e
+fragmentos mais recentes do residente — `INKEY$` (gancho no
+primário `$E375`, rotina em `$CC98`), os 6 vetores avulsos de salto
+e ajustes de `FRE`/`LIST`/`EXIT` — sem mover nenhuma rotina
+original. **[MC-1000B]** A ROM B incorporada difere desta listagem
+nos bancos 1–3 inteiros (E/S, tokext/`B_EXT`, bootstrap, driver SD,
+texto, inteiros), no bloco comum de troca `$FF9F–$FFFF` idêntico
+nos quatro bancos, nos ganchos do residente, nos vetores avulsos e
+no stub `B_EXT` `$C14E` — detalhe no Manual de referência da ROM
+MC-1000B incorporada e resumo no capítulo 10B. Endereços e bytes em cada linha,
 rótulos significativos, chamadores, dados identificados como
 `DB`/`DW`/texto e marca `[MC-1000A]` nos bytes diferentes do original.
 Montada com `z88dk-z80asm -b`, reproduz a ROM byte a byte (capítulo 13).
+Ressalva: o gancho do `INKEY$` no primário (`$E375`) e a rotina em
+`$CC98–$CCB8`, descritos no capítulo 8.1, não estão nesta listagem —
+nesse ponto ela mostra o código anterior ao `INKEY$`.
 
 ```asm
 ; =====================================================================

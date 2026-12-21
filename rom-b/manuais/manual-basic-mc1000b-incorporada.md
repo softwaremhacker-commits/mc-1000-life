@@ -8,7 +8,8 @@
 > ROM **MC-1000B paginada**: as 25 correções de lógica, os modos
 > `GR6`/`HGR2`, as paletas `COLOR=n`/`COLOR2=n`, o comando
 > `CIRCLE X,Y,R` (sem parênteses), os comandos `BEEP`/`NOBEEP`
-> (bip de tecla),
+> (bip de tecla), a função `INKEY$` de leitura de tecla sem
+> bloquear,
 > os inteiros exatos `AB%`/`AB!` ativados pelo
 > `CLEAR2`, os modos de texto **mono 64×32** (`COLUMN 80`) e
 > **colorido 32 colunas** (`GR`/`GR6` + `COLUMN 32`) e o
@@ -22,7 +23,12 @@
 > RS-232 como dispositivo** por `PR#5` (`PRINT`/`LIST` enviando,
 > `INPUT` lendo campos e `INPUT A$,n` lendo `n` bytes crus) e
 > `TSAVE` para
-> bloco binário. A EEPROM da placa é paginada em 4 bancos de 16 KiB:
+> bloco binário, os comandos de arquivo `KILL`/`RENAME`/`COPY`/`MOVE`,
+> o `LIST` com filtro `*`/`?` e consulta silenciosa de nome exato, o
+> `FRE(1)`–`FRE(5)` de contagem do cartão e o `EXIT [N]` de fechamento
+> seletivo dos arquivos. Para linguagem de máquina há ainda os 6
+> vetores avulsos de salto (extensão A/B) e o despachante único
+> `B_EXT` em `$C14E`, só desta ROM (Capítulo 18). A EEPROM da placa é paginada em 4 bancos de 16 KiB:
 > banco 0 principal com o monitor `DEBUG` integral, banco 1 E/S
 > (Centronics/RS-232/PS/2), tokens novos e bootstrap SD, banco 2 driver SD + texto `COLUMN` e banco 3 inteiros `CLEAR2`
 > — a troca é automática, o programador não vê banco nenhum. A fita
@@ -31,8 +37,9 @@
 > inteiros executam direto da ROM: `CLEAR2`/`COLUMN` são
 > instantâneos e o cartão guarda só arquivos do usuário. Erro de
 > cartão não para o BASIC: o resultado fica em `PEEK(240)`, o código em
-> `PEEK(241)` e a quantidade de bytes lida em
-> `PEEK(242)`/`PEEK(243)` (Capítulo 14). A RS-232 e o teclado
+> `PEEK(241)` e o contador de bytes de 32 bits em
+> `PEEK(242)`/`PEEK(243)` (bits baixos) e `PEEK(469)`/`PEEK(470)`
+> (bits altos) (Capítulo 14). A RS-232 e o teclado
 > PS/2 da placa são acessados direto do BASIC, sem mailbox:
 > `INP(-1)`/`OUT -1,valor` (serial) e `INP(-2)`/`OUT -2,valor`
 > (PS/2) — e a serial também é o dispositivo `PR#5` —, e o `WAIT`
@@ -74,12 +81,18 @@ medidas) e estão sinalizados quando a informação é parcial.
 
 Os exemplos e comportamentos descritos seguem a ROM MC-1000B paginada
 na EEPROM de 64 KiB da PL48 (27C512/W27C512/SST27SF512, imagem
-`pl48-27c512.bin`, CRC32 `94933eb8`): banco 0 principal com
-`DEBUG` (CRC32 `97786c9e`), banco 1 com E/S Centronics/RS-232/PS/2,
-os tokens novos `$E0`–`$E7` e o bootstrap SD (`e7e61683`), banco 2
-driver SD + texto `COLUMN` (`2f507cc3`) e banco 3 inteiros
-`CLEAR2` (`75e76e8a`), com o bloco comum `$FF9F–$FFFF` idêntico
-nos quatro e 36.457 bytes livres na EEPROM. A expansão PL48 tem 48 KiB de RAM e o controlador
+`pl48-27c512.bin`, CRC32 `3e3fb788`, para o cristal UART de
+1,8432 MHz): banco 0 principal com `DEBUG` e os 6 vetores avulsos
+(CRC32 `54882ee0`), banco 1 com E/S Centronics/RS-232/PS/2, os
+tokens novos `$E0`–`$EC`, o despachante `B_EXT` e o bootstrap SD
+(`866d7183`), banco 2 driver SD + texto `COLUMN` (`49dc94ed`) e
+banco 3 inteiros `CLEAR2` e inteiros de 32 bits do `B_EXT`
+(`1a076367`), com o bloco comum `$FF9F–$FFFF` idêntico nos quatro
+e 27.901 bytes livres nos bancos 1–3 (10.462 + 4.669 + 12.770).
+Para a placa rev C, de cristal UART de 11,0592 MHz, a imagem é
+`pl48-rom-b.bin`, CRC32 `68097ee8` (bancos `dd311900`, `b0627fa5`,
+`49dc94ed`, `1a076367`; livres 10.456 no banco 1) — as imagens não
+se misturam, e o comportamento do BASIC é o mesmo nas duas. A expansão PL48 tem 48 KiB de RAM e o controlador
 CH376; o cartão guarda só arquivos do usuário. Se algo aqui
 divergir do que a máquina mostrar, a máquina vence — e vale anotar a
 divergência.
@@ -99,11 +112,11 @@ divergência.
 - Capítulo 11 — Som e música
 - Capítulo 12 — Gráficos e cores: TEXT, GR, GR6, HGR, HGR2, CIRCLE X,Y,R
 - Capítulo 13 — Strings e matrizes
-- Capítulo 14 — Fita e cartão SD: SAVE, LOAD, TLOAD, diretório, PR# em arquivo e CLEAR2
+- Capítulo 14 — Fita e cartão SD: SAVE, LOAD, TLOAD, diretório e LIST com filtro, KILL/RENAME/COPY/MOVE, PR# em arquivo e CLEAR2
 - Capítulo 15 — Sistema: memória, PEEK/POKE, portas, modo de jogo
 - Capítulo 16 — RS-232 e teclado PS/2: PR#5, INP/OUT -1/-2 e WAIT com timeout
 - Capítulo 17 — Outros comandos: PR#, TRON/TROF, TAB/SPC/VTAB, WIDTH
-- Capítulo 18 — Linguagem de máquina: CALL, USR e o monitor DEBUG
+- Capítulo 18 — Linguagem de máquina: CALL, USR, vetores avulsos, B_EXT e o monitor DEBUG
 - Capítulo 19 — Precisão numérica na prática
 - Capítulo 20 — Referência alfabética de comandos e funções
 - Apêndice A — Mensagens de erro
@@ -129,16 +142,17 @@ a própria ROM de 64 KiB paginada da placa (banco 0 principal com
 bootstrap SD, banco 2 driver SD + texto `COLUMN`,
 banco 3 inteiros `CLEAR2`, troca automática por software) e um
 controlador **CH376** com soquete microSD. Ela mantém as correções, a tabela original de 96 palavras (mais as
-8 novas, Apêndice B), o formato de programa e o formato de fita, e
-soma inteiros, texto e driver SD executando direto da ROM, os 8
-tokens novos `$E0`–`$E7` e o suporte a cartão SD. Ao ligar com a PL48, o banner
+13 novas, Apêndice B), o formato de programa e o formato de fita, e
+soma inteiros, texto e driver SD executando direto da ROM, os 13
+tokens novos `$E0`–`$EC` e o suporte a cartão SD. Ao ligar com a PL48, o banner
 diz `MC-1000B CCE COLOR COMPUTER` e `47386 BYTES`. Em resumo, o que
 muda para quem programa:
 
 | Recurso | Estado |
 |---|---|
 | 25 erros de lógica da ROM original | **CORRIGIDO** (Apêndice D) |
-| Tecla segurada durante o programa | **CORRIGIDO**: não congela mais; `PEEK(285)`/`PEEK(283)` fazem o papel de `INKEY$` |
+| Tecla segurada durante o programa | **CORRIGIDO**: não congela mais; ^C quebra, ^S pausa, espaço freia (Capítulo 8) |
+| `INKEY$` | **NOVO**: função de string sem parênteses; `""` sem tecla, 1 caractere com tecla, sem bloquear (Capítulo 8) |
 | `GR6` 128×192 em 4 cores | **NOVO** |
 | `COLOR2=n` (segunda paleta) | **NOVO** |
 | `HGR2` preto/verde | **NOVO** (o `HGR` sempre foi preto/branco) |
@@ -146,7 +160,9 @@ muda para quem programa:
 | `BEEP` / `NOBEEP` | **NOVO** (tokens `$E1`/`$E2`): liga/desliga só o bip de tecla; estado em `PEEK(244)` |
 | `AB%` inteiro de 16 bits, `AB!` de 32 bits exatos | **NOVO**, via `CLEAR2` na ROM |
 | `CLEAR2` | **NOVO**: ativa de imediato, direto da ROM, os inteiros exatos |
-| Cartão SD (CH376) | **NOVO**: `PR#3`/`PR#4` dois arquivos sequenciais (`SAVE`/`LOAD` do nome, `PRINT`/`LIST` gravam, `INPUT` lê campos, `INPUT A$,n` lê bytes), sem `PR#3`/`PR#4` `SAVE "NOME.BAS"`/`LOAD "NOME.BAS"` programa e diretórios, nome também por expressão string (`SAVE A$`, `LOAD N$`, `SAVE* AB,M$`), `SAVE*`/`LOAD*` com aspas, `TLOAD "JOGO.BIN"`, `TSAVE "NOME",endereço,tamanho`, `LIST ""` diretório, resultado em `PEEK(240)`/`PEEK(241)`/`PEEK(242)`/`PEEK(243)` |
+| Cartão SD (CH376) | **NOVO**: `PR#3`/`PR#4` dois arquivos sequenciais (`SAVE`/`LOAD` do nome, `PRINT`/`LIST` gravam, `INPUT` lê campos, `INPUT A$,n` lê bytes), sem `PR#3`/`PR#4` `SAVE "NOME.BAS"`/`LOAD "NOME.BAS"` programa e diretórios, nome também por expressão string (`SAVE A$`, `LOAD N$`, `SAVE* AB,M$`), `SAVE*`/`LOAD*` com aspas, `TLOAD "JOGO.BIN"`, `TSAVE "NOME",endereço,tamanho`, `LIST ""` diretório, resultado em `PEEK(240)`/`PEEK(241)` e contador de bytes em `PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)` |
+| Arquivos do cartão | **NOVO, só na B**: `KILL`/`RENAME`/`COPY`/`MOVE` (tokens `$E9`–`$EC`), `LIST` com filtro `*`/`?` e nome exato silencioso, `FRE(1)`–`FRE(5)` (arquivos no diretório, abertos, bytes livres, total recursivo, última consulta) e `EXIT [N]` fechando os dois arquivos ou só um slot (Capítulos 14 e 15) |
+| Linguagem de máquina | **NOVO**: 6 vetores avulsos de salto nos mesmos endereços da ROM A (`PLOT_POINT`, `LINE_DRAW`, `GFX_CLEAR`, `VRAM_SHOW`, `VRAM_HIDE`, `PRINT_INT` sem sinal) e o despachante único `B_EXT` em `$C14E`, só na B — SD, E/S, texto `COLUMN` e inteiros de 32 bits por registradores (Capítulo 18) |
 | RS-232 e teclado PS/2 (PL48) | **NOVO**: `PR#5` serial como dispositivo (`PRINT`/`LIST` enviam, `INPUT` lê campos/`INPUT A$,n` bytes), `INP(-1)`/`OUT -1,valor` serial sem bloquear, `INP(-2)`/`OUT -2,valor` PS/2; mailbox só como acesso avançado (Capítulo 16, Apêndice F) |
 | `WAIT` com timeout | **NOVO**: `WAIT porta,mascara,xor,tempo` em segundos; resultado em `PEEK(62)` (0 condição, 1 timeout); sem tempo, idêntico ao original |
 | Fita cassete | inalterada: nome sem aspas continua sendo fita |
@@ -175,8 +191,8 @@ vale a MC-1000A, imagem separada.
 4. Para ativar os inteiros, digite `CLEAR2`: a ativação é imediata,
    direto da ROM (Capítulo 14).
 
-Troque o cartão só com os dois arquivos fechados (`EXIT` no `PR#3` e
-no `PR#4`) e, de preferência, com o micro desligado: trocar com
+Troque o cartão só com os dois arquivos fechados (`EXIT 0` fecha os
+dois de uma vez; confira com `IF FRE(2)=0`) e, de preferência, com o micro desligado: trocar com
 arquivo aberto corrompe o sistema de arquivos do cartão.
 
 Exemplo, já com a placa e o cartão no lugar:
@@ -374,13 +390,17 @@ Exemplo: `PRINT 1/3;1234567` imprime ` .333333 1.23457E+06`.
 
 ### Palavras reservadas
 
-São 104 palavras-chave tokenizadas (Apêndice B): as 96 originais,
-sem alteração, mais 8 novas — `CIRCLE`, `BEEP`, `NOBEEP`, `GR6`,
-`COLOR2`, `HGR2`, `CLEAR2` e `TSAVE` (tokens `$E0`–`$E7`). Nome de
-variável não pode começar com palavra reservada: `TOTAL=5` dá
-`?SN ERRO`, porque tokeniza `TO`+`TAL`; `PRINTX=5` idem; e as 8
-novas também não servem como variável (`BEEP=5`, `CIRCLE=5` dão
-`?SN ERRO`). Espaços são em geral ignorados: `GO TO` e
+São 109 palavras-chave tokenizadas (Apêndice B): as 96 originais,
+sem alteração, mais 13 novas — `CIRCLE`, `BEEP`, `NOBEEP`, `GR6`,
+`COLOR2`, `HGR2`, `CLEAR2`, `TSAVE`, `INKEY$`, `KILL`, `RENAME`,
+`COPY` e `MOVE` (tokens `$E0`–`$EC`; as quatro últimas só existem
+nesta ROM — na A e na original seguem sendo nome comum/`?SN`
+conforme o caso). Nome de variável não pode começar com palavra
+reservada: `TOTAL=5` dá `?SN ERRO`, porque tokeniza `TO`+`TAL`;
+`PRINTX=5` idem — e as 13 novas também não servem como variável
+(`BEEP=5`, `CIRCLE=5`, `KILL=5` dão `?SN ERRO`, e `INKEY$` é função
+reservada). Programas antigos tokenizam idênticos: os 96 tokens
+originais não mudaram. Espaços são em geral ignorados: `GO TO` e
 `FORI=1TO3` funcionam — mas a palavra nova é uma só: `GR 6` e
 `CLEAR 2` (com espaço) são os comandos originais `GR`/`CLEAR` com
 argumento, não `GR6`/`CLEAR2`.
@@ -416,10 +436,12 @@ Regras de nome, para todos os tipos:
 - **só os dois primeiros caracteres são significativos**: `AB%`,
   `ABC%` e `ABACAXI%` são a mesma variável; `ETA` e `ET` também;
 - variável não atribuída vale 0 (ou string vazia `""`);
-- `%`/`!`/`$` só são sufixo logo após o nome; em outro contexto, erro
-  de sintaxe. Não há tipo `#`. As 8 palavras novas (`CIRCLE`, `BEEP`,
-  `NOBEEP`, `GR6`, `COLOR2`, `HGR2`, `CLEAR2`, `TSAVE`) são
-  reservadas e não servem como nome de variável, em nenhum tipo.
+  `%`/`!`/`$` só são sufixo logo após o nome; em outro contexto, erro
+  de sintaxe. Não há tipo `#`. As 13 palavras novas (`CIRCLE`, `BEEP`,
+  `NOBEEP`, `GR6`, `COLOR2`, `HGR2`, `CLEAR2`, `TSAVE`, `INKEY$`,
+  `KILL`, `RENAME`, `COPY`, `MOVE`)
+  são reservadas e não servem como nome de variável, em nenhum
+  tipo.
 
 ### Atribuição e conversão dos inteiros
 
@@ -608,8 +630,16 @@ imprimir texto legível, volte com `TEXT`.
   esquerdo. Funciona direto e em programa.
 - `RUN` executa do início; `RUN 30` executa a partir da linha 30.
   `RUN` limpa variáveis antes.
-- `NEW` apaga programa e variáveis. Antes de digitar programa novo,
-  dê `NEW` — senão as linhas velhas se misturam com as novas.
+- `NEW` apaga programa, variáveis, arrays e `DEF FN` e reinicia a
+  execução — é o mesmo `NEW` nas três ROMs (token `$AC`, rotina
+  `$D9A1`). Não limpa a tela nem o modo de vídeo, não desativa
+  `CLEAR2`/`COLUMN`/inteiros nem o cartão SD, e preserva o teto de
+  memória vigente. Antes de digitar programa novo, dê `NEW` — senão
+  as linhas velhas se misturam com as novas. Contraste: `CLEAR`
+  limpa só variáveis/strings/`DATA`/`CONT`, preservando o programa;
+  `EXIT` sem parâmetro, sob `PR#0`/`PR#1`/`PR#2`, é warm reset —
+  restaura o estado e limpa variáveis, preservando o programa
+  (Capítulo 15); `NEW` é o único que apaga o programa.
 
 Exemplo (modo direto):
 
@@ -666,9 +696,11 @@ e palavra-chave dentro de `DATA` vira texto (`DATA PRINT,FOR` lê
 ### LIST e AUTO (resumo)
 
 `LIST` lista o programa; formas com faixa e o editor estão no
-Capítulo 7. **NOVO:** `LIST ""` ou `LIST "*"` lista o diretório atual
-do cartão SD em vez do programa; padrões como `LIST "*.BAS"` não
-existem e dão `?SN ERRO` (Capítulo 14). Com `PR#3`/`PR#4` e arquivo de
+Capítulo 7. **NOVO:** com string, `LIST` lista o diretório atual do
+cartão SD em vez do programa: `LIST ""`/`LIST "*"` tudo,
+`LIST "*.BAS"` com filtro `*`/`?`, e nome exato sem curinga
+(`LIST "ARQ.TXT"`) é consulta silenciosa, sem imprimir nada
+(Capítulo 14). Com `PR#3`/`PR#4` e arquivo de
 saída aberto naquele `PR#`, o `LIST` numérico grava a listagem no
 arquivo; com `PR#5`, envia a listagem pela serial (Capítulo 16). `AUTO` numera as linhas sozinho a partir de 10
 (`AUTO 100` a partir de 100; `AUTO 100-200` com teto); saia com ^C.
@@ -736,17 +768,22 @@ AB!=2000000000:PRINT AB!+1
 | `LIST 50-90` | da linha 50 à 90 |
 | `LIST 50-` | da 50 ao fim |
 | `LIST -90` | do começo à 90 |
-| `LIST ""` / `LIST "*"` | diretório atual do cartão SD, subdiretórios marcados `<DIR>` — **NOVO** |
+| `LIST ""` / `LIST "*"` / `LIST "*.*"` | diretório atual do cartão SD inteiro, subdiretórios marcados `<DIR>` — **NOVO** |
+| `LIST "*.BAS"`, `LIST "PROG?.TXT"`, `LIST "JOGO*"` | só as entradas que casam com o filtro `*`/`?` — **NOVO** |
+| `LIST "ARQ.TXT"` | nome exato sem curinga: consulta silenciosa, não imprime nada — **NOVO** |
 
 A regra é a mesma do Capítulo 14: **aspas = cartão SD**; sem aspas,
-`LIST` é o de sempre, numérico. Só `""` e `"*"` listam diretório:
-padrões como `LIST "*.BAS"` ou `LIST "PROG*"` dão `?SN ERRO`. O `LIST`
-de diretório aparece na tela mesmo com `PR#3`/`PR#4`/`PR#5` ativo e
-**fecha antes os dois arquivos sequenciais** (não há
-suspensão/retomada); ao fim, `PEEK(240)` guarda a quantidade de
-entradas listadas. O `LIST` numérico, com `PR#3`/`PR#4` e arquivo de
-saída aberto naquele `PR#`, grava a listagem no arquivo, como iria
-para a impressora; com `PR#5`, envia a listagem pela serial.
+`LIST` é o de sempre, numérico, e vai para o `PR#` ativo. O `LIST`
+de diretório com filtro aparece na tela (com `PR#1`, só na
+impressora; com `PR#2`, nos dois; com `PR#3`/`PR#4`/`PR#5`, na
+tela) e **preserva os arquivos abertos, o diretório corrente e o
+`PR#` ativo**; o nome exato não imprime em saída nenhuma, sob
+qualquer `PR#`. Ao fim, os contadores compartilhados guardam
+quantas entradas casaram e a soma dos tamanhos (Capítulo 14), e
+`PRINT FRE(5)` lê a quantidade. O `LIST` numérico, com
+`PR#3`/`PR#4` e arquivo de saída aberto naquele `PR#`, grava a
+listagem no arquivo, como iria para a impressora; com `PR#5`, envia
+a listagem pela serial.
 
 Durante a listagem, ^S pausa (outra tecla continua) e ^C interrompe.
 
@@ -873,7 +910,7 @@ Relações e lógicos combinam como no Capítulo 4:
 são bit a bit: `(3 AND 1)` vale 1, e comparação vale -1/0, então
 `1<2<3` vale -1 e `3>2>1` vale 0 (encadeamento aritmético).
 
-### A tecla durante o programa — INKEY$ nativo
+### A tecla durante o programa — INKEY$ — NOVO
 
 **CORRIGIDO (o conserto que mais muda jogo em BASIC):** na ROM
 original, a checagem de ^C/^S entre comandos reusava a rotina
@@ -884,28 +921,65 @@ pausa até outra tecla apertada+solta, espaço freia por nível se não
 estiver em `SLOW`, e o bip toca uma vez por tecla nova, só em modo
 BASIC.
 
-De quebra, dois endereços fazem o papel do `INKEY$` que a ROM nunca
-teve, em modo BASIC:
+**NOVO:** sobre essa checagem, a ROM tem a função `INKEY$` (token
+`$E8`, palavra reservada), que lê a tecla **sem bloquear**. A sintaxe
+é sem parênteses e sem argumento, como função de string dentro de
+uma expressão: `A$=INKEY$`, `IF INKEY$="Q" THEN END`,
+`PRINT INKEY$`. `INKEY$()` dá `?SN ERRO`, e `INKEY$` como comando
+solto também: ela só existe dentro de expressão.
 
-- `PEEK(285)` ≠ 0 se há tecla pressionada agora;
-- `PEEK(283)` (`KEY0`) é o código da última tecla detectada.
+O retorno é `""` (string vazia) se nenhuma tecla estava pressionada
+na última checagem do laço de comandos, ou uma string de 1 caractere
+com a tecla. Não há fila nem consumo: tecla segurada repete a cada
+comando, e avaliações repetidas do `INKEY$` no mesmo comando veem o
+mesmo estado, porque a checagem é uma por comando executado. Em modo
+direto vale o estado da última checagem. O joystick entra como tecla
+pelo mesmo caminho, sem código especial. Esperar uma tecla, e sair
+com Q:
 
 ```basic
-10 I$="":IF PEEK(285) THEN I$=CHR$(PEEK(283))
+10 A$=INKEY$:IF A$="" THEN 10
+20 PRINT "TECLA: ";A$
+30 IF A$<>"Q" THEN 10
+```
+
+Num laço de jogo, o padrão é ler uma vez por volta e testar:
+
+```basic
+10 I$=INKEY$
 20 IF I$="Q" THEN END
 30 PRINT I$;:GOTO 10
 ```
 
-Segure Q: o programa percebe sem travar e encerra. A checagem roda uma
-vez por comando executado: laço de comandos curtos percebe a tecla
-quase na hora; um comando longo (um `PRINT` com muitas contas) só
-percebe ao terminar.
+Segure Q: o programa percebe sem travar e encerra. Laço de comandos
+curtos percebe a tecla quase na hora; um comando longo (um `PRINT`
+com muitas contas) só percebe ao terminar. O `INKEY$` funciona antes
+e depois do `CLEAR2` e do `COLUMN`, nos modos de texto inclusive, e
+também com o cartão SD ativo (`PR#3`/`PR#4` abertos).
+
+Por baixo, o `INKEY$` é o equivalente exato de
+`A$="":IF PEEK(285) THEN A$=CHR$(PEEK(283))`, e os dois endereços
+seguem existindo como base da função, em modo BASIC:
+
+- `PEEK(285)` ≠ 0 se há tecla pressionada na última checagem;
+- `PEEK(283)` (`KEY0`) é o código da última tecla detectada — é por
+  ele que o joystick também entra.
+
+Use os `PEEK` quando quiser o código numérico da tecla; para
+comparar com letra, o `INKEY$` dispensa o `CHR$`.
+
+^C e ^S continuam sendo do laço de comandos, não do programa: em
+programa rodando, ^C quebra e ^S pausa **antes** do próximo comando,
+e o `INKEY$` não devolve `CHR$(3)` nem `CHR$(19)`; a tecla que retoma
+da pausa também não é entregue ao programa. Já o espaço segurado
+freia o laço e o `INKEY$` devolve `" "` enquanto ele estiver
+pressionado.
 
 > **Atenção — hook JOB:** a solução antiga da comunidade (rotina do
 > Ensjo instalada no hook `JOB` em `$0120`) é **incompatível** com esta
 > ROM, porque ela espera o padrão antigo de chamada. Programa que a
-> instala deve removê-la; `PEEK(285)`/`PEEK(283)` nativos fazem o mesmo
-> papel, sem ocupar hook nenhum.
+> instala deve removê-la; o `INKEY$` da ROM (e `PEEK(285)`/`PEEK(283)`,
+> sua base) faz o mesmo papel, sem ocupar hook nenhum.
 
 ### FAST e SLOW
 
@@ -1300,6 +1374,7 @@ modos não limpa variáveis.
 | `MID$(a$,i,n)` | n caracteres a partir da posição i (1-based) | passar do fim devolve o resto; i ≤ 0: `?PI ERRO` |
 | `STR$(x)` | número como string | exato para `AB!` |
 | `VAL(a$)` | número lido do início da string | para no 1º caractere inválido; `VAL("")`=0, `VAL("12A")`=12, `VAL("ABC")`=0; exato para inteiro de 32 bits |
+| `INKEY$` — **NOVO** | `""` sem tecla, ou a tecla em 1 caractere | sem parênteses e sem argumento; não bloqueia (Capítulo 8) |
 
 Concatenação com `+`, até 255 caracteres; acima disso, `?CL ERRO`.
 Espaço de strings padrão: 512 bytes; programa que monta string longa
@@ -1333,7 +1408,7 @@ redimensionar `?MR ERRO`, memória esgotada `?FM ERRO`.
 30 DATA 1.5,3.7,8.9,0.4,7.6,2.8,9
 ```
 
-## Capítulo 14 — Fita e cartão SD: SAVE, LOAD, TLOAD, TSAVE, PR# e CLEAR2
+## Capítulo 14 — Fita e cartão SD: SAVE, LOAD, TLOAD, TSAVE, PR#, LIST com filtro, KILL/RENAME/COPY/MOVE e CLEAR2
 
 Duas mídias convivem nesta ROM. A regra que separa as duas:
 
@@ -1356,9 +1431,11 @@ Duas mídias convivem nesta ROM. A regra que separa as duas:
 - **`PR#3` e `PR#4` selecionam dois arquivos sequenciais do cartão**,
   independentes: com um deles ativo, `SAVE "NOME"` abre o arquivo
   daquele `PR#` para saída e `PRINT`/`LIST` numérico gravam nele;
-  `LOAD "NOME"` abre para leitura e `INPUT` lê dele. `EXIT` fecha só
-  o arquivo do `PR#` ativo. Um arquivo pode estar lendo enquanto o
-  outro grava — é o caminho da cópia.
+  `LOAD "NOME"` abre para leitura e `INPUT` lê dele. `EXIT` fecha
+  **os dois** arquivos (qualquer que seja o canal ativo) e
+  `EXIT 3`/`EXIT 4` fecha só o do slot indicado; `EXIT 0` fecha os
+  dois e continua sem warm reset (Capítulo 15). Um arquivo pode
+  estar lendo enquanto o outro grava — é o caminho da cópia.
 - **Sem `PR#3`/`PR#4`/`PR#5`**, `SAVE "NOME.BAS"`/`LOAD "NOME.BAS"`
   gravam e leem o **programa BASIC** no cartão, e `SAVE "/PASTA"`,
   `LOAD "/PASTA"` e `LOAD ".."` criam e selecionam subdiretórios.
@@ -1374,7 +1451,7 @@ Duas mídias convivem nesta ROM. A regra que separa as duas:
 
 O driver SD mora na ROM (banco 2) e está sempre disponível.
 
-Exemplo: `LIST "":PRINT PEEK(240);PEEK(241)` lista o diretório
+Exemplo: `LIST "":PRINT FRE(5);PEEK(241)` lista o diretório
 atual e mostra a quantidade de entradas e o código (0 = sem erro). A raiz
 e os subdiretórios do cartão guardam só arquivos do usuário. Nenhuma operação SD faz `CLEAR` de
 variáveis nem baixa o himem: o estado do driver fica em área de
@@ -1412,26 +1489,32 @@ abaixo).
   Abrir um arquivo novo num `PR#` fecha antes o que estava aberto
   **naquele** `PR#` (o outro não é tocado); se o novo falhar, aquele
   `PR#` fica sem arquivo.
-- `EXIT` com `PR#3`/`PR#4` ativo **fecha só o arquivo daquele `PR#` e
-  a execução continua** na instrução seguinte, voltando ao `PR#0` (tela)
-  (não sai do BASIC, não é warm reset). Sem arquivo aberto naquele
-  `PR#`, `EXIT` também não para nem reseta: registra código 3 em
-  `PEEK(241)`. `EXIT` com `PR#5` ativo só volta ao `PR#0` e continua,
-  **sem fechar arquivo nenhum** (`PEEK(240)` = 1, `PEEK(241)` = 0).
-  `EXIT` **sem** `PR#3`/`PR#4`/`PR#5` (`PR#0`/`PR#1`/`PR#2`) é o
-  warm reset de sempre (Capítulo 15).
+- `EXIT` **fecha os dois arquivos**, `PR#3` e `PR#4`, qualquer que
+  seja o canal ativo. Sob `PR#3`/`PR#4`/`PR#5`, volta ao `PR#0` e a
+  execução continua na instrução seguinte, com programa e variáveis
+  preservados (não é warm reset); sob `PR#0`/`PR#1`/`PR#2`, é o warm
+  reset de sempre, preservando o programa. Para fechar sem sair do
+  canal nem resetar, `EXIT 0` fecha os dois e continua em qualquer
+  `PR#` (sob `PR#5` a serial continua ativa; sob `PR#3`/`PR#4` volta
+  ao `PR#0`), e `EXIT 3`/`EXIT 4` fecha só o arquivo daquele slot,
+  preservando o outro e o canal ativo se não era o fechado. A
+  sintaxe completa, os erros e os exemplos estão no Capítulo 15.
 - **Operação SD não sequencial fecha os dois arquivos antes de
   executar**: programa (`SAVE`/`LOAD "NOME.BAS"` sem
   `PR#3`/`PR#4`/`PR#5`), matriz (`SAVE*`/`LOAD*` com aspas),
-  `TSAVE`, `TLOAD` com aspas, `LIST ""` de diretório e criar/entrar
-  em diretório — inclusive com `PR#5` ativo, que continua ativo
-  depois delas. Não há
-  suspensão/retomada: feche e reabra se
-  precisar continuar. Se a operação seguinte falhar, os arquivos já
-  ficaram fechados. O `DEBUG` também fecha os dois antes de entrar no
-  monitor (Capítulo 18).
-- Troque o cartão só com os dois arquivos fechados (`EXIT` em cada
-  `PR#`) e, de preferência, com o micro desligado.
+  `TSAVE`, `TLOAD` com aspas e criar/entrar em diretório — inclusive
+  com `PR#5` ativo, que continua ativo depois delas. Não há
+  suspensão/retomada: feche e reabra se precisar continuar. Se a
+  operação seguinte falhar, os arquivos já ficaram fechados. O
+  `DEBUG` também fecha os dois antes de entrar no monitor
+  (Capítulo 18). **Exceções que preservam os abertos:** o `LIST`
+  string (filtro ou nome exato), `FRE(1)`/`FRE(3)`/`FRE(4)`,
+  `KILL`/`RENAME` e o `CLEAR2`/`COLUMN` não fecham arquivo nenhum —
+  o driver fecha e reabre com seek por dentro, sem perturbar
+  posição, diretório corrente nem `PR#` ativo.
+- Troque o cartão só com os dois arquivos fechados (`EXIT 0` e
+  `IF FRE(2)=0 THEN PRINT "PODE RETIRAR O CARTAO"`) e, de
+  preferência, com o micro desligado.
 
 ### Arquivo sequencial: escrita com PRINT e LIST
 
@@ -1575,9 +1658,9 @@ programa:
 90 IF PEEK(240)=0 THEN 130
 100 PR#4:PRINT N$;A;B
 110 GOTO 70
-120 REM fim: fecha os dois, um EXIT em cada PR#
-130 PR#3:EXIT
-140 PR#4:EXIT
+120 REM fim: EXIT 0 fecha os dois de uma vez
+130 EXIT 0
+140 PRINT FRE(2)
 150 PR#0:PRINT "COPIA PRONTA"
 ```
 
@@ -1696,19 +1779,77 @@ Exemplo completo, gravando 256 bytes gerados em memória:
 40 PRINT PEEK(240);PEEK(241)
 ```
 
-### Diretório e subdiretórios
+### Diretório, LIST com filtro e consulta de nome exato
 
 ```basic
 LIST ""
 LIST "*"
+LIST "*.BAS"
+LIST "PROG?.TXT"
+LIST "ARQ.TXT"
 ```
 
-`LIST ""` e `LIST "*"` listam o **diretório atual** na tela,
-distinguindo subdiretórios com `<DIR>` e sem listar `.`/`..`; fecham
-os dois arquivos sequenciais antes. Ao fim, `PEEK(240)` é a
-**quantidade de entradas listadas** (0 = nenhuma, sem erro se a
-listagem funcionou). Padrões como `LIST "*.BAS"`/`LIST "PROG*"` não
-são aceitos: outro padrão dá `?SN ERRO`.
+`LIST ""`, `LIST "*"` e `LIST "*.*"` listam **tudo** do diretório
+corrente, distinguindo subdiretórios com `<DIR>` e sem listar
+`.`/`..`. Com filtro, `*` casa qualquer sequência (inclusive vazia)
+e `?` exatamente um caractere, por componente 8.3 e sem distinção
+de caixa: `LIST "*.BAS"` lista só os `.BAS`, `LIST "PROG?.TXT"`
+casa `PROG1.TXT` e `PROGA.TXT`, `LIST "JOGO*"` casa o nome que
+começa com `JOGO` com qualquer extensão. Padrão sem ponto casa nome
+com qualquer extensão; `"PROG."` casa só o arquivo sem extensão;
+`".BAS"` é inválido. O argumento pode ser literal ou expressão
+string (`LIST A$`). A listagem com filtro vai para a tela — com
+`PR#1`, só para a impressora; com `PR#2`, para os dois; com
+`PR#3`/`PR#4`/`PR#5`, para a tela — e a execução **continua** após
+`:` (`LIST "*.BAS":PRINT FRE(5)` funciona). Tamanho de arquivo
+acima de 64 KiB imprime em decimal exato de 32 bits.
+
+Nome exato sem curinga é **consulta silenciosa**: `LIST "ARQ.TXT"`
+não imprime nada em tela, impressora, arquivo ou serial, sob
+qualquer `PR#` ativo — serve para saber se o arquivo existe e o
+tamanho dele, pelos contadores abaixo. Sem extensão é o arquivo
+sem extensão: `LIST "PROG"` não casa `PROG.BAS`, e `LIST "PROG."`
+idem. Não há função `EXISTS` separada: a consulta é o próprio
+`LIST` de nome exato.
+
+Arquivos abertos, diretório corrente e `PR#` ativo são
+**preservados** em qualquer `LIST` string. Padrão inválido como
+literal dá `?SN ERRO`; como expressão, registra o código em
+`PEEK(241)` sem parar o BASIC.
+
+**Contadores compartilhados.** Ao fim de qualquer `LIST` string:
+
+| Endereço | Conteúdo |
+|---|---|
+| `PEEK(240)` | entradas que casaram, saturando em 255 (diretório conta na quantidade e soma 0 no tamanho); nome exato: 1 se existe, 0 se não. É o contador único de arquivos: o `LIST` grava, `FRE(1)` reconta e regrava, `FRE(5)` só lê |
+| `PEEK(241)` | código: 0 ok (mesmo sem nenhum casamento no filtro), 2 nome exato não encontrado, 1 sem cartão |
+| `PEEK(242)`/`PEEK(243)` | contador de bytes de 32 bits, 16 bits baixos |
+| `PEEK(469)`/`PEEK(470)` | contador de bytes, 16 bits altos |
+
+O contador de bytes é um só, compartilhado entre `LIST` e
+`FRE(3)`: o `LIST` com filtro grava a soma dos tamanhos que
+casaram, o nome exato grava o tamanho do arquivo (0 se não existe
+ou é diretório), `FRE(3)` grava os bytes livres do cartão e
+`COPY`/`MOVE` gravam o tamanho copiado/movido — ler os `PEEK`s
+mostra o último valor gravado. A leitura completa é
+`PEEK(242)+256*PEEK(243)+65536*(PEEK(469)+256*PEEK(470))`.
+
+Exemplo executado, na sequência — exibir e contar, consultar em
+silêncio, recontar o diretório:
+
+```basic
+LIST "*.BAS" : REM exibe e conta
+PRINT FRE(5)
+LIST "ARQ.TXT" : REM silencio: so os contadores
+PRINT FRE(5)
+PRINT FRE(1)
+PRINT FRE(5)
+```
+
+O primeiro `FRE(5)` é quantos `.BAS` casaram; depois da consulta
+silenciosa, é 1 ou 0 conforme `ARQ.TXT` exista; `FRE(1)` reconta
+os arquivos do diretório corrente e o último `FRE(5)` repete esse
+total (saturado em 255, como o contador).
 
 Sem `PR#3`/`PR#4`/`PR#5`, `SAVE`/`LOAD` com barra criam e
 selecionam subdiretórios, um nível por vez (com `PR#5`, não operam:
@@ -1741,41 +1882,109 @@ LIST ""
   `LIST`) usam o diretório atual. Criar/entrar em diretório fecha os
   dois arquivos sequenciais antes.
 
-### Resultado, erro e quantidade: PEEK(240) a PEEK(243)
+### KILL, RENAME, COPY e MOVE — NOVO, só na B
+
+Quatro comandos de arquivo com token próprio (`$E9` `KILL`, `$EA`
+`RENAME`, `$EB` `COPY`, `$EC` `MOVE`), palavras reservadas só nesta
+ROM. Não há comando `FORMAT`: formatar o cartão é no PC, em
+FAT12/16/32 (cartão até 32 GB; só a primeira partição FAT é
+montada).
+
+```basic
+KILL "ARQ.TXT"
+KILL "/JOGOS"
+RENAME "VELHO.TXT","NOVO.TXT"
+COPY "ORIGEM.TXT","COPIA.TXT"
+COPY "ARQ.TXT","/JOGOS/ARQ.TXT"
+MOVE "ARQ.TXT","/JOGOS/ARQ.TXT"
+MOVE "/JOGOS/ARQ.TXT","ARQ.TXT"
+```
+
+- Nome literal entre aspas ou expressão string, como em
+  `SAVE`/`LOAD`, e `:` encadeia. Nome sem barra é do diretório
+  corrente; `/NOME` é entrada na raiz; `/DIR/NOME` é do
+  subdiretório `DIR` da raiz — um nível, sem multinível. Nome 8.3
+  (1–8 caracteres, ponto opcional, extensão 1–3; letras, dígitos,
+  `_`, `-`, `$`; minúsculas sobem), **sem curinga**.
+- `KILL "ARQ.TXT"` apaga arquivo do diretório corrente;
+  `KILL "/JOGOS"` apaga o diretório vazio `JOGOS` da raiz e
+  `KILL "SUB"` o subdiretório vazio do corrente. Diretório não
+  vazio é recusado (código 8).
+- `RENAME "VELHO.TXT","NOVO.TXT"` renomeia no mesmo diretório
+  (`RENAME "/DIR/A.TXT","/DIR/B.TXT"` com o mesmo `/DIR/` nos dois
+  lados); entre diretórios diferentes dá código 8 — use `MOVE`.
+- `COPY` copia e `MOVE` move, inclusive entre o diretório corrente
+  e um subdiretório, nos dois sentidos. `MOVE` no mesmo diretório é
+  renomear (arquivo ou diretório); entre diretórios é copiar e
+  apagar a origem.
+- **Destino existente nunca é sobrescrito** em
+  `COPY`/`MOVE`/`RENAME`: código 5 e nada é feito (origem igual ao
+  destino também é 5). Para substituir, apague antes com `KILL`.
+- `KILL`/`RENAME` recusam arquivo aberto num slot e o próprio
+  diretório corrente (código 6). `COPY`/`MOVE` exigem os dois slots
+  fechados (`FRE(2)=0`); com slot aberto, código 6 sem tocar em
+  nada — eles usam os dois slots por dentro e os devolvem fechados.
+- Diretório corrente, `PR#` ativo e arquivos abertos são
+  preservados ao fim, inclusive em erro. Falha no meio de
+  `COPY`/`MOVE` apaga o destino parcial quando possível (código 7)
+  e a origem do `MOVE` só é apagada após a cópia completa.
+- Erro **não para o BASIC**: `PEEK(240)` = 1 sucesso / 0 erro e o
+  código em `PEEK(241)` — 0 ok, 1 sem cartão, 2 não encontrado,
+  5 destino já existe, 6 inválido/em uso, 7 genérico, 8
+  diretório/caminho. Literal inválido dá `?SN ERRO`; expressão
+  inválida registra o código sem parar; tipo errado dá `?TI ERRO`.
+  `COPY`/`MOVE` gravam o tamanho copiado/movido no contador de
+  bytes compartilhado; `KILL`/`RENAME` não mexem nele.
+
+Exemplo — copiar para o subdiretório conferindo o resultado, sem
+sobrescrever o que já estiver lá:
+
+```basic
+10 EXIT 0
+20 COPY "ARQ.TXT","/JOGOS/ARQ.TXT"
+30 IF PEEK(241)=5 THEN PRINT "JA EXISTE NO DESTINO":END
+40 IF PEEK(240)=0 THEN PRINT "ERRO ";PEEK(241):END
+50 PRINT "COPIADO"
+```
+
+### Resultado, erro e quantidade: PEEK(240) a PEEK(243) e PEEK(469)/PEEK(470)
 
 **Erro de SD — e erro/timeout da serial no `PR#5` — não para o
 BASIC.** Sem cartão, arquivo não encontrado, disco cheio, timeout
-de envio ou de leitura serial etc. apenas atualizam quatro
-endereços e a execução
-continua na instrução seguinte (o resto da linha após o comando que
-falhou é pulado até `:` ou fim, ciente de aspas):
+de envio ou de leitura serial etc. apenas atualizam os endereços
+abaixo e a execução continua na instrução seguinte (o resto da
+linha após o comando que falhou é pulado até `:` ou fim, ciente de
+aspas):
 
 | Endereço | Uso |
 |---|---|
-| `PEEK(240)` (`$00F0`) | resultado/quantidade: `1` em sucesso de operação de arquivo, `0` em falha/não encontrado; no `LIST ""`/`LIST "*"`, a quantidade de entradas; no `INPUT A$,n`, a quantidade de bytes lida; no `INPUT` de campos, `1` em sucesso e `0` em fim de arquivo/erro/sem arquivo |
+| `PEEK(240)` (`$00F0`) | resultado/quantidade e **contador único de arquivos**: `1` em sucesso de operação de arquivo, `0` em falha/não encontrado; no `LIST` string, as entradas que casaram (saturando em 255) e, no nome exato, 1/0 de existência; `FRE(1)` grava a contagem do diretório corrente e `FRE(5)` lê este contador; no `INPUT A$,n`, a quantidade de bytes lida; no `INPUT` de campos, `1` em sucesso e `0` em fim de arquivo/erro/sem arquivo |
 | `PEEK(241)` (`$00F1`) | código do erro (tabela abaixo), que resolve a ambiguidade do zero em `PEEK(240)` |
-| `PEEK(242)` (`$00F2`) | quantidade de bytes lida na última operação de leitura, byte baixo |
-| `PEEK(243)` (`$00F3`) | quantidade de bytes lida na última operação de leitura, byte alto — total = `PEEK(242)+256*PEEK(243)` |
+| `PEEK(242)` (`$00F2`) / `PEEK(243)` (`$00F3`) | **contador de bytes de 32 bits compartilhado**, 16 bits baixos: bytes lidos na última leitura; no `LIST` string, soma dos tamanhos que casaram ou tamanho do nome exato; em `FRE(3)`, bytes livres do cartão; em `COPY`/`MOVE`, tamanho copiado/movido |
+| `PEEK(469)` (`$01D5`) / `PEEK(470)` (`$01D6`) | contador de bytes, 16 bits altos — total = `PEEK(242)+256*PEEK(243)+65536*(PEEK(469)+256*PEEK(470))` |
 
 | Código | Significado |
 |---|---|
 | 0 | sem erro |
 | 1 | sem cartão/chip/driver |
 | 2 | não encontrado |
-| 3 | sem arquivo aberto ou modo errado (inclusive `EXIT` sem arquivo no `PR#` ativo); `SAVE`/`LOAD` de nome com `PR#5` ativo, que não operam |
+| 3 | sem arquivo aberto ou modo errado (inclusive `EXIT 3`/`EXIT 4` em slot vazio); `SAVE`/`LOAD` de nome com `PR#5` ativo, que não operam |
 | 4 | fim de arquivo, timeout de leitura serial no `INPUT` do `PR#5` (10 s por byte) ou campo de `INPUT` inválido/longo |
-| 5 | já existe |
-| 6 | arquivo inválido/tamanho/cabeçalho; nome avaliado por expressão inválido/vazio/longo; quantidade negativa no `INPUT A$,n` |
+| 5 | já existe (inclusive destino de `COPY`/`MOVE`/`RENAME`, que nunca é sobrescrito) |
+| 6 | arquivo inválido/tamanho/cabeçalho; nome avaliado por expressão inválido/vazio/longo; quantidade negativa no `INPUT A$,n`; arquivo aberto/em uso em `KILL`/`RENAME`, slot aberto em `COPY`/`MOVE`, padrão inválido em expressão no `LIST` string |
 | 7 | erro genérico de leitura/escrita/timeout/fechamento; timeout de envio serial no `PRINT`/`LIST` do `PR#5` (~1 s por byte, byte descartado) |
-| 8 | diretório inválido, sem pai, não é diretório, caminho longo demais ou nome de diretório/caminho avaliado por expressão inválido |
+| 8 | diretório inválido, sem pai, não é diretório, caminho longo demais, nome de diretório/caminho avaliado por expressão inválido, diretório não vazio no `KILL`, `RENAME` entre diretórios, limites do `FRE(4)` |
 
 Cada operação SD atualiza os endereços, inclusive o `EXIT` ao fechar
-(erro ao fechar: `PEEK(240)` = 0, `PEEK(241)` = 7, e a execução
-continua no mesmo `PR#`) — capture o resultado antes de fechar se ele
-importar, como nos exemplos acima. Erros de sintaxe `?SN` e de
+(erro ao fechar: `PEEK(240)` = 0, `PEEK(241)` = 7, sem parar, e o
+segundo arquivo ainda é tentado quando os dois fecham) — capture o
+resultado antes de fechar se ele importar, como nos exemplos
+acima. Outras operações SD sobrescrevem `PEEK(240)` com 1/0, por
+isso o `FRE(5)` só é significativo logo após um `LIST` string ou
+um `FRE(1)`. Erros de sintaxe `?SN` e de
 parâmetro `?PI` continuam parando, como no BASIC original.
 
-Exemplo, capturando os quatro de uma vez depois de uma leitura:
+Exemplo, capturando o resultado de uma vez depois de uma leitura:
 
 ```basic
 10 PR#3
@@ -1877,7 +2086,7 @@ Continua valendo o desenho original: só paridade por byte.
 | `$8000`–`$97FF` | VRAM (6 KiB), quando a porta de vídeo seleciona vídeo |
 | `$A000`–`$BFFF` | RAM de expansão livre para programa/variáveis (himem no topo) |
 | `$C000`–`$FFFF` | ROM paginada de 64 KiB: banco 0 principal com `DEBUG`, banco 1 E/S Centronics/RS-232/PS/2 + tokens novos +
-bootstrap SD, banco 2 driver SD + texto `COLUMN`, banco 3 inteiros `CLEAR2`, bloco comum `$FF9F`–`$FFFF` idêntico nos quatro; 36.457 bytes livres na EEPROM |
+bootstrap SD, banco 2 driver SD + texto `COLUMN`, banco 3 inteiros `CLEAR2`, bloco comum `$FF9F`–`$FFFF` idêntico nos quatro; 27.901 bytes livres nos bancos 1–3 |
 
 Com a PL48 são 48 KiB de RAM e o banner mostra `47386 BYTES`. O mapa
 detalhado do manual original é imagem na transcrição; o resumo acima
@@ -1891,14 +2100,46 @@ programa, no boot).
 
 ### FRE, PEEK, POKE
 
-- `FRE(0)` devolve a memória livre numérica; `FRE("")` devolve o
-  espaço de strings livre. O argumento é pseudo-parâmetro. Sem
-  programa: 47.382 no boot; 47.370 com `CLEAR2` ativo; 47.382 com
-  `COLUMN`/SD (Capítulo 14).
+O `FRE` é função sempre com parênteses e argumento — `FRE 0` e
+`FRE()` dão `?SN ERRO` — e o argumento pode ser expressão
+(`FRE(N)`, `FRE(2+3)`; com `CLEAR2`, também `FRE(AB%)`/`FRE(AB!)`).
+Só os valores numéricos exatos 1 a 5 são especiais, e só nesta ROM;
+qualquer outro número (`FRE(0)`, `FRE(6)`, `FRE(-1)`, `FRE(1.5)`)
+devolve a memória livre, como sempre:
+
+| Chamada | Devolve |
+|---|---|
+| `PRINT FRE(0)` | memória livre para programa e variáveis (sem programa: 47.382 no boot; 47.370 com `CLEAR2` ativo; 47.382 com `COLUMN`/SD) |
+| `FRE("")` | espaço de strings livre |
+| `FRE(1)` | arquivos no diretório corrente do cartão, sem recursão; grava a contagem no contador `PEEK(240)`, saturando em 255 (o valor devolvido é exato mesmo acima de 255) |
+| `FRE(2)` | arquivos abertos nos slots `PR#3`/`PR#4`: 0, 1 ou 2. Não acessa o cartão |
+| `FRE(3)` | bytes livres no cartão; grava o valor exato no contador de bytes de 32 bits compartilhado (Capítulo 14) |
+| `FRE(4)` | arquivos em todo o cartão, recursivo, incluindo subdiretórios |
+| `FRE(5)` | arquivos encontrados pela última consulta do `LIST` string; só lê o contador `PEEK(240)`, sem acessar o cartão. Depois de um `FRE(1)`, é o total do diretório corrente (saturado em 255) |
+
+```basic
+IF FRE(2)=0 THEN PRINT "PODE RETIRAR O CARTAO"
+PRINT "LIVRE NO CARTAO: ";FRE(3);" BYTES"
+PRINT "ARQUIVOS AQUI: ";FRE(1);" NO CARTAO TODO: ";FRE(4)
+```
+
+Sem cartão, `FRE(1)`/`FRE(3)`/`FRE(4)` devolvem **-1**, com o
+código em `PEEK(241)`, sem parar o BASIC; `FRE(2)` e `FRE(5)` não
+acessam o cartão e funcionam sem ele. `FRE(1)`/`FRE(3)`/`FRE(4)`
+preservam arquivos abertos (conteúdo e posição), diretório
+corrente, `PR#` ativo e variáveis. O `FRE(3)` é float: acima de
+16.777.216 bytes livres ele arredonda — o valor exato fica no
+contador de bytes de 32 bits. Limites do `FRE(4)`: caminho de até
+255 caracteres e até 255 subdiretórios por diretório; acima disso,
+-1 com código 8. Na ROM A e na original só valem `FRE(0)` e
+`FRE("")` como formas especiais — lá, `FRE(1)` a `FRE(5)` devolvem
+memória livre, como qualquer outro número.
+
 - `PEEK(endereco)` lê um byte (endereço trunca em 16 bits:
   `PEEK(65536)` lê o endereço 0). `PEEK(240)`/`PEEK(241)` são o
-  resultado/quantidade e o código de erro da última operação SD, e
-  `PEEK(242)`/`PEEK(243)` a quantidade de bytes lida (Capítulo 14).
+  resultado/contador de arquivos e o código de erro da última
+  operação SD, e `PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)` o
+  contador de bytes de 32 bits (Capítulo 14).
 - `POKE endereco,valor` escreve um byte (`POKE -1,65` escreve em
   `$FFFF`, sem erro). `POKE` em ROM não faz nada; `POKE` em variável
   de sistema faz o que a variável manda — com o risco
@@ -1997,31 +2238,82 @@ pelos pontos documentados (tabela de saltos `$C000`), não por
 endereços internos de código morto. As colisões de bit S/C e L/;/M do mapa de dois
 jogadores são sinônimos intencionais e foram mantidas.
 
-### EXIT
+### EXIT [N] — NOVO (parâmetro, só na B)
 
-Com `PR#3` ou `PR#4` ativo, `EXIT` **fecha só o arquivo daquele
-`PR#`, volta ao `PR#0` e a execução continua** na instrução
-seguinte — não é warm reset nesse caso; sem arquivo aberto naquele
-`PR#`, registra código 3 em `PEEK(241)` e também não para nem reseta
-(Capítulo 14). Com `PR#5` ativo, `EXIT` só volta ao `PR#0` e
-continua, sem fechar arquivo nenhum (Capítulo 16). Sem
-`PR#3`/`PR#4`/`PR#5`, `EXIT` é o warm reset por comando:
-volta ao BASIC restaurando vetor de interrupção, hooks, modo BASIC,
-vídeo texto 32 colunas, `PR#0`, `FAST`, silenciando o som, fechando
-os dois arquivos sequenciais e limpando variáveis, **preservando o
-programa** — e preservando os inteiros ativados pelo `CLEAR2`.
-**CORRIGIDO:** na ROM original, `EXIT`/warm não
+O `EXIT` fecha arquivo do cartão e, conforme a forma e o canal,
+continua ou faz warm reset. O parâmetro opcional `N` é expressão
+numérica **sem parênteses**, com truncamento como nos demais
+parâmetros inteiros (`EXIT 3.9` fecha o do `PR#3`; `C=3:EXIT C`
+também serve; com `CLEAR2`, `EXIT AB%`/`AB!` idem), e `:` encadeia
+(`EXIT 3:PRINT ...`). Na ROM A e na original nada muda: lá,
+`EXIT N` continua dando `?SN ERRO`.
+
+| Forma | Fecha | Canal ativo resultante | Fluxo |
+|---|---|---|---|
+| `EXIT` sob `PR#3`/`PR#4`/`PR#5` | os dois (`PR#3` e `PR#4`) | volta ao `PR#0` (inclusive sob `PR#5`: a serial desliga) | continua na instrução seguinte, programa e variáveis preservados |
+| `EXIT` sob `PR#0`/`PR#1`/`PR#2` | os dois | `PR#0` | warm reset completo: restaura IRQ/hooks/modo BASIC/vídeo texto 32 colunas/`PR#0`/`FAST`, silencia o som, limpa variáveis, **preserva o programa** e os inteiros do `CLEAR2` |
+| `EXIT 0` (qualquer `PR#`) | os dois | sob `PR#3`/`PR#4` volta ao `PR#0`; sob `PR#0`/`PR#1`/`PR#2`/`PR#5` preserva (sob `PR#5` a serial continua ativa) | continua, sem warm reset |
+| `EXIT 3` | só o do `PR#3` | volta ao `PR#0` só se o ativo era o `PR#3`; nos demais preserva | continua, sem warm reset |
+| `EXIT 4` | só o do `PR#4` | volta ao `PR#0` só se o ativo era o `PR#4`; nos demais preserva | continua, sem warm reset |
+
+A diferença entre `EXIT` e `EXIT 0` sob `PR#5` é deliberada: sem
+parâmetro, volta ao `PR#0`; com `0` explícito, o canal é
+preservado. **CORRIGIDO:** na ROM original, `EXIT`/warm não
 restaurava estado (IRQ de jogo continuava viva dentro do BASIC) e
-apagava o programa. Mudança de semântica assumida: quem usava `EXIT`
-para apagar programa deve usar `NEW`.
+apagava o programa. Contraste: `CLEAR` limpa variáveis preservando
+o programa sem tocar em arquivo nem canal; `NEW` apaga programa e
+variáveis sem fechar arquivo nem desativar `CLEAR2`/`COLUMN`/SD;
+`EXIT` é quem fecha arquivo e, na forma sem parâmetro sob
+`PR#0`/`PR#1`/`PR#2`, restaura o estado preservando o programa.
 
-Exemplo (fecha só o arquivo do `PR#3`, se houver, e continua):
+Erros: valor fora de 0/3/4 (`EXIT 1`, `EXIT 5`, negativo) dá
+`?PI ERRO`; argumento string dá `?TI ERRO`; `EXIT(N)` com
+parênteses e lixo após o parâmetro dão `?SN ERRO` — nos três casos
+nada fecha e o canal não muda. Fechar slot vazio com
+`EXIT 3`/`EXIT 4` não para: `PEEK(240)` = 0 e código 3 em
+`PEEK(241)`. `EXIT`/`EXIT 0` sem nenhum arquivo aberto é sucesso
+(`PEEK(240)` = 1, `PEEK(241)` = 0). Erro de fechamento registra
+código 7 sem parar, tentando o segundo arquivo quando os dois
+fecham.
+
+Exemplos validados — fechar só a saída, mantendo o resto:
 
 ```basic
 10 PR#3
-20 EXIT
-30 PRINT "CODIGO: ";PEEK(241)
+20 SAVE "RELAT.TXT"
+30 PRINT "RELATORIO"
+40 EXIT 3
+50 PRINT "FECHOU SO O RELAT.TXT, CODIGO ";PEEK(241)
 ```
+
+Cópia com os dois slots e `EXIT 0` ao fim, conferindo o `FRE(2)`:
+
+```basic
+10 PR#3
+20 LOAD "ORIGEM.TXT"
+30 PR#4
+40 SAVE "COPIA.TXT"
+50 PR#3
+60 INPUT A$,80
+70 IF PEEK(240)=0 THEN 100
+80 PR#4:PRINT A$;
+90 GOTO 50
+100 EXIT 0
+110 PRINT "ABERTOS AGORA: ";FRE(2)
+```
+
+Retirada do cartão e canal em variável:
+
+```basic
+EXIT 0
+IF FRE(2)=0 THEN PRINT "PODE RETIRAR O CARTAO"
+C=3:EXIT C
+```
+
+Fechar um sem interromper o outro — sob `PR#4` lendo, `EXIT 3`
+fecha só a saída e a leitura continua no `PR#4`. E os erros:
+`EXIT 1` e `EXIT 5` dão `?PI ERRO`, `EXIT(3)` dá `?SN ERRO`, e
+`EXIT 3` com o slot vazio deixa código 3 em `PEEK(241)` sem parar.
 
 
 ## Capítulo 16 — RS-232 e teclado PS/2: PR#5, INP/OUT -1/-2 e WAIT com timeout
@@ -2176,21 +2468,20 @@ Ler uma linha da serial até o RETURN, com timeout por caractere:
 
 Juntando os dois sentidos: o que chega pela serial vai para a tela,
 a tecla do micro vai para a serial, e `Q` encerra. A leitura local
-usa o `INKEY$` nativo (`PEEK(285)`/`PEEK(283)`, Capítulo 8):
+usa o `INKEY$` (Capítulo 8):
 
 ```basic
 10 B=INP(-1)
 20 IF B>=0 THEN PRINT CHR$(B);
-30 IF PEEK(285)=0 THEN 10
-40 K=PEEK(283)
-50 IF K=81 THEN END
-60 OUT -1,K
-70 IF PEEK(724)<>0 THEN PRINT "[TIMEOUT TX]"
-80 IF PEEK(285) THEN 80
-90 GOTO 10
+30 A$=INKEY$:IF A$="" THEN 10
+40 IF A$="Q" THEN END
+50 OUT -1,ASC(A$)
+60 IF PEEK(724)<>0 THEN PRINT "[TIMEOUT TX]"
+70 IF INKEY$<>"" THEN 70
+80 GOTO 10
 ```
 
-A linha 80 espera soltar a tecla para não repetir o envio. Se o
+A linha 70 espera soltar a tecla para não repetir o envio. Se o
 outro lado não devolve eco, acrescente `PRINT CHR$(K);` antes do
 `OUT -1,K` para ver o que digitou. RETURN envia o código 13; se o
 equipamento remoto espera CR+LF, envie também o 10 em seguida.
@@ -2279,9 +2570,11 @@ para o próximo `INPUT`, `n<0` é código 6 sem consumir byte.
 
 Regras do `PR#5` com os demais comandos:
 
-- **`EXIT` com `PR#5`** só volta ao `PR#0` e a execução continua na
-  instrução seguinte, **sem fechar arquivo nenhum**
-  (`PEEK(240)` = 1, `PEEK(241)` = 0). Não é warm reset.
+- **`EXIT` com `PR#5`** fecha **os dois arquivos** do cartão, volta
+  ao `PR#0` e a execução continua na instrução seguinte, sem warm
+  reset. Para fechar os dois mantendo a serial ativa, use
+  `EXIT 0`; para sair da serial sem fechar arquivo nenhum, troque
+  de canal com `PR#0` (Capítulo 15).
 - **`SAVE`/`LOAD` de nome com `PR#5` não operam** — programa,
   arquivo ou diretório, nome literal ou expressão string
   (`SAVE "X.BAS"`, `LOAD ".."`, `SAVE A$`): `PEEK(240)` = 0,
@@ -2292,10 +2585,12 @@ Regras do `PR#5` com os demais comandos:
   `PR#3`/`PR#4` (arquivo). Nome nu sem aspas continua sendo fita,
   como sempre.
 - **As demais operações de cartão não mudam** com `PR#5` ativo, que
-  continua ativo depois delas: `LIST ""` lista o diretório na tela,
-  e `SAVE*`/`LOAD*` com aspas, `TSAVE` e `TLOAD` com aspas operam no
-  cartão — fechando antes os dois arquivos sequenciais, como sempre
-  (Capítulo 14).
+  continua ativo depois delas: o `LIST` string com filtro lista o
+  diretório na tela preservando os abertos (o nome exato é
+  silencioso também na serial), `FRE(1)`/`FRE(3)`/`FRE(4)` e
+  `KILL`/`RENAME` preservam os abertos, e `SAVE*`/`LOAD*` com
+  aspas, `TSAVE` e `TLOAD` com aspas operam no cartão — fechando
+  antes os dois arquivos sequenciais, como sempre (Capítulo 14).
 - **Timeout de envio não trava**: cada byte do `PRINT`/`LIST`
   espera até ~1 s pelo transmissor; se vencer, o byte é
   **descartado**, `PEEK(240)` fica 0 e `PEEK(241)` fica **7**, o
@@ -2307,8 +2602,9 @@ Regras do `PR#5` com os demais comandos:
   próximo campo, como no arquivo.
 
 Alternando arquivo, serial e tela no mesmo programa — o arquivo do
-`PR#3` fica aberto enquanto a serial é usada, e o `EXIT` do `PR#5`
-não o fecha:
+`PR#3` fica aberto enquanto a serial é usada, desde que a saída da
+serial seja por troca de canal (`PR#0`), não por `EXIT` (que
+fecharia os dois arquivos):
 
 ```basic
 10 PR#3
@@ -2316,10 +2612,10 @@ não o fecha:
 30 PRINT "INICIO"
 40 PR#5
 50 PRINT "AVISO PELA SERIAL"
-60 EXIT
+60 PR#0
 70 PR#3
 80 PRINT "FIM"
-90 EXIT
+90 EXIT 3
 100 PR#0:PRINT "PRONTO"
 ```
 
@@ -2481,8 +2777,11 @@ criam e selecionam subdiretórios (Capítulo 14). Valor acima de 5 dá
 `?PI ERRO`. `PR#3`/`PR#4`/`PR#5` persistem entre comandos diretos e
 depois do prompt; `PR#1`/`PR#2` voltam para a tela no prompt.
 Nenhum `PR#0`/`PR#1`/`PR#2`/`PR#5` fecha arquivo: os dois continuam
-abertos, cada um na sua posição, e `EXIT` fecha só o do
-`PR#3`/`PR#4` ativo (no `PR#5`, `EXIT` só volta ao `PR#0`).
+abertos, cada um na sua posição. Quem fecha é o `EXIT`: sem
+parâmetro fecha os dois (sob `PR#3`/`PR#4`/`PR#5` volta ao `PR#0`
+e continua; sob `PR#0`/`PR#1`/`PR#2` é warm reset), `EXIT 0`
+fecha os dois e continua sem warm, `EXIT 3`/`EXIT 4` fecha só o
+slot indicado (Capítulo 15).
 **CORRIGIDO:** a espera pela impressora tem timeout de ~1,4 s — sem
 impressora, o `PRINT` com `PR#1` não trava mais para sempre.
 
@@ -2551,7 +2850,7 @@ aceita. Se a TV corta a direita, `WIDTH 29` ajuda.
 Exemplo: `WIDTH 20:PRINT "LINHA CURTA":WIDTH 32` quebra a saída
 em 20 colunas e depois volta ao normal.
 
-## Capítulo 18 — Linguagem de máquina: CALL, USR e DEBUG
+## Capítulo 18 — Linguagem de máquina: CALL, USR, vetores avulsos, B_EXT e DEBUG
 
 ### CALL e USR
 
@@ -2565,8 +2864,14 @@ nem tocam nesse vetor: `USR(x)` continua sendo só da rotina do
 usuário, dentro e fora das grades mono/colorida.
 
 Pontos de chamada preservados nesta ROM: a tabela de 33 saltos em
-`$C000`, as variáveis de sistema `$0100`–`$01FF`, a tabela original
-de 96 palavras (mais os 8 tokens novos `$E0`–`$E7`) e os formatos.
+`$C000` (`$C000`–`$C060`, agrupados por sistema, teclado/texto,
+fita, matemática/tempo, vídeo/modo de jogo e impressora/som; mesmos
+endereços nas três ROMs, com a única diferença de destino no
+`$C003`, o EXIT/warm), as variáveis de sistema `$0100`–`$01FF`, a
+tabela original de 96 palavras (mais os 13 tokens novos
+`$E0`–`$EC`) e os formatos. Somam-se os 6 vetores avulsos e o
+`B_EXT`, abaixo — extensão A/B e só da B, respectivamente: programa
+que os usa não roda na ROM original.
 Residente, gate de troca de banco e bootstrap do SD reutilizam código
 morto comprovado (sem chamadores na ROM): programa em linguagem de
 máquina que chame diretamente endereços internos de código morto pode
@@ -2580,6 +2885,116 @@ Exemplo (`RET` em 8192, chamado dos dois jeitos):
 20 CALL 8192:PRINT "CALL VOLTOU"
 30 POKE 771,0:POKE 772,32
 40 PRINT USR(0)
+```
+
+
+### Os 6 vetores avulsos de salto — NOVO (extensão A/B)
+
+Seis vetores de 3 bytes (`JP` para rotina interna existente, sem
+código novo), nos **mesmos endereços da ROM A**, para chamar direto
+de linguagem de máquina com o banco 0 paginado. Programa que usa
+qualquer um deles não roda na ROM original.
+
+| Vetor | Endereço | Destino | Convenção |
+|---|---|---|---|
+| `PLOT_POINT` | `$CCB7` | `JP $D3DA` | A = x, B = y; modo em `$0358`, cor em `$00F6`, desenha/apaga em `$0354`, sem checagem de limites; preserva BC/DE/HL |
+| `LINE_DRAW` | `$D48F` | `JP $D233` | H = x1, L = y1, A = x2, B = y2 (modo/cor/`$0354` como no `PLOT_POINT`) |
+| `GFX_CLEAR` | `$D4D9` | `JP $D4DC` | limpa os 6 KiB da VRAM; preserva HL/DE |
+| `VRAM_SHOW` | `$DB39` | `JP $C886` | mostra a VRAM à CPU (porta `$80`, sombra `$00F5`); preserva AF e os demais |
+| `VRAM_HIDE` | `$F8A4` | `JP $C879` | esconde a VRAM (portas `$12`/`$80`, sombra `$00F5`); preserva AF e os demais |
+| `PRINT_INT` | `$FCFD` | `JP $EE8B` | imprime HL decimal **sem sinal**, 0–65535, sem CRLF; destrói o FAC. HL = `$FFD6` imprime `65494`, não `-42` |
+
+### B_EXT: despachante único — NOVO, só na B
+
+Um único stub de gate de 6 bytes em **`$C14E`**, no banco 0:
+`CALL $C14E` com **A = número da função**, só com o banco 0
+paginado (como os vetores avulsos). A assinatura do stub é
+`CD A5 FF ED D1 C9` (`CALL` ao gate, endereço do despachante,
+`RET`). **Detecção segura** — não chame às cegas, porque na ROM A e
+na original `$C14E` é código comum: antes do primeiro uso, com o
+banco 0 paginado, confira os 6 bytes — `CD A5 FF` nos três
+primeiros, `C9` no último e o endereço do meio apontando para
+`$D000`–`$F1BC`; só então chame. É assim que um programa distingue
+a B da A/original.
+
+Convenções únicas: retorno **A = status**, 0 = ok, no padrão de
+códigos SD (1 sem cartão/chip, 2 não encontrado/fim de enumeração,
+3 sem arquivo/modo errado/sem enumeração/sem `COLUMN`, 5 já
+existe, 6 argumento inválido/em uso/função desconhecida, 7
+genérico/timeout, 8 diretório/caminho); nunca para o BASIC. Slot
+SD **1/2 = `PR#3`/`PR#4`**, com o mesmo estado do BASIC: arquivo
+aberto via `B_EXT` conta no `FRE(2)`, fecha com `EXIT`/`EXIT N` e
+vice-versa, e `PRINT`/`INPUT` e ler/gravar bloco veem o mesmo
+offset/buffer/pushback; o diretório corrente é compartilhado.
+Funções SD atualizam `PEEK(240)`/`PEEK(241)` e, ao transferir, o
+contador de bytes. Nomes são ASCIIZ 8.3 em RAM, validados (nome
+1–8, ponto opcional, extensão 1–3, letras/dígitos/`_`/`-`/`$`,
+minúsculas normalizam; sem barra, exceto `$21`–`$25`, que aceitam
+caminho `"NOME"`/`"/NOME"`/`"/DIR/NOME"` e padrão com `*`/`?`);
+buffers são validados para não escrever em ROM. Destruídos, salvo
+as saídas da tabela: faixa SD `AF/BC/DE/HL/IX`, texto
+`AF/BC/DE/HL`, inteiros `AF/AF'/BC/DE/HL/IX`, E/S `A/C/D/F`; `IY`
+sempre preservado. `$26`/`$27` são reservados e retornam 6.
+
+| Nº | Função | Entrada | Saída (além de A = status) |
+|---|---|---|---|
+| `$00` | info/versão/capacidades | — | B = 1, C = 0 (versão 1.0), D = capacidades (bit0 SD, 1 E/S, 2 texto, 3 inteiros), E = 0, HL = `$C14E` |
+| `$10` | SD abrir leitura | B = slot, HL = nome | fecha o anterior do slot; em falha, slot fechado |
+| `$11` | SD abrir escrita (cria/trunca) | B = slot, HL = nome | idem `$10` |
+| `$12` | SD ler bloco | B = slot, HL = buffer, DE = bytes | BC = lidos (menor = EOF, 0 = EOF) |
+| `$13` | SD gravar bloco | B = slot, HL = buffer, DE = bytes | BC = gravados |
+| `$14` | SD fechar slot | B = slot | vazio: 3 |
+| `$15` | SD fechar os dois | — | sem nenhum: sucesso; `PR#5` preservado |
+| `$16` | SD seek | B = slot, HL = offset baixo, DE = offset alto | HL/DE = posição efetiva (limitada ao tamanho; `$FFFFFFFF` = fim) |
+| `$17` | SD posição/tamanho | B = slot, HL = buffer 8 B | `[posição32][tamanho32]` little-endian |
+| `$18` | SD enumerar primeiro | HL = buffer 32 B | registro FAT cru de 32 B (0–7 nome, 8–10 ext, 11 atributo, 28–31 tamanho); fim: 2 |
+| `$19` | SD enumerar próximo | HL = buffer 32 B | idem; sem enumeração ativa: 3 |
+| `$1A` | SD apagar arquivo | HL = nome | aberto num slot: 6; diretório: 8; inexistente: 2 |
+| `$1B` | SD criar diretório | HL = nome | sem entrar; já existe: 5 |
+| `$1C` | SD entrar em diretório | HL = nome, `".."` ou `"/"` | trocar fecha os dois, como `LOAD "/NOME"` |
+| `$1D` | SD bytes livres | — | HL = baixo, DE = alto (u32 exato); grava o contador de bytes |
+| `$1E` | SD contagem no diretório corrente | — | HL/DE = u32; grava `PEEK(240)` saturado, como `FRE(1)` |
+| `$1F` | SD contagem recursiva | — | HL/DE = u32 (todo o cartão) |
+| `$20` | SD slots abertos | — | C = 0–2, D = modos (bits0–1 slot1, bits2–3 slot2; 1 escrita, 2 leitura); não acessa o cartão |
+| `$21` | SD `KILL` | HL = caminho ASCIIZ | arquivo ou diretório vazio, como o comando |
+| `$22` | SD `RENAME` | HL = origem, DE = destino | mesmo diretório, como o comando |
+| `$23` | SD `COPY` | HL = origem, DE = destino | exige slots fechados, como o comando; grava o contador de bytes |
+| `$24` | SD `MOVE` | HL = origem, DE = destino | como o comando |
+| `$25` | SD consulta `LIST` | HL = padrão ASCIIZ com `*`/`?` ou nome exato | sem imprimir; C = quantidade saturada, contadores como no `LIST` string (exato não encontrado: A = 2) |
+| `$28` | E/S por registradores | B = função mailbox 0–21 ou `$FF` GETKEY, C = arg, D = arg2 | A = resultado da mailbox (0 ok, 1 timeout/sem dado, 2 erro, 3 argumento inválido, 4 fila cheia), C = valor, D = valor2; é a mailbox do Apêndice F sem passar por memória |
+| `$30`–`$32` | texto `COLUMN` 80 / 32 / desligar | — | mono 64×32, colorido 32 colunas, volta ao `TEXT` sem limpar a VRAM |
+| `$33` | texto cursor ler | — | B = linha, C = coluna, D = linhas, E = colunas; sem `COLUMN`: 3 |
+| `$34` | texto cursor posicionar | B = linha, C = coluna | fora da grade: 6 sem mover; sem `COLUMN`: 3 |
+| `$40`–`$44` | inteiros 32 bits somar/subtrair/multiplicar/dividir/resto | HL = destino, DE = operando A, BC = operando B (4 B little-endian em RAM, destino pode sobrepor) | resultado gravado e em DE = baixo/BC = alto, HL = destino; carry = overflow com sinal (resultado módulo 2³²); divisão trunca para zero, resto com sinal do dividendo; por zero: status 6, destino inalterado |
+| `$45` | inteiros comparar | DE = A, BC = B | B = -1/0/1 conforme A <, = ou > B; nada gravado |
+| `$46` | inteiros negar | HL = destino, DE = A | como `$40` (overflow só em `INT_MIN`) |
+
+Os inteiros de 32 bits são independentes do `CLEAR2`/FAC: nada do
+BASIC é tocado. Exemplo em linguagem de máquina — abrir
+`DADOS.BIN` para leitura no slot 1, carregar um bloco de 256 bytes
+para `$6000` e fechar (pressupõe a detecção da assinatura já
+feita e o banco 0 paginado):
+
+```asm
+        LD   A,$10        ; abrir leitura
+        LD   B,1          ; slot 1 = PR#3
+        LD   HL,NOME
+        CALL $C14E
+        OR   A
+        JR   NZ,ERRO      ; A = status
+        LD   A,$12        ; ler bloco
+        LD   B,1
+        LD   HL,$6000     ; buffer em RAM
+        LD   DE,256
+        CALL $C14E
+        OR   A
+        JR   NZ,ERRO
+        ; BC = bytes lidos (256, ou menos no EOF)
+        LD   A,$14        ; fechar o slot
+        LD   B,1
+        CALL $C14E
+ERRO:   RET               ; A guarda o status
+NOME:   DB   "DADOS.BIN",0
 ```
 
 ### O monitor DEBUG
@@ -2892,6 +3307,23 @@ Exemplo (rode, e no `PAUSA EM 20` digite `CONT`):
 30 PRINT "DEPOIS"
 ```
 
+### COPY origem,destino — NOVO, só na B
+
+Copia arquivo no cartão (token `$EB`): `COPY "ARQ.TXT","COPIA.TXT"`,
+`COPY "ARQ.TXT","/JOGOS/ARQ.TXT"`. Literal ou expressão string,
+caminho `/DIR/` de um nível, sem curinga. Destino existente nunca
+é sobrescrito (código 5); exige `FRE(2)=0` (slot aberto: código
+6); erro não para, código em `PEEK(241)`; grava o tamanho no
+contador de bytes. Capítulo 14.
+
+Exemplo:
+
+```basic
+10 EXIT 0
+20 COPY "ARQ.TXT","/JOGOS/ARQ.TXT"
+30 PRINT PEEK(240);PEEK(241)
+```
+
 ### COS(x)
 
 Cosseno, x em radianos.
@@ -2993,24 +3425,31 @@ Exemplo:
 30 PRINT "NAO EXECUTA"
 ```
 
-### EXIT — CORRIGIDO
+### EXIT [N] — CORRIGIDO/NOVO (parâmetro só na B)
 
-Com `PR#3`/`PR#4` ativo: fecha só o arquivo daquele `PR#`, volta ao
-`PR#0` e a execução continua; sem arquivo naquele `PR#`, código 3
-em `PEEK(241)`, sem parar. Com `PR#5` ativo: só volta ao `PR#0` e
-continua, sem fechar arquivo nenhum. Sem `PR#3`/`PR#4`/`PR#5`: warm
-reset por comando,
-restaurando o estado do sistema, fechando os dois arquivos e voltando
-ao BASIC **preservando programa e inteiros ativados**, limpando
-variáveis. Antes: apagava o programa e não restaurava nada. Para
-apagar, use `NEW`. Capítulos 14 e 15.
+Fecha arquivo do cartão. Sem parâmetro: fecha **os dois**
+(`PR#3` e `PR#4`) qualquer que seja o canal — sob
+`PR#3`/`PR#4`/`PR#5` volta ao `PR#0` e continua preservando
+programa e variáveis; sob `PR#0`/`PR#1`/`PR#2` é warm reset
+completo, preservando o programa e limpando variáveis. `EXIT 0`
+fecha os dois e continua sem warm em qualquer canal (sob `PR#5` a
+serial continua; sob `PR#3`/`PR#4` volta ao `PR#0`). `EXIT 3`/
+`EXIT 4` fecha só o slot indicado e continua, preservando o outro
+e o canal se não era o fechado. `N` é expressão numérica sem
+parênteses, com truncamento (`C=3:EXIT C`); fora de 0/3/4 dá
+`?PI ERRO`, string `?TI ERRO`, `EXIT(N)`/lixo `?SN ERRO`, `:` encadeia.
+Slot vazio em `EXIT 3`/`EXIT 4`: código 3 em `PEEK(241)` sem
+parar; erro de fechamento: código 7 sem parar, tentando o segundo.
+Na A/original, `EXIT N` dá `?SN ERRO`. Capítulos 14 e 15.
 
-Exemplo (com `PR#3` e arquivo aberto, fecha só ele; sem arquivo, código 3 e continua):
+Exemplo (fecha só a saída e continua):
 
 ```basic
 10 PR#3
-20 EXIT
-30 PRINT "CODIGO: ";PEEK(241)
+20 SAVE "RELAT.TXT"
+30 PRINT "RELATORIO"
+40 EXIT 3
+50 PRINT "CODIGO: ";PEEK(241)
 ```
 
 ### EXP(x)
@@ -3049,16 +3488,29 @@ Exemplo:
 30 NEXT I
 ```
 
-### FRE(expr) / FRE(a$)
+### FRE(expr) / FRE(a$) — NOVO (1–5, só na B)
 
-`FRE(0)`: memória livre numérica — sem programa, 47.382 no boot,
-após `COLUMN`/operações SD, e 47.370 com `CLEAR2` ativo.
-`FRE("")`: espaço de strings livre.
+Função sempre com parênteses e argumento (`FRE 0`/`FRE()` dão
+`?SN ERRO`); o argumento pode ser expressão. `FRE(0)`: memória
+livre para programa e variáveis — sem programa, 47.382 no boot e
+com `COLUMN`/SD, 47.370 com `CLEAR2`. `FRE("")`: espaço de strings
+livre. Só na B: `FRE(1)` arquivos no diretório corrente (grava a
+contagem saturada em `PEEK(240)`, devolve a exata); `FRE(2)`
+arquivos abertos `PR#3`/`PR#4` (0–2, sem acessar o cartão);
+`FRE(3)` bytes livres no cartão (exato no contador de bytes de
+32 bits; float arredonda acima de 16.777.216); `FRE(4)` arquivos
+em todo o cartão, recursivo; `FRE(5)` arquivos da última consulta
+do `LIST` string (só lê `PEEK(240)`). Qualquer outro número
+devolve memória livre, como `FRE(0)`. Sem cartão,
+`FRE(1)`/`FRE(3)`/`FRE(4)` devolvem -1 com código em `PEEK(241)`,
+sem parar. Capítulo 15.
 
 Exemplo:
 
 ```basic
 PRINT FRE(0);FRE("")
+IF FRE(2)=0 THEN PRINT "PODE RETIRAR O CARTAO"
+PRINT "LIVRE NO CARTAO: ";FRE(3);" BYTES"
 ```
 
 ### FN nome(expr)
@@ -3230,6 +3682,30 @@ Exemplo (teclado; com arquivo aberto no `PR#3`/`PR#4`, lê do cartão — Capít
 30 PRINT "OLA ";N$;A
 ```
 
+### INKEY$ — NOVO
+
+Função de string sem parênteses e sem argumento (token `$E8`,
+palavra reservada): devolve `""` se nenhuma tecla estava
+pressionada na última checagem do laço de comandos, ou uma string
+de 1 caractere com a tecla. Não bloqueia, não consome e não tem
+fila: tecla segurada repete a cada comando, e avaliações repetidas
+no mesmo comando veem o mesmo estado; em modo direto vale o estado
+da última checagem. `INKEY$()` e `INKEY$` como comando solto dão
+`?SN ERRO`. Equivale a `A$="":IF PEEK(285) THEN
+A$=CHR$(PEEK(283))` (Capítulo 8). ^C quebra e ^S pausa antes do
+próximo comando, sem entregar `CHR$(3)`/`CHR$(19)` ao programa;
+espaço segurado freia o laço e devolve `" "`. O joystick entra como
+tecla pelo mesmo caminho, e a função vale também com o cartão SD
+ativo.
+
+Exemplo (espera uma tecla; Q sai):
+
+```basic
+10 A$=INKEY$:IF A$="" THEN 10
+20 IF A$="Q" THEN END
+30 PRINT A$;:GOTO 10
+```
+
 ### INT(x)
 
 Maior inteiro menor ou igual a x. `INT(-2.5)` = -3. Não é truncamento
@@ -3252,6 +3728,16 @@ Exemplo:
 10 INVERSE:PRINT "INVERTIDO"
 20 NORMAL:PRINT "NORMAL"
 ```
+
+### KILL nome — NOVO, só na B
+
+Apaga arquivo ou diretório vazio do cartão (token `$E9`):
+`KILL "ARQ.TXT"`, `KILL "/JOGOS"`. Literal ou expressão string,
+sem curinga. Recusa arquivo aberto e o diretório corrente (código
+6); diretório não vazio, código 8; erro não para, código em
+`PEEK(241)`. Capítulo 14.
+
+Exemplo: `KILL "VELHO.TXT":PRINT PEEK(240);PEEK(241)`.
 
 ### LEFT$(a$,n) / RIGHT$(a$,n) / MID$(a$,i[,n])
 
@@ -3288,22 +3774,34 @@ Exemplo:
 20 PRINT A
 ```
 
-### LIST [faixa]
+### LIST [faixa] / LIST string — NOVO (filtro, só na B)
 
-Lista o programa ou faixa de linhas (`LIST 50-90`, `LIST 50-`,
-`LIST -90`). ^S pausa, ^C interrompe; tecla segurada não congela —
-**CORRIGIDO**. **NOVO:** `LIST ""`/`LIST "*"` lista o diretório atual
-do cartão SD na tela, subdiretórios com `<DIR>`, fechando os dois
-arquivos sequenciais antes; `PEEK(240)` guarda a quantidade de
-entradas. Outro padrão (`"*.BAS"`) dá `?SN ERRO`. Com `PR#3`/`PR#4` e
-arquivo de saída aberto naquele `PR#`, o `LIST` numérico grava no
-arquivo; com `PR#5`, envia a listagem pela serial. Capítulos 14 e 16.
+Numérico: lista o programa ou faixa (`LIST`, `LIST 50`,
+`LIST 50-90`, `LIST 50-`, `LIST -90`) no `PR#` ativo; ^S pausa,
+^C interrompe, tecla segurada não congela — **CORRIGIDO**. String
+(só na B): lista o diretório corrente do cartão — `LIST ""`/
+`LIST "*"`/`LIST "*.*"` tudo; filtro `*`/`?` por componente 8.3
+sem caixa (`LIST "*.BAS"`, `LIST "PROG?.TXT"`, `LIST "JOGO*"`;
+sem ponto, qualquer extensão; `"PROG."` só sem extensão); nome
+exato sem curinga (`LIST "ARQ.TXT"`) é consulta silenciosa, sem
+imprimir em nenhuma saída sob qualquer `PR#`. Literal ou
+expressão. Contadores compartilhados: `PEEK(240)` entradas que
+casaram (saturando em 255; `FRE(1)` reconta e grava, `FRE(5)`
+lê), `PEEK(241)` código (0 ok, 2 nome exato não encontrado, 1 sem
+cartão) e o contador de bytes de 32 bits
+(`PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)`) com a soma dos
+tamanhos. Preserva arquivos abertos, diretório corrente e `PR#`.
+Padrão inválido literal dá `?SN ERRO`; em expressão, registra o
+código. Capítulos 7 e 14.
 
-Exemplo (a segunda forma lista o diretório do cartão SD):
+Exemplo:
 
 ```basic
 LIST 10-30
-LIST ""
+LIST "*.BAS" : REM exibe e conta
+PRINT FRE(5)
+LIST "ARQ.TXT" : REM silencio
+PRINT FRE(5)
 ```
 
 ### LOAD "nome" | LOAD expr$ | LOAD nome / LOAD* matriz[,"nome"|,expr$] — NOVO (cartão)
@@ -3316,8 +3814,8 @@ validando antes de apagar o atual; erro não para o BASIC e fica em
 `PEEK(240)`/`PEEK(241)` (inexistente: 0/2); `LOAD "/NOME"` entra no
 subdiretório `NOME` e `LOAD ".."` sobe ao pai. Com aspas e
 **`PR#3`/`PR#4` ativo**: `LOAD "NOME"` abre o arquivo daquele `PR#`
-para leitura (`INPUT` lê campos, `INPUT A$,n` lê bytes; `EXIT` fecha
-só ele). `LOAD* AB,"ARQ.BIN"` carrega dados de matriz do cartão,
+para leitura (`INPUT` lê campos, `INPUT A$,n` lê bytes; `EXIT 3`/`EXIT 4`
+fecha só o slot, `EXIT`/`EXIT 0` fecham os dois). `LOAD* AB,"ARQ.BIN"` carrega dados de matriz do cartão,
 fechando os dois arquivos antes. Sem
 aspas: fita, pelo nome de até 5 caracteres — **CORRIGIDO:**
 cabeçalho inválido rejeitado sem escrever memória, leitura com
@@ -3341,9 +3839,25 @@ Exemplo:
 PRINT LOG(10)
 ```
 
+### MOVE origem,destino — NOVO, só na B
+
+Move/renomeia arquivo no cartão (token `$EC`):
+`MOVE "ARQ.TXT","/JOGOS/ARQ.TXT"` e de volta
+`MOVE "/JOGOS/ARQ.TXT","ARQ.TXT"`. Literal ou expressão string,
+sem curinga. Destino existente nunca é sobrescrito (código 5);
+exige `FRE(2)=0`; falha no meio apaga o destino parcial e preserva
+a origem; erro não para, código em `PEEK(241)`. Capítulo 14.
+
+Exemplo: `MOVE "ARQ.TXT","/JOGOS/ARQ.TXT":PRINT PEEK(240);PEEK(241)`.
+
 ### NEW
 
-Apaga programa e variáveis.
+Apaga programa, variáveis, arrays e `DEF FN` e reinicia a
+execução — idêntico nas três ROMs (token `$AC`, rotina `$D9A1`).
+Não limpa tela/modo, não desativa `CLEAR2`/`COLUMN`/inteiros/SD e
+preserva o teto de memória. Contraste: `CLEAR` preserva o
+programa; `EXIT` fecha arquivo e, sem parâmetro sob
+`PR#0`/`PR#1`/`PR#2`, faz warm reset preservando o programa.
 
 Exemplo (modo direto; apaga programa e variáveis):
 
@@ -3479,11 +3993,13 @@ Destino de `PRINT`/`LIST` numérico e fonte de `INPUT`: `PR#0` tela;
 `PR#1` impressora; `PR#2` tela + impressora; `PR#3` arquivo SD 1 e
 `PR#4` arquivo SD 2 (`SAVE "NOME"` abre o arquivo daquele `PR#` para
 saída, `PRINT`/`LIST` numérico gravam, `LOAD "NOME"` abre para
-leitura, `INPUT` lê, `EXIT` fecha só o daquele `PR#`); `PR#5` serial
+leitura, `INPUT` lê; `EXIT 3`/`EXIT 4` fecha só o slot, `EXIT`/`EXIT 0`
+os dois); `PR#5` serial
 RS-232 (`PRINT`/`LIST` numérico enviam, `INPUT` lê campos e
 `INPUT A$,n` lê bytes; init 9600 8N1 na primeira ativação,
-preservando baud configurado; `EXIT` só volta ao `PR#0`, sem fechar
-arquivo; `SAVE`/`LOAD` de nome não operam, código 3).
+preservando baud configurado; `EXIT` fecha os dois arquivos e volta
+ao `PR#0`, `EXIT 0` fecha os dois mantendo a serial;
+`SAVE`/`LOAD` de nome não operam, código 3).
 `PR#0`/`PR#1`/`PR#2`/`PR#5` não fecham arquivo nenhum. Acima de 5:
 `?PI ERRO`. `PR#3`/`PR#4`/`PR#5` persistem após o prompt;
 `PR#1`/`PR#2` voltam à tela no prompt; warm volta ao `PR#0`.
@@ -3545,6 +4061,17 @@ Exemplo:
 20 PRINT "EXECUTA"
 ```
 
+### RENAME velho,novo — NOVO, só na B
+
+Renomeia no mesmo diretório do cartão (token `$EA`):
+`RENAME "VELHO.TXT","NOVO.TXT"`, `RENAME "/DIR/A.TXT","/DIR/B.TXT"`.
+Literal ou expressão string, sem curinga. Destino existente nunca
+é sobrescrito (código 5); recusa arquivo aberto (código 6); entre
+diretórios diferentes, código 8 (use `MOVE`); erro não para,
+código em `PEEK(241)`. Capítulo 14.
+
+Exemplo: `RENAME "VELHO.TXT","NOVO.TXT":PRINT PEEK(240);PEEK(241)`.
+
 ### RESTORE [linha]
 
 Reposiciona a leitura de `DATA` no início (ou na linha dada).
@@ -3601,7 +4128,7 @@ não para o BASIC e fica em `PEEK(240)`/`PEEK(241)`;
 `SAVE "/NOME"` cria subdiretório no atual, sem entrar. Com aspas e
 **`PR#3`/`PR#4` ativo**: `SAVE "NOME"` cria/trunca o arquivo daquele
 `PR#` e o deixa aberto para saída (`PRINT`/`LIST` numérico gravam;
-`EXIT` fecha só ele). `SAVE* AB,"ARQ.BIN"` grava dados de matriz no
+`EXIT 3`/`EXIT 4` fecha só o slot). `SAVE* AB,"ARQ.BIN"` grava dados de matriz no
 cartão, fechando os dois arquivos antes. Sem aspas: fita, nome de até
 5 caracteres — **CORRIGIDO:** faixa inválida rejeitada, retorno com
 interrupções restauradas. `SAVE`/`LOAD` consomem o resto da linha.
@@ -3948,11 +4475,12 @@ Mensagens que não são erro: `OK` (prompt), `PAUSA EM n` (`STOP`/^C),
 
 ## Apêndice B — Palavras reservadas
 
-São 104 palavras-chave tokenizadas: as 96 originais, na mesma
-tabela e com os mesmos tokens (`$80`–`$DF`), mais 8 novas
-(`$E0`–`$E7`). Nome de variável não pode começar com nenhuma
+São 109 palavras-chave tokenizadas: as 96 originais, na mesma
+tabela e com os mesmos tokens (`$80`–`$DF`), mais 13 novas
+(`$E0`–`$EC`). Nome de variável não pode começar com nenhuma
 delas — inclusive as novas, em nenhum tipo (`BEEP=5`, `CIRCLE=5`,
-`TSAVE=5` dão `?SN ERRO`).
+`TSAVE=5`, `KILL=5` dão `?SN ERRO`, e `INKEY$` é função reservada).
+Programas antigos tokenizam idênticos.
 
 Comandos originais (54): `END FOR NEXT DATA EXIT INPUT DIM READ LET
 GOTO RUN IF RESTORE GOSUB RETURN REM STOP OUT ON HOME WAIT DEF POKE
@@ -3966,7 +4494,7 @@ VTAB( + - * / ^ AND OR > = <`.
 Funções originais (24): `SGN INT ABS USR FRE INP POS SQR RND LOG EXP
 COS SIN TAN ATN PEEK LEN STR$ VAL ASC CHR$ LEFT$ RIGHT$ MID$`.
 
-**NOVO — 8 comandos com token próprio:**
+**NOVO — 13 palavras com token próprio:**
 
 | Token | Palavra | Uso |
 |---|---|---|
@@ -3978,6 +4506,11 @@ COS SIN TAN ATN PEEK LEN STR$ VAL ASC CHR$ LEFT$ RIGHT$ MID$`.
 | `$E5` | `HGR2` | alta resolução preto/verde |
 | `$E6` | `CLEAR2` | ativa os inteiros exatos |
 | `$E7` | `TSAVE` | `TSAVE "NOME",endereço,tamanho` no cartão SD |
+| `$E8` | `INKEY$` | função de string sem parênteses: tecla sem bloquear (Capítulo 8) |
+| `$E9` | `KILL` | apaga arquivo/diretório vazio do cartão — só na B (Capítulo 14) |
+| `$EA` | `RENAME` | renomeia no mesmo diretório do cartão — só na B |
+| `$EB` | `COPY` | copia arquivo no cartão — só na B |
+| `$EC` | `MOVE` | move/renomeia arquivo no cartão — só na B |
 
 A palavra nova é uma só, colada: `GR 6`, `HGR 2`, `COLOR 2=1` e
 `CLEAR 2` (com espaço) são os comandos originais com argumento.
@@ -3987,10 +4520,11 @@ Colado a dígito, o dígito é argumento do comando novo:
 `PR#3`/`PR#4` como dispositivos de arquivo, `PR#5` como
 dispositivo serial, `INPUT A$,n` com
 quantidade, nome por expressão string em `SAVE`/`LOAD`, os
-sufixos de tipo `%` e `!`, as portas -1/-2 de `INP`/`OUT`/`WAIT`
-e o tempo do `WAIT` (Capítulo 16). Não existem nesta ROM: `ELSE`, `INKEY$`
-(use `PEEK(285)`/`PEEK(283)`), `SCRN`, `SQRT` (é `SQR`), `?` para
-`PRINT`.
+sufixos de tipo `%` e `!`, as portas -1/-2 de `INP`/`OUT`/`WAIT`,
+o tempo do `WAIT` (Capítulo 16), o parâmetro do `EXIT [N]`, os
+valores 1–5 do `FRE` e o filtro do `LIST` string (Capítulos 14 e
+15). Não existem nesta ROM: `ELSE`, `SCRN`, `SQRT` (é `SQR`), `?`
+para `PRINT`, `FORMAT` e `EXISTS`.
 
 ## Apêndice C — Compatibilidade
 
@@ -4009,49 +4543,70 @@ e o tempo do `WAIT` (Capítulo 16). Não existem nesta ROM: `ELSE`, `INKEY$`
   interrupções ligadas.
 - **Hook JOB do Ensjo: remover.** Ele espera o padrão antigo de
   chamada (`CALL` bloqueante) e é incompatível com o conserto nativo;
-  `PEEK(285)`/`PEEK(283)` fazem o mesmo papel sem hook.
+  o `INKEY$` da ROM (e `PEEK(285)`/`PEEK(283)`, sua base) faz o
+  mesmo papel sem hook.
 - Programa com recursos novos (`GR6`, `CIRCLE X,Y,R`, `BEEP`/
-  `NOBEEP`, `AB%`/`AB!`, `PR#5`, portas -1/-2 de `INP`/`OUT`/`WAIT`
-  e timeout do `WAIT` etc.) só roda nesta ROM: na A/original,
-  `PR#5` e porta negativa dão `?PI ERRO` e o `WAIT` não tem timeout. Porta 0–255 e
-  `WAIT` sem tempo se comportam como no original. as linhas levam os
-  tokens novos `$E0`–`$E7`, que a ROM original não conhece. Fitas antigas, `LOAD`/`SAVE`/`TLOAD`,
-  Freeway e H.E.R.O. continuam compatíveis.
-- Código de máquina: tabela de saltos `$C000`, variáveis de sistema,
-  tabela original de 96 palavras e formatos preservados; os 8 tokens
-  novos ocupam `$E0`–`$E7`. Residente, gate de troca de banco e
-  bootstrap do SD reutilizam código morto comprovado: chamar
-  diretamente endereços internos de código morto pode quebrar. Todos
-  os comandos BASIC estão presentes; o `DEBUG` é integral no banco 0,
-  E/S, tokens novos e bootstrap SD moram no banco 1, driver SD +
-  texto `COLUMN` no
-  banco 2 e inteiros `CLEAR2` no banco 3, com o bloco comum
-  `$FF9F`–`$FFFF` idêntico nos quatro e 36.457 bytes livres na
-  EEPROM. Escrever direto na porta `$0A` fora do gate
-  troca a ROM debaixo do código em execução.
+  `NOBEEP`, `INKEY$`, `AB%`/`AB!`, `PR#5`, portas -1/-2 de
+  `INP`/`OUT`/`WAIT` e timeout do `WAIT` etc.) só roda nesta ROM
+  (o `INKEY$` e os tokens `$E0`–`$E8` também existem na A): na
+  original, `PR#5` e porta negativa dão `?PI ERRO` e o `WAIT` não
+  tem timeout. Porta 0–255 e `WAIT` sem tempo se comportam como no
+  original. As linhas levam os tokens novos `$E0`–`$EC`, que a ROM
+  original não conhece; `KILL`/`RENAME`/`COPY`/`MOVE`
+  (`$E9`–`$EC`), `FRE(1)`–`FRE(5)`, o `LIST` com filtro/nome exato
+  e o `EXIT [N]` só existem nesta ROM — na A, `FRE(1)`–`FRE(5)`
+  devolvem memória livre e `EXIT N` dá `?SN ERRO`. Fitas antigas,
+  `LOAD`/`SAVE`/`TLOAD`, Freeway e H.E.R.O. continuam compatíveis.
+- Código de máquina: tabela de saltos `$C000` (33 vetores, mesmos
+  endereços nas três ROMs; só o destino do `$C003` difere),
+  variáveis de sistema, tabela original de 96 palavras e formatos
+  preservados; os 13 tokens novos ocupam `$E0`–`$EC`. Os 6 vetores
+  avulsos (`$CCB7`, `$D48F`, `$D4D9`, `$DB39`, `$F8A4`, `$FCFD`)
+  são extensão A/B nos mesmos endereços — programa que os usa não
+  roda na original — e o `B_EXT` em `$C14E` é só da B, com detecção
+  pela assinatura `CD A5 FF … C9` (Capítulo 18). Residente, gate de
+  troca de banco e bootstrap do SD reutilizam código morto
+  comprovado: chamar diretamente endereços internos de código
+  morto pode quebrar. Todos os comandos BASIC estão presentes; o
+  `DEBUG` é integral no banco 0, E/S, tokens novos, despachante
+  `B_EXT` e bootstrap SD moram no banco 1, driver SD + texto
+  `COLUMN` no banco 2 e inteiros `CLEAR2`/32 bits no banco 3, com o
+  bloco comum `$FF9F`–`$FFFF` idêntico nos quatro e 27.901 bytes
+  livres nos bancos 1–3. Escrever direto na porta `$0A` fora do
+  gate troca a ROM debaixo do código em execução.
 - Com inteiros ativos, `POKE` nos vetores `$0070`–`$00CB` ou no
   estado de sistema `$006B`–`$006F`/`$019B`–`$01FA` pode quebrar
   inteiros, texto ou cartão.
 - Cartão SD: erro de operação não para o BASIC (resultado em
-  `PEEK(240)`/`PEEK(241)`, quantidade lida em
-  `PEEK(242)`/`PEEK(243)`); operação SD não sequencial
-  fecha os dois arquivos sequenciais antes.
+  `PEEK(240)`/`PEEK(241)`, contador de bytes de 32 bits em
+  `PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)`); operação SD
+  não sequencial fecha os dois arquivos sequenciais antes, exceto
+  `LIST` string, `FRE(1)`/`FRE(3)`/`FRE(4)`, `KILL`/`RENAME` e
+  `CLEAR2`/`COLUMN`, que preservam os abertos.
 
 ### Esta ROM, em resumo
 
 Imagem `pl48-27c512.bin` (64 KiB, 4 bancos de 16 KiB, CRC32
-`94933eb8`; por banco: `97786c9e`, `e7e61683`, `2f507cc3`,
-`75e76e8a`): banco 0
-principal com `DEBUG` integral, banco 1 E/S Centronics/RS-232/PS/2 +
-tokens novos `$E0`–`$E7` + bootstrap SD, banco 2 driver
-SD + texto `COLUMN` e banco 3 inteiros `CLEAR2`, com o bloco comum
-`$FF9F`–`$FFFF` idêntico nos quatro e 36.457 bytes livres na EEPROM.
+`3e3fb788`, cristal UART de 1,8432 MHz; por banco: `54882ee0`,
+`866d7183`, `49dc94ed`, `1a076367`): banco 0 principal com `DEBUG`
+integral e os 6 vetores avulsos, banco 1 E/S
+Centronics/RS-232/PS/2 + tokens novos `$E0`–`$EC` + despachante
+`B_EXT` + bootstrap SD, banco 2 driver SD + texto `COLUMN` e banco
+3 inteiros `CLEAR2`/32 bits, com o bloco comum `$FF9F`–`$FFFF`
+idêntico nos quatro e 27.901 bytes livres nos bancos 1–3
+(10.462 + 4.669 + 12.770). Para a placa rev C (11,0592 MHz), a
+imagem é `pl48-rom-b.bin`, CRC32 `68097ee8` (bancos `dd311900`,
+`b0627fa5`, `49dc94ed`, `1a076367`).
 Com a PL48 conectada são sempre 48 KiB de RAM, banner
 `MC-1000B CCE COLOR COMPUTER` e `47386 BYTES`; `FRE(0)` sem programa
 vale 47.382 no boot/`COLUMN`/SD e 47.370 com `CLEAR2`. Cartão SD por
 `PR#3`/`PR#4` (dois arquivos sequenciais, `INPUT A$,n`), programa,
-matriz e binário com aspas, `TSAVE`, subdiretórios e resultado em
-`PEEK(240)`–`PEEK(243)`; o cartão guarda só arquivos do usuário, e
+matriz e binário com aspas, `TSAVE`, subdiretórios,
+`KILL`/`RENAME`/`COPY`/`MOVE`, `LIST` com filtro e nome exato
+silencioso, `FRE(1)`–`FRE(5)`, `EXIT [N]` e resultado/contadores
+em `PEEK(240)`/`PEEK(241)` e no contador de bytes de 32 bits
+`PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)`; o cartão guarda só
+arquivos do usuário, e
 `CLEAR2`/`COLUMN` ativam de imediato, direto da ROM. RS-232 como
 dispositivo `PR#5` (`PRINT`/`LIST`/`INPUT`), RS-232 e PS/2 por
 `INP`/`OUT` -1/-2 e `WAIT` com timeout em segundos
@@ -4065,7 +4620,7 @@ e patches) está nos documentos da ROM. “Antes” é a ROM original.
 
 | # | Correção | Antes → agora |
 |---:|---|---|
-| 1 | Tecla segurada | congelava o BASIC/LIST → não congela; `PEEK(285)`/`PEEK(283)` como `INKEY$`; ^C quebra sem soltar, ^S pausa, espaço freia |
+| 1 | Tecla segurada | congelava o BASIC/LIST → não congela; `INKEY$` novo lê a tecla sem bloquear (base `PEEK(285)`/`PEEK(283)`); ^C quebra sem soltar, ^S pausa, espaço freia |
 | 2 | Diagonal `PLOT` 45° até x=255 | laço infinito → termina, nos dois sentidos |
 | 3 | `SLOW` | caía no `SET` e dava erro → liga a flag 864; `FAST` desliga |
 | 4 | `VTAB(n)` | cursor fora da VRAM → linha certa, coluna preservada, 32/80 colunas |
@@ -4107,15 +4662,15 @@ página `$0100`–`$01FF` é estado interno.
 |---:|---|
 | 62 (`$003E`) | resultado do último `WAIT`: 0 = condição atendida, 1 = timeout; gravado em toda saída do `WAIT`, zerado no boot frio, preservado em reset quente/`DEBUG` (Capítulo 16) |
 | 63 (`$003F`) | área de trabalho (scratch) do `WAIT` com tempo. Não use |
-| 240 (`$00F0`) | resultado/quantidade da última operação SD ou serial `PR#5`: 1 sucesso, 0 falha/não encontrado/timeout; no `LIST ""`, quantidade de entradas; no `INPUT A$,n`, bytes lidos (Capítulos 14 e 16) |
+| 240 (`$00F0`) | resultado/contador único de arquivos: 1 sucesso, 0 falha/não encontrado/timeout; no `LIST` string, entradas que casaram (saturando em 255) ou 1/0 do nome exato; `FRE(1)` grava e `FRE(5)` lê; no `INPUT A$,n`, bytes lidos (Capítulos 14 e 16) |
 | 241 (`$00F1`) | código de erro SD/serial `PR#5` 0–8 (Capítulos 14 e 16) |
-| 242 (`$00F2`) | quantidade de bytes lida na última operação de leitura, byte baixo |
-| 243 (`$00F3`) | quantidade de bytes lida na última operação de leitura, byte alto |
+| 242 (`$00F2`) / 243 (`$00F3`) | contador de bytes de 32 bits compartilhado, 16 bits baixos (leitura, soma/tamanho do `LIST`, bytes livres do `FRE(3)`, tamanho de `COPY`/`MOVE`) |
+| 469 (`$01D5`) / 470 (`$01D6`) | contador de bytes, 16 bits altos — total = `PEEK(242)+256*PEEK(243)+65536*(PEEK(469)+256*PEEK(470))` |
 | 244 (`$00F4`) | flag do bip de tecla: 1 = ligado (`BEEP`), 0 = desligado (`NOBEEP`) |
 | 262 (`$0106`) | flag de modo: 255 = BASIC, 0 = jogo, 1 = carregando. Não use `POKE` como atalho (Capítulo 15) |
-| 283 (`$011B`) | `KEY0`: código da última tecla detectada |
+| 283 (`$011B`) | `KEY0`: código da última tecla detectada (base do `INKEY$`, Capítulo 8) |
 | 284 (`$011C`) | cópia de `KEY0` consumida pela varredura |
-| 285 (`$011D`) | em BASIC: ≠ 0 se há tecla pressionada; em jogo: `KEY2` |
+| 285 (`$011D`) | em BASIC: ≠ 0 se há tecla pressionada na última checagem (base do `INKEY$`); em jogo: `KEY2` |
 | 286 (`$011E`) | em BASIC: código da tecla já tratado; em jogo: `KEY3` |
 | 288 (`$0120`) | hook `JOB` (chamado na varredura). Não instale a rotina antiga do Ensjo nesta ROM |
 | 304 (`$0130`) | hook do cursor: `POKE 304,201` cursor estável, `POKE 304,195` piscante |
@@ -4164,7 +4719,10 @@ preservado:
 40 POKE 721,18:POKE 722,1:X=USR(0):PRINT "ABNT2: ";PEEK(724)
 ```
 
-Funções: 1 init Centronics, 2 status, 3 envia byte; 4 baud serial
+Em linguagem de máquina, a mesma mailbox é acessível por
+registradores pela função `$28` do `B_EXT` (Capítulo 18), sem
+passar pelas células 720–767. Funções: 1 init Centronics, 2
+status, 3 envia byte; 4 baud serial
 (0=300 … 5=9600 … 9=115200), 5 envia, 6 recebe (poll), 7 recebe
 com espera em décimos, 8 status; 9–12 PS/2 poll/pega/espera/flush,
 15 envia byte ao teclado, 16 init PS/2, 17 lê a resposta crua do
