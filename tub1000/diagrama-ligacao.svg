@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="640" viewBox="0 0 1120 640" font-family="sans-serif">
+  <rect x="0" y="0" width="1120" height="640" fill="#ffffff"/>
+  <text x="560" y="42" font-size="26" font-weight="bold" text-anchor="middle" fill="#111">TUB1000 — diagrama de ligação</text>
+  <text x="560" y="70" font-size="15" text-anchor="middle" fill="#444">Teclado USB para a porta PS/2 da PL48 do CCE MC-1000 (só teclado, sem mudar a ROM B)</text>
+
+  <!-- Teclado USB -->
+  <rect x="30" y="250" width="170" height="110" rx="10" fill="#eef3fb" stroke="#33507a" stroke-width="2"/>
+  <text x="115" y="295" font-size="17" font-weight="bold" text-anchor="middle" fill="#111">Teclado USB</text>
+  <text x="115" y="320" font-size="13" text-anchor="middle" fill="#444">com fio ou receptor</text>
+  <text x="115" y="338" font-size="13" text-anchor="middle" fill="#444">USB dedicado (HID boot)</text>
+
+  <!-- OTG -->
+  <rect x="235" y="272" width="130" height="66" rx="10" fill="#fdf6e3" stroke="#8a6d1a" stroke-width="2"/>
+  <text x="300" y="300" font-size="16" font-weight="bold" text-anchor="middle" fill="#111">Adaptador OTG</text>
+  <text x="300" y="322" font-size="12" text-anchor="middle" fill="#444">USB-A fêmea</text>
+  <line x1="200" y1="305" x2="235" y2="305" stroke="#111" stroke-width="2"/>
+  <line x1="365" y1="305" x2="410" y2="305" stroke="#111" stroke-width="2"/>
+  <text x="387" y="292" font-size="12" text-anchor="middle" fill="#111">USB</text>
+
+  <!-- Pico -->
+  <rect x="410" y="180" width="200" height="280" rx="10" fill="#e9f7ee" stroke="#1e6b3a" stroke-width="2"/>
+  <text x="510" y="212" font-size="17" font-weight="bold" text-anchor="middle" fill="#111">RP2040 formato Pico</text>
+  <text x="510" y="234" font-size="13" text-anchor="middle" fill="#444">firmware ps2x2pico (MIT)</text>
+  <text x="425" y="305" font-size="13" fill="#111">USB (host)</text>
+  <text x="595" y="268" font-size="14" text-anchor="end" fill="#111">GPIO11</text>
+  <text x="595" y="318" font-size="14" text-anchor="end" fill="#111">GPIO12</text>
+  <text x="595" y="368" font-size="14" text-anchor="end" fill="#111">GPIO13</text>
+  <text x="595" y="418" font-size="14" text-anchor="end" fill="#111">GND</text>
+  <text x="510" y="448" font-size="12" text-anchor="middle" fill="#666">GPIO14/GPIO15 desligados</text>
+
+  <!-- Conversor de nível -->
+  <rect x="680" y="180" width="170" height="280" rx="10" fill="#fdeeee" stroke="#8a2a2a" stroke-width="2"/>
+  <text x="765" y="212" font-size="16" font-weight="bold" text-anchor="middle" fill="#111">Conversor de nível</text>
+  <text x="765" y="234" font-size="13" text-anchor="middle" fill="#444">bidirecional, 2 canais</text>
+  <text x="695" y="268" font-size="14" fill="#111">LV1</text>
+  <text x="835" y="268" font-size="14" text-anchor="end" fill="#111">HV1</text>
+  <text x="695" y="318" font-size="14" fill="#111">LV2</text>
+  <text x="835" y="318" font-size="14" text-anchor="end" fill="#111">HV2</text>
+  <text x="695" y="368" font-size="14" fill="#111">LV</text>
+  <text x="835" y="368" font-size="14" text-anchor="end" fill="#111">HV</text>
+  <text x="695" y="418" font-size="14" fill="#111">GND</text>
+  <text x="835" y="418" font-size="14" text-anchor="end" fill="#111">GND</text>
+  <text x="765" y="448" font-size="12" text-anchor="middle" fill="#666">LV = 3,3 V · HV = 5 V</text>
+
+  <!-- Fios Pico -> conversor -->
+  <line x1="610" y1="263" x2="680" y2="263" stroke="#1a5fb4" stroke-width="2.5"/>
+  <line x1="610" y1="313" x2="680" y2="313" stroke="#c01c28" stroke-width="2.5"/>
+  <line x1="610" y1="363" x2="680" y2="363" stroke="#e07b00" stroke-width="2.5"/>
+  <line x1="610" y1="413" x2="680" y2="413" stroke="#111" stroke-width="2.5"/>
+
+  <!-- mini-DIN / PL48 -->
+  <rect x="920" y="180" width="175" height="280" rx="10" fill="#eef3fb" stroke="#33507a" stroke-width="2"/>
+  <text x="1007" y="212" font-size="16" font-weight="bold" text-anchor="middle" fill="#111">PL48 — PS/2</text>
+  <text x="1007" y="234" font-size="13" text-anchor="middle" fill="#444">mini-DIN6 fêmea</text>
+  <text x="935" y="268" font-size="14" fill="#111">pino 1 · DATA</text>
+  <text x="935" y="318" font-size="14" fill="#111">pino 5 · CLK</text>
+  <text x="935" y="368" font-size="14" fill="#111">pino 4 · +5 V</text>
+  <text x="935" y="418" font-size="14" fill="#111">pino 3 · GND</text>
+  <text x="1007" y="448" font-size="12" text-anchor="middle" fill="#666">pinos 2 e 6 livres</text>
+
+  <!-- Fios conversor -> PL48 -->
+  <line x1="850" y1="263" x2="920" y2="263" stroke="#1a5fb4" stroke-width="2.5"/>
+  <text x="885" y="252" font-size="12" text-anchor="middle" fill="#1a5fb4">DATA</text>
+  <line x1="850" y1="313" x2="920" y2="313" stroke="#c01c28" stroke-width="2.5"/>
+  <text x="885" y="302" font-size="12" text-anchor="middle" fill="#c01c28">CLK</text>
+  <line x1="850" y1="363" x2="920" y2="363" stroke="#e07b00" stroke-width="2.5"/>
+  <text x="885" y="352" font-size="12" text-anchor="middle" fill="#e07b00">+5 V</text>
+  <line x1="850" y1="413" x2="920" y2="413" stroke="#111" stroke-width="2.5"/>
+  <text x="885" y="402" font-size="12" text-anchor="middle" fill="#111">GND</text>
+
+  <!-- Alimentação VBUS -->
+  <path d="M 885 363 L 885 520 L 510 520 L 510 460" fill="none" stroke="#e07b00" stroke-width="2.5" stroke-dasharray="7 5"/>
+  <text x="700" y="545" font-size="14" text-anchor="middle" fill="#b35f00">+5 V da PS/2 (polyfuse 500 mA) → HV e VBUS da Pico: alimenta placa e teclado</text>
+
+  <text x="560" y="585" font-size="14" font-weight="bold" text-anchor="middle" fill="#c01c28">Nunca alimentar ao mesmo tempo pelo USB do PC e pelos +5 V da PS/2 da PL48.</text>
+  <text x="560" y="615" font-size="13" text-anchor="middle" fill="#444">Preparado por Marcelo Coelho Silva. Firmware ps2x2pico de No0ne, licença MIT.</text>
+</svg>
