@@ -1,0 +1,24 @@
+PL48 rev C — cenário moderado, 140 x 105 mm, 2 camadas
+Preparado por Marcelo Coelho Silva
+
+Conteúdo do pacote
+- gerbers/                 Gerbers RS-274X + drill Excellon + job file
+- pl48.kicad_pro/.kicad_sch/.kicad_pcb   projeto KiCad 7.0.11
+- pl48.kicad_sym, pl48.pretty/          símbolos/footprints customizados
+- sym-lib-table, fp-lib-table
+- pl48-schematic.pdf/.svg  esquemático
+- pl48-board.png/.svg      renderização da placa
+- bom.csv (47 linhas, 128 itens), bom-compra.csv (lojas/links/custos)
+- pick-place.csv
+- hardware.md, software.md, manual-montagem.md
+- relatorio-redesenho.md   o que mudou, tamanho, custo, verificações,
+                           ROM B x placa nova, pendências mecânicas
+- erc-report.txt, drc-report.txt
+- pl48-rom-b.bin           ROM B p/ flash SST39SF040, 65.536 B,
+                           CRC32 68097ee8 (cristal 11,0592 MHz)
+- tools/                   geradores (circuit.py é a fonte da netlist)
+
+Custo estimado 1/5/10 conjuntos: R$ 675 / 977 / 1.665 (sem conector
+de 50 vias). Nada comprado, nada publicado. Antes de fabricar:
+conferências mecânicas listadas no relatório (conector 50 vias,
+mini-DIN6 genérico, DB25/DB9, variante do módulo CH376S).

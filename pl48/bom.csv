@@ -1,0 +1,48 @@
+Value,Footprint,Qty,References,Description
+100k,Resistor_SMD:R_0805_2012Metric,1,R23,Divisor RI
+100nF,Capacitor_SMD:C_0805_2012Metric,33,C15 C16 C17 C18 C19 C20 C21 C22 C23 C24 C25 C26 C27 C28 C29 C30 C31 C32 C33 C34 C35 C36 C37 C38 C39 C40 C41 C42 C43 C44 C45 C46 C47,Desacoplamento U1
+100uF/16V,Capacitor_THT:CP_Radial_D8.0mm_P3.50mm,1,C1,Bulk entrada
+10k,Resistor_SMD:R_0805_2012Metric,3,R1 R22 R25,Pull-down DSB64
+10uF,Capacitor_SMD:C_0805_2012Metric,2,C2 C6,Entrada regulador 3V3
+11.0592MHz,Crystal:Crystal_SMD_5032-2Pin_5.0x3.2mm_HandSoldering,1,Y2,"Cristal SMD 11,0592MHz 5032 CL 15-20pF"
+16C550_DIP40,Package_DIP:DIP-40_W15.24mm_Socket,1,U30,"UART 16C550 DIP-40 em soquete, polling, cristal 11,0592MHz"
+1uF,Capacitor_SMD:C_0805_2012Metric,8,C7 C8 C9 C10 C11 C12 C13 C14,MAX232 C1
+22pF,Capacitor_SMD:C_0805_2012Metric,2,C4 C5,"Cristal 11,0592MHz"
+22uF_Ta,Capacitor_Tantalum_SMD:CP_EIA-3216-18_Kemet-A,1,C3,Saida regulador 3V3 (tantalo)
+2N7002,Package_TO_SOT_SMD:SOT-23,3,Q1 Q2 Q3,"Open-drain DATA PS/2 (G,S,D)"
+47R,Resistor_SMD:R_0805_2012Metric,12,R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14,Serie Centronics D0
+47k,Resistor_SMD:R_0805_2012Metric,1,R24,Divisor RI
+4k7,Resistor_SMD:R_0805_2012Metric,8,R2 R15 R16 R17 R18 R19 R20 R21,Pull-up INT# modulo CH376S p/ 3V3
+62256_DIP28,Package_DIP:DIP-28_W15.24mm_Socket,1,U1,SRAM 32Kx8 DIP-28 largo <=100ns em soquete (62256)
+74HC00,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,2,U5 U16,NAND janela (d=inv p/ U16)
+74HC04,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,3,U7 U20 U26,Inversores decode RAM
+74HC08,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,1,U22,AND status/SEL
+74HC138,Package_SO:SOIC-16_3.9x9.9mm_P1.27mm,1,U18,Decoder $0B-$0F (Y3-Y7); Y0-Y2 NC
+74HC175,Package_SO:SOIC-16_3.9x9.9mm_P1.27mm,2,U25 U29,Latch controle Centronics $0D
+74HC244,Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm,2,U27 U28,Buffer status Centronics (leitura $0C/$0D)
+74HC30,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,1,U9,"NAND8 /CE ROM (pinos 9,10,13 NC)"
+74HC32,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,3,U6 U19 U21,OR clock80 + /CS RAM
+74HC374,Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm,1,U24,Latch dados Centronics $0C
+74HC688,Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm,4,U2 U10 U14 U17,Comparador porta $80
+74HC74,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,3,U3 U15 U23,Latch BANK porta $80 (2o FF ocioso)
+74HC86,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,1,U4,XOR faixa + inversores
+74LVC125,Package_SO:SOIC-14_3.9x8.7mm_P1.27mm,1,U12,Nivel controles CH376S (VCC=3V3)
+74LVC245,Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm,1,U33,"Nivel dados CH376S (VCC=3V3, DIR=/RD, /OE=/PCS)"
+AMS1117-3.3,Package_TO_SOT_SMD:SOT-223-3_TabPin2,1,U13,Regulador 3V3 SOT-223
+BAV99,Package_TO_SOT_SMD:SOT-23,3,D2 D3 D4,Clamp ESD DATA (SOT-23: 1=A1 2=K2 3=K1/A2)
+DB25_F_Centronics,Connector_Dsub:DSUB-25_Female_Horizontal_P2.77x2.84mm_EdgePinOffset9.40mm,1,J2,DB25 femea Centronics
+DB9_M_RS232_DTE,Connector_Dsub:DSUB-9_Male_Horizontal_P2.77x2.84mm_EdgePinOffset9.40mm,1,J3,DB9 macho DTE
+EXP_50V_MC1000,Connector_PinSocket_2.54mm:PinSocket_2x25_P2.54mm_Horizontal,1,J1,Conector edge femea 50 vias (modelo 2x25; conferir mecanica/pino1)
+MAX232_UMW,Package_SO:SOIC-16_3.9x9.9mm_P1.27mm,2,U31 U32,MAX232 #1 TX/RX/RTS/CTS
+MODULO_CH376S_2x8,Connector_PinSocket_2.54mm:PinSocket_2x08_P2.54mm_Vertical,1,U11,Modulo CH376S USB+SD paralelo em header femea 2x8
+MiniDIN6_PS2,PL48:MiniDIN6_Generico,1,J4,Mini-DIN6 PS/2 generico THT (7=shield; medir exemplar)
+PTC_500mA_hold,Fuse:Fuse_1812_4532Metric,1,F2,Polyfuse PS/2 500mA hold
+PTC_750mA_hold,Fuse:Fuse_1812_4532Metric,1,F1,Polyfuse principal 750mA hold baixa R
+SST39SF040_PLCC32,Package_LCC:PLCC-32_THT-Socket,1,U8,"Flash SST39SF040 PLCC-32 em soquete, ROM B 64KiB paginada"
+TP_+5V,TestPoint:TestPoint_Pad_D1.5mm,1,TP5,Ponto de teste
+TP_BANKSEL0,TestPoint:TestPoint_Pad_D1.5mm,1,TP1,Ponto de teste
+TP_BANKSEL1,TestPoint:TestPoint_Pad_D1.5mm,1,TP2,Ponto de teste
+TP_CH_INT_N,TestPoint:TestPoint_Pad_D1.5mm,1,TP3,Ponto de teste
+TP_GND,TestPoint:TestPoint_Pad_D1.5mm,1,TP6,Ponto de teste
+TP_UART_INT,TestPoint:TestPoint_Pad_D1.5mm,1,TP4,Ponto de teste
+M3 mounting hole 3.2mm,MountingHole:MountingHole_3.2mm_M3,4,H1 H2 H3 H4,"Furos de fixacao (mecanico, fora do esquematico)"
