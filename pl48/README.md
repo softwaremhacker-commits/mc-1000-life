@@ -17,8 +17,8 @@ arquivo `pl48-moderada-fabricacao.zip` (CRC32 `cfb61c3d`) da
 download direto:
 <https://github.com/softwaremhacker-commits/mc-1000-life/releases/download/v0.05/pl48-moderada-fabricacao.zip>
 
-As pastas `gerbers/` e `kicad/` desta árvore são da revisão anterior da
-placa; para fabricar a rev C, use o pacote da release. Antes de fabricar,
+Esta árvore traz os arquivos rev C: `gerbers/`, o projeto KiCad e o esquemático na raiz de `pl48/`,
+e as ferramentas em `tools/`. O pacote completo também está na Release v0.05. Antes de fabricar,
 fazer as conferências mecânicas do relatório de redesenho (conector de
 50 vias, mini-DIN6, DB25/DB9 e variante/pinagem do módulo CH376S).
 
