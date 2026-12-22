@@ -69,11 +69,11 @@ gate_tail:                      ; pilha: [alvo][gate_ret][banco][ret]
 
 stub_int2:
         call gate_b3
-        defw $C7FC
+        defw $C81B
         ret
 stub_int19:
         call gate_b3
-        defw $C385
+        defw $C3A4
         ret
 irq_gate:                       ; vetor $0038: IRQ sempre no banco 0
         push af
@@ -106,7 +106,7 @@ do_clear2:                      ; HL no token $E6, pilha: [retorno $DD4E]
 clear2_cont:                    ; apos o CLEAR: ativa inteiros da ROM;
         push hl                 ; HL = texto (':' ou fim da linha),
         call gate_b3            ; empilhado p/ o act_ret desempilhar:
-        defw $C87C     ; sem isso ele pegava o sentinela 0
+        defw $CCF1     ; sem isso ele pegava o sentinela 0
         nop                     ; da pilha resetada e o programa
         jp act_ret              ; encerrava no prompt (HL=0); NOP
                                 ; mantem os stubs seguintes no lugar
@@ -134,10 +134,10 @@ char_prn:                       ; PR#0/PR#1/PR#2: Centronics PL48
 tok_list_stub:                  ; JP aqui em $DCC9; A=token, HL=proximo
         cp $E0
         jr c,tok_list_old
-        cp $E8
+        cp $ED
         jr nc,tok_list_old
         call gate_b1            ; token novo: expande sem os
-        defw $D0A0       ; espacos ao redor (banco 1);
+        defw $D0E1       ; espacos ao redor (banco 1);
         jp $DCAB                ; gate retorna aqui: laco do LIST
 tok_list_old:                   ; token original: espacos como sempre
         push af
@@ -200,51 +200,51 @@ stub_int4:
         ret
 stub_int3:
         call gate_b3
-        defw $C822
+        defw $C841
         ret
 stub_int7:
         call gate_b3
-        defw $C2D0
+        defw $C2E3
         ret
 stub_int8:
         call gate_b3
-        defw $C2DA
+        defw $C2F9
         ret
 stub_int9:
         call gate_b3
-        defw $C2E6
+        defw $C305
         ret
 stub_int10:
         call gate_b3
-        defw $C840
+        defw $C85F
         ret
 stub_int11:
         call gate_b3
-        defw $C307
+        defw $C326
         ret
 stub_int12:
         call gate_b3
-        defw $C7BC
+        defw $C7DB
         ret
 stub_int13:
         call gate_b3
-        defw $C36D
+        defw $C38C
         ret
 stub_int14:
         call gate_b3
-        defw $C371
+        defw $C390
         ret
 stub_int15:
         call gate_b3
-        defw $C375
+        defw $C394
         ret
 stub_int16:
         call gate_b3
-        defw $C379
+        defw $C398
         ret
 stub_int17:
         call gate_b3
-        defw $C37D
+        defw $C39C
         ret
 
 ; ===== $CC7C: func_stub =====
@@ -258,40 +258,40 @@ func_stub:
         org $CC81
 stub_int20:
         call gate_b3
-        defw $C389
+        defw $C3A8
         ret
 stub_int21:
         call gate_b3
-        defw $C527
+        defw $C546
         ret
 stub_int22:
         call gate_b3
-        defw $C55E
+        defw $C57D
         ret
 stub_int23:
         call gate_b3
-        defw $C5E4
+        defw $C603
         ret
 stub_int24:
         call gate_b3
-        defw $C854
+        defw $C873
         ret
 stub_int25:
         call gate_b3
-        defw $C764
+        defw $C783
         ret
 stub_int26:
         call gate_b3
-        defw $C7ED
+        defw $C80C
         ret
 stub_int27:
         call gate_b3
-        defw $C85F
+        defw $C87E
         ret
 
 stub_int18:
         call gate_b3
-        defw $C381
+        defw $C3A0
         ret
 ; ===== $CF41: retorno/erro + stubs originais =====
         section frag_act
@@ -366,7 +366,7 @@ col32_exit:
 ; sem copia do banco 0 nos bancos de extensao.
 stub_int29:
         call gate_b3
-        defw $C757
+        defw $C776
         ret
 char_fast:                      ; CHAR_OUT sem passar pelo banco 1:
         ld a,($0128)            ; PRDEST; C=caractere
@@ -383,29 +383,29 @@ char_fast:                      ; CHAR_OUT sem passar pelo banco 1:
         org $C23D
 stub_tx_install:
         call gate_b2
-        defw $CE90
+        defw $E713
         ret
 stub_tx_deactivate:
         call gate_b2
-        defw $D10E
+        defw $E9A2
         ret
 stub_tx_activate:
         call gate_b2
-        defw $D0C4
+        defw $E947
         ret
 stub_tx_putchar:
         call gate_b2
-        defw $D154
+        defw $EA79
         ret
 
 ; ===== $C13A: init2 =====
         section frag_init2
         org $C13A
-init2:                          ; retorna A=0
-        xor a
-        ld ($00CA),a            ; FLAG inteiros
-        ld ($006E),a            ; MODE texto
-        ld ($0353),a            ; paleta CSS=0
+init2:                          ; retorna A=0 (MODE texto ja zerado
+        xor a                   ; pelo ldir $0040-$006F do boot frio;
+        ld ($00CA),a            ; FLAG inteiros; sem o store redundante
+        ld ($0353),a            ; de MODE sobram 3 B p/ o stub B_EXT
+                                ; abaixo: paleta CSS=0
         ld hl,$038B
         ld (hl),a               ; OVFLIT
         inc hl
@@ -415,16 +415,20 @@ stub_load:
         call gate_b1
         defw $F1D4
         ret
+stub_bext:                      ; $C14E: B_EXT (extensao so da ROM B);
+        call gate_b1            ; CALL aqui com A=funcao; assinatura
+        defw $D4C2          ; CD A5 FF xx xx C9 p/ deteccao segura
+        ret                     ; (ver README: nao chamar as cegas)
 ; ===== $D386: stubs SD =====
         section frag_txtab
         org $D386
 stub_tload:
         call gate_b1
-        defw $F22A
+        defw $F219
         ret
 stub_pr:
         call gate_b1
-        defw $F23B
+        defw $F22A
         ret
 
 alloc_stub:
@@ -437,27 +441,22 @@ stub_char:
         jp char_fast
 stub_drv_char:
         call gate_b2
-        defw $C334
+        defw $C387
         ret
 
 ; ===== $CCDA: PUTCHAR/VTAB/col80 =====
         section frag_stubs1
         org $CCDA
-putchar_stub:
-        ld a,($006E)
-        or a
-        jp nz,stub_tx_putchar
-        push hl
-        push de
-        push bc
-        jp $C89A
-vtab_stub:
-        ld a,($006E)
-        or a
-        jp nz,stub_tx_vtab
-        ld b,e
-        call $E127
-        jp $E13E
+putchar_stub:                   ; TEXT delega no banco 0 (o frame
+        jp pc_auto              ; do gate desalinharia a pilha do
+vtab_stub:                      ; PUTCHAR original); grafico vai
+        jp vtab_auto            ; ao texto (grade auto/COLUMN)
+stub_tx_gr:                     ; comando grafico: A=modo, HL=texto
+        call gate_b2
+        defw $EA19
+        ret
+gr_ret_res:                     ; show/hide do cursor sem modo
+        ret
 col80:
         ld a,($006E)
         dec a
@@ -469,9 +468,9 @@ col80:
         org $C0FF
 home_stub:
         ret nz
-        ld a,($006E)
-        or a
-        jr z,home_orig
+        ld a,($0358)            ; grafico (auto/COLUMN/sem modo):
+        or a                    ; HOME da grade, sem sair do modo;
+        jr z,home_orig          ; TEXT: HOME original
         ld c,26
         jp stub_tx_putchar
 home_orig:
@@ -481,7 +480,7 @@ home_orig:
         ret
 stub_debug_exit:
         call gate_b1
-        defw $F70D
+        defw $F710
         ret
 stub_int6:
         call gate_b3
@@ -493,7 +492,7 @@ stub_int6:
 col32_mono:
         call stub_tx_deactivate
         ld a,3
-        call $D4AC              ; GR6
+        call stub_tx_gr         ; GR6 sem fantasma de cursor
         ld a,2
         jp tx_go
 array_stub:
@@ -501,11 +500,11 @@ array_stub:
         ret
 stub_main:
         call gate_b1
-        defw $F4E3
+        defw $F4BA
         ret
 stub_print:
         call gate_b1
-        defw $F262
+        defw $F251
         ret
 
 ; ===== $CCBD: warm2 + stub SD =====
@@ -519,19 +518,19 @@ warm2:
         jp wc_store             ; himem = topo (HL do warm_exit)
 stub_input:
         call gate_b1
-        defw $F274
+        defw $F263
         ret
 
 stub_int28:
         call gate_b3
-        defw $C868
+        defw $C887
         ret
 ; ===== $C19B: stubs SD =====
         section frag_cap
         org $C19B
 stub_exit:
         call gate_b1
-        defw $F2C4
+        defw $D1F5
         ret
 list_print_ram:                 ; HL=palavra em RAM terminada em 0
         ld a,(hl)               ; (LIST de token novo: um gate
@@ -549,11 +548,11 @@ list_print_ram:                 ; HL=palavra em RAM terminada em 0
         org $C1B8
 stub_err:
         call gate_b1
-        defw $F2DC
+        defw $F2B3
         ret
 stub_warm:
         call gate_b1
-        defw $F4FE
+        defw $F4D5
         ret
 
 ; ===== $E4AC: stub SD =====
@@ -561,7 +560,7 @@ stub_warm:
         org $E4AC
 stub_debug:
         call gate_b1
-        defw $F6DF
+        defw $F6E2
         ret
 
 ; ===== $D52B: stub SD + print/list entry =====
@@ -573,7 +572,7 @@ stub_int1:
         ret
 stub_lineinput:
         call gate_b1
-        defw $F72D
+        defw $F730
         ret
 
 ; ===== $C0CE: stubs texto cursor =====
@@ -581,11 +580,11 @@ stub_lineinput:
         org $C0CE
 stub_tx_blink:
         call gate_b2
-        defw $D2A0
+        defw $EBDB
         ret
 stub_tx_show:
         call gate_b2
-        defw $D239
+        defw $EB74
         ret
 
 ; ===== $E701: primary_stub =====
@@ -611,10 +610,31 @@ text_stub:
         org $C59D
 stub_tx_hide:
         call gate_b2
-        defw $D26F
+        defw $EBAA
         ret
 stub_tx_vtab:
         call gate_b2
-        defw $D138
+        defw $EA3D
         ret
 
+
+; ===== caudas livres do opt-ab: delegacao TEXT (PRINT/HOME) =====
+        section frag_auto_pc
+        org $FB54               ; cauda livre do SHAPE (17 B)
+pc_auto:                        ; GFX=0: PUTCHAR original exato
+        ld a,($0358)            ; (MODE!=0 implica GFX!=0);
+        or a                    ; GFX!=0: texto decide (auto)
+        jp nz,stub_tx_putchar
+        push hl
+        push de
+        push bc
+        jp $C89A
+        section frag_auto_vtab
+        org $F820               ; cauda livre do CIRCLE (20 B)
+vtab_auto:                      ; GFX=0: VTAB original exato,
+        ld a,($0358)            ; sem fantasma; GFX!=0: texto
+        or a
+        jp nz,stub_tx_vtab
+        ld b,e
+        call $E127
+        jp $E13E

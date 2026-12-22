@@ -3,7 +3,9 @@
 ; fita/SD, sem magic/checksum. Estado $019B-$01A4,
 ; ACTMODE $006B, MODE $006E. USR livre.
 MODE    equ $006e               ; flag RAM: 0 nenhum 1 mono 2 colorido
-ACTMODE equ $006b               ; residente: 1 mono, 2 colorido
+ACTMODE equ $006b               ; 1 mono, 2 colorido; bit7 = auto
+                                ; (PRINT/HOME/VTAB em grafico sem
+                                ; COLUMN: grade sem limpar/travar)
 gate_b0 equ $FF9F
         org @TX_BASE@
         jp install
@@ -11,6 +13,7 @@ gate_b0 equ $FF9F
         jp activate
         jp putchar_print
         jp vtab
+        jp gr_chk
 
 ; --- instalador ------------------------------------------------------
 ; So JOBM/cursor/estado. Nao toca no vetor do primario ($008B) nem
@@ -401,15 +404,20 @@ activate:
         push hl
         call install
         ld a,(ACTMODE)
+        and $7f                 ; bit7 = auto (sem limpar/travar)
         cp 2
         jr z,act_color
         ld a,1
         ld (MODE),a
+        ld a,(ACTMODE)
+        or a
+        jp m,act_mono64         ; auto: preserva GFX/porta (HGR2)
         ld a,2
         ld ($0358),a            ; GFX_MODE = HGR
         ld a,$9f
         ld ($00f5),a            ; sombra porta $80 = HGR preto/branco
         out ($80),a
+act_mono64:
         ld a,64                 ; DLNG/WIDTH da grade mono
         jr act_common
 act_color:                      ; A = ACTMODE = 2
@@ -426,14 +434,19 @@ act_common:
         ld l,a
         ld h,0
         ld ($0113),hl           ; DLNG (editor salta a grade)
-        ld a,1
-        ld ($000f),a            ; trava graficos c/ ?TI
+        ld a,(ACTMODE)
+        rla                     ; carry = auto
+        sbc a,a                 ; auto $ff, explicito $00
+        inc a                   ; auto $000F=0, explicito trava ?TI
+        ld ($000f),a
         xor a                   ; INVERSE_FLAG preservado: se o
         ld ($038e),a            ; INVERSE estava ligado, entra invertido
-        ld ($015d),a            ; LCNT = 0
+        ld ($015d),a            ; LCNT = 0 (auto: auto_act repoe)
         call set_geom
-        call clear_home         ; JOBM/cursor: install ja pos
-        pop hl
+        ld a,(ACTMODE)
+        or a
+        call p,clear_home       ; explicito limpa; auto preserva
+        pop hl                  ; o desenho (JOBM: install ja pos)
         ret
 
 ; deactivate: volta ao texto 32 colunas (TEXT e COLUMN 32 fora de
@@ -461,17 +474,119 @@ clear_home:                     ; esconde cursor, limpa, canto
         call vram_hide
         jp home
 
+; auto_act: MODE=0 em grafico (PRINT/HOME/VTAB sem COLUMN):
+; ativa a grade do modo vigente sem limpar o desenho e poe o
+; cursor na linha/coluna do cursor de texto herdado (tetos da
+; grade). Preserva HL/DE/BC/AF.
+auto_act:
+        push hl
+        push de
+        push bc
+        push af
+        ld hl,($015b)           ; cursor de texto herdado
+        push hl
+        ld a,($015d)            ; LCNT = coluna herdada
+        push af
+        ld a,($0358)            ; GR/GR6 impar: colorido 2;
+        and 1                   ; HGR/HGR2 par: mono 1
+        inc a
+        or $80                  ; bit7 = auto
+        ld (ACTMODE),a
+        call activate
+        pop af                  ; coluna com teto da grade
+        ld hl,ncols
+        cp (hl)
+        jr c,aa_col
+        ld a,(hl)
+        dec a
+aa_col: ld (col),a
+        ld ($015d),a            ; LCNT/PRINT_COL acompanham
+        ld ($038e),a
+        pop hl                  ; linha = (cursor-$8000)/32
+        ld a,h
+        sub $80
+        add a,a
+        add a,a
+        add a,a                 ; paginas x 8 linhas
+        ld b,a
+        ld a,l
+        and $e0
+        rrca
+        rrca
+        rrca
+        rrca
+        rrca                    ; L/32
+        or b
+        ld hl,nlines            ; teto da grade (GR: 10)
+        cp (hl)
+        jr c,aa_row
+        ld a,(hl)
+        dec a
+aa_row: ld (row),a
+        pop af
+        pop bc
+        pop de
+        pop hl
+        ret
+
+; gr_chk: comando grafico (A=modo, HL=texto). Modo auto:
+; desativa e entra limpo (a proxima saida reativa na grade
+; nova). COLUMN explicito: nao mexe, o $D4AC da ?TI como
+; antes. Sem modo/auto: cursor da ROM apontado p/ um RET do
+; banco 0 (@STUB_RET@), sem byte fantasma sobre o desenho.
+; Sai p/ $D4AC.
+gr_chk:
+        push af                 ; modo grafico
+        ld a,(MODE)
+        or a
+        jr z,gr_ptrs            ; sem modo: so os ponteiros
+        ld a,(ACTMODE)
+        or a
+        jp p,gr_tail            ; COLUMN explicito: ?TI no $D4AC
+        call deactivate         ; auto: sai da grade, preserva HL
+gr_ptrs:
+        push hl
+        ld hl,@STUB_RET@
+        ld ($00f7),hl           ; show/hide do cursor = RET banco 0
+        ld ($00f9),hl
+        pop hl
+gr_tail:
+        pop af
+        ld bc,$d4ac             ; GR comum via gate_tail
+        push bc
+        jp $ffd5
+
 ; vtab: PRINT VTAB(E), E=linha 0..linhas-1; fora, $DEF6 (?PI).
 ; Entrada com HL=texto, pilha [retorno PRINT]; sai p/ $E120.
+; MODE=0 em grafico: ativa a grade antes (auto_act); em TEXT,
+; delega p/ o VTAB original (0..15, sem fantasma de cursor).
 vtab:
+        ld a,(MODE)
+        or a
+        jr nz,vtab_body
+        ld a,($0358)
+        or a
+        jr z,vtab_orig          ; TEXT: VTAB original
+        call auto_act           ; grafico: grade sem limpar
+vtab_body:
         ld a,(nlines)
         dec a                   ; ultima linha valida
         cp e
-        jp c,cb_DEF6              ; E > ultima: erro
+        jr nc,vtab_ok
+        ld bc,$def6             ; ?PI via gate_tail
+        push bc
+        jp $ffd5
+vtab_ok:
         call cursor_hide        ; preserva HL
         ld a,e
         ld (row),a
-        jp cb_E120
+        ld bc,$e120             ; continuacao PRINT via gate_tail
+        push bc
+        jp $ffd5
+vtab_orig:                      ; TEXT sem modo: VTAB da ROM
+        ld b,e
+        call cb_E127              ; VTAB_CHECK (0..15)
+        jp cb_E13E
 
 ; sync_col: PRINT_COL/LCNT acompanham a coluna da grade
 sync_col:
@@ -487,6 +602,14 @@ sync_col:
 ; 26 limpa, 30 canto, 127 apaga a esquerda, ESC '=' linha coluna
 ; posiciona. Os demais controles sao ignorados (sem glifo; terminal).
 putchar_print:
+        ld a,(MODE)
+        or a
+        jr nz,pp_body
+        ld a,($0358)
+        or a
+        jr z,pp_orig            ; TEXT sem modo: PUTCHAR da ROM
+        call auto_act           ; grafico: grade sem limpar
+pp_body:
         push hl
         push de
         push bc
@@ -511,7 +634,7 @@ pp_dispatch:
         cp 11
         jr z,pp_up
         cp 12
-        jr z,pp_right
+        jp z,pp_right
         cp 13
         jp z,pp_cr
         cp 14
@@ -531,6 +654,11 @@ pp_done:
         pop de
         pop hl
         ret
+pp_orig:                        ; TEXT sem modo: PUTCHAR original
+        push hl
+        push de
+        push bc
+        jp cb_C89A
 pp_esc:
         ld a,c
         and $7f                 ; FAC_INV pode ter posto bit7 no '='
@@ -761,6 +889,130 @@ font:
         defb $20,$4e,$c2,$44,$4e,$20,$44,$24,$34,$24,$24,$44,$00,$00,$06
         defb $0c,$00,$00
 
+; ===== B_EXT faixa texto $30-$34 (extensao so da ROM B) =====
+; Despachante no banco 1, stub $C14E no banco 0. Mesma
+; semantica dos comandos COLUMN 80/COLUMN 32/TEXT do BASIC
+; (residente col80/col32/text_stub), sem parar o BASIC:
+; A=status (0 ok, 3 sem modo COLUMN ativo, 6 argumento
+; invalido). Destroi AF/BC/DE/HL salvo saidas; IX/IY e
+; sombra preservados. Estado compartilhado: MODE $006E,
+; ACTMODE, grade/cursor do estado $019B-$01A4.
+tx_bext:                        ; A=$30-$34
+        cp $30
+        jr z,tx_bx_col80
+        cp $31
+        jr z,tx_bx_col32
+        cp $32
+        jr z,tx_bx_off
+        cp $33
+        jr z,tx_bx_curget
+        cp $34
+        jr z,tx_bx_curset
+        ld a,6
+        ret
+; $30 COLUMN 80 (mono 64x32): ja mono = nada.
+tx_bx_col80:
+        ld a,(MODE)
+        dec a
+        jr z,tx_bx_ok           ; ja mono
+        ld a,1
+        ld (ACTMODE),a
+        call activate
+        jr tx_bx_ok
+; $31 COLUMN 32 (colorido 32 colunas): ja colorido = nada;
+; do mono desativa, entra GR6 e ativa colorido; fora de
+; modo, em GR/GR6 ativa colorido e em TEXT/HGR segue o
+; caminho original do COLUMN 32 ($D50D: trava/destrava
+; graficos + HOME, sem ativar grade).
+tx_bx_col32:
+        ld a,(MODE)
+        dec a
+        jr z,tx_bx_c32mono
+        dec a
+        jr z,tx_bx_ok           ; ja colorido
+        ld a,($0358)            ; GFX_MODE
+        rra
+        jr nc,tx_bx_c32orig     ; TEXT/HGR: A=GFX>>1 p/ o $D50D
+        ld a,2                  ; GR/GR6: colorido
+        ld (ACTMODE),a
+        call activate
+        jr tx_bx_ok
+tx_bx_c32orig:
+        call cb_D50D              ; callback banco 0 (A preservado)
+        jr tx_bx_ok
+tx_bx_c32mono:
+        call deactivate
+        ld hl,@STUB_RET@         ; GR6 sem fantasma de cursor
+        ld ($00f7),hl            ; (gr_chk e tail p/ o BASIC;
+        ld ($00f9),hl            ; aqui precisa voltar)
+        ld hl,MODE               ; texto vazio (MODE=0)
+        ld a,3
+        call cb_D4AC               ; GR6 comum, com retorno
+        ld a,2
+        ld (ACTMODE),a
+        call activate
+        jr tx_bx_ok
+; $32 desligar: volta ao TEXT (deactivate: MODE=0,
+; GFX_MODE=TEXT, DLNG=32, WIDTH_CUR=255), sem limpar a
+; VRAM nem fazer HOME (o comando TEXT do BASIC completa).
+; Ja desligado = nada, sucesso.
+tx_bx_off:
+        ld a,(MODE)
+        or a
+        jr z,tx_bx_ok
+        call deactivate
+tx_bx_ok:
+        xor a
+        ret
+; $33 cursor ler: B=linha, C=coluna, D=linhas, E=colunas
+; da grade ativa. Sem COLUMN ativo: A=3.
+tx_bx_curget:
+        ld a,(MODE)
+        or a
+        jr z,tx_bx_nomode
+        ld a,(row)
+        ld b,a
+        ld a,(col)
+        ld c,a
+        ld a,(nlines)
+        ld d,a
+        ld a,(ncols)
+        ld e,a
+        xor a
+        ret
+; $34 cursor posicionar: B=linha, C=coluna (0-based, dentro
+; da grade; fora: A=6 sem mover). Esconde o cursor antes e
+; mostra depois na celula nova; PRINT_COL/LCNT acompanham.
+tx_bx_curset:
+        ld a,(MODE)
+        or a
+        jr z,tx_bx_nomode
+        ld a,(nlines)
+        dec a
+        cp b
+        jr c,tx_bx_bad          ; linha >= linhas
+        ld a,(ncols)
+        dec a
+        cp c
+        jr c,tx_bx_bad          ; coluna >= colunas
+        push bc
+        call cursor_hide
+        pop bc
+        ld a,b
+        ld (row),a
+        ld a,c
+        ld (col),a
+        call sync_col
+        call cursor_show
+        xor a
+        ret
+tx_bx_nomode:
+        ld a,3
+        ret
+tx_bx_bad:
+        ld a,6
+        ret
+
 ; estado em RAM de sistema $019B-$01A4 (sem baixar o himem)
 state    equ $019B
 col      equ $019B
@@ -784,6 +1036,10 @@ cb_C0E9:
         call gate_b0
         defw $C0E9
         ret
+cb_C89A:
+        call gate_b0
+        defw $C89A
+        ret
 cb_CB1D:
         call gate_b0
         defw $CB1D
@@ -792,11 +1048,19 @@ cb_CB2D:
         call gate_b0
         defw $CB2D
         ret
-cb_DEF6:
+cb_D4AC:
         call gate_b0
-        defw $DEF6
+        defw $D4AC
         ret
-cb_E120:
+cb_D50D:
         call gate_b0
-        defw $E120
+        defw $D50D
+        ret
+cb_E127:
+        call gate_b0
+        defw $E127
+        ret
+cb_E13E:
+        call gate_b0
+        defw $E13E
         ret

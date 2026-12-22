@@ -81,21 +81,21 @@ medidas) e estão sinalizados quando a informação é parcial.
 
 Os exemplos e comportamentos descritos seguem a ROM MC-1000B paginada
 na EEPROM de 64 KiB da PL48 (27C512/W27C512/SST27SF512, imagem
-`pl48-27c512.bin`, CRC32 `0a95fdd2`, para o cristal UART de
+`pl48-27c512.bin`, CRC32 `3a025bef`, para o cristal UART de
 1,8432 MHz): banco 0 principal com `DEBUG` e os 6 vetores avulsos
-(CRC32 `f72f6257`), banco 1 com E/S Centronics/RS-232/PS/2, os
+(CRC32 `7480df51`), banco 1 com E/S Centronics/RS-232/PS/2, os
 tokens novos `$E0`–`$EC`, o despachante `B_EXT` e o bootstrap SD
-(`866d7183`), banco 2 driver SD + texto `COLUMN` (`49dc94ed`) e
+(`af548a9c`), banco 2 driver SD + texto `COLUMN` (`46610326`) e
 banco 3 inteiros `CLEAR2` e inteiros de 32 bits do `B_EXT`
 (`1a076367`), com o bloco comum `$FF9F–$FFFF` idêntico nos quatro
-e 27.901 bytes livres nos bancos 1–3 (10.462 + 4.669 + 12.770).
+e 27.696 bytes livres nos bancos 1–3 (10.462 + 4.464 + 12.770).
 Para a placa rev C, de cristal UART de 11,0592 MHz, a imagem é
-`pl48-rom-b.bin`, CRC32 `5ca334b2` (bancos `7e9655b7`, `b0627fa5`,
-`49dc94ed`, `1a076367`; livres 10.456 no banco 1) — as imagens não
+`pl48-rom-b.bin`, CRC32 `6c34928f` (bancos `fd39e8b1`, `995b84ba`,
+`46610326`, `1a076367`; livres 10.456 no banco 1) — as imagens não
 se misturam, e o comportamento do BASIC é o mesmo nas duas. No banco 0,
 as rotinas internas enxutadas no lugar (float, IRQ ociosa, despacho,
 `SHAPE`/colisão, `CIRCLE`, limpeza gráfica e limpa-tela/scroll) deixam
-117 bytes de folga conhecida, sem mudança de sintaxe nem de
+107 bytes de folga conhecida, sem mudança de sintaxe nem de
 comportamento dos comandos; os bancos 1–3 seguem como descritos. A expansão PL48 tem 48 KiB de RAM e o controlador
 CH376; o cartão guarda só arquivos do usuário. Se algo aqui
 divergir do que a máquina mostrar, a máquina vence — e vale anotar a
@@ -624,14 +624,24 @@ Cláusulas dentro do `PRINT`: `TAB(n)` (coluna, 1-based; `TAB(0)` dá
 fora da VRAM; agora põe o X na linha 12, preservando a coluna.
 Detalhes no Capítulo 17.
 
-**Atenção:** em modo gráfico, `PRINT` escreve códigos de texto na VRAM
-gráfica (não há janela de texto reservada, nem no `GR6`). Para
-imprimir texto legível, volte com `TEXT`.
+**PRINT em modo gráfico:** o texto é residente, então `PRINT` em
+`GR`/`GR6`/`HGR`/`HGR2` escreve texto legível numa grade sobre a
+tela gráfica — 32×10 no `GR`, 32×32 no `GR6`, 64×32 no
+`HGR`/`HGR2` — sem `COLUMN` prévio, com o mesmo cursor, quebra,
+rolagem, `TAB`/`SPC`/`VTAB`, zonas, `INVERSE`/`NORMAL` e cores do
+modo de texto, sem apagar o desenho fora da grade e sem travar os
+comandos gráficos (`PLOT`/`CIRCLE` seguem desenhando sobre o texto;
+um novo comando gráfico desativa a grade e a próxima saída a reativa
+no modo novo). O cursor nasce na linha/coluna herdadas do cursor de
+texto. `INPUT` e mensagens de erro também saem legíveis na grade.
+`PRINT` para arquivo (`PR#3`) não ativa a grade da tela.
 
 ### HOME, RUN, NEW
 
-- `HOME` limpa a tela de texto e põe o cursor no canto superior
-  esquerdo. Funciona direto e em programa.
+- `HOME` limpa a tela e põe o cursor no canto superior esquerdo.
+  Funciona direto e em programa. Em modo gráfico, limpa a tela
+  gráfica e o cursor volta ao canto **sem sair do modo gráfico**;
+  `PLOT` depois do `HOME` desenha visível, como antes dele.
 - `RUN` executa do início; `RUN 30` executa a partir da linha 30.
   `RUN` limpa variáveis antes.
 - `NEW` apaga programa, variáveis, arrays e `DEF FN` e reinicia a
@@ -1174,8 +1184,9 @@ própria ainda pede `DI` para ser atômica).
 `GR6` e `HGR2` são **NOVOS**. Entrar em modo gráfico limpa a tela (com
 a cor 0, nos coloridos); `TEXT` volta ao texto. Origem (0,0) no canto
 superior esquerdo, x para a direita, y para baixo. Não há janela de
-texto reservada: `PRINT` em modo gráfico escreve códigos de texto na
-VRAM gráfica. Não existe `SCRN` nesta ROM.
+texto reservada: `PRINT` em modo gráfico escreve texto legível na
+grade sobre o desenho, sem `COLUMN` prévio (Capítulo 6); `HOME` em
+gráfico limpa a tela sem sair do modo. Não existe `SCRN` nesta ROM.
 
 > **Divergência do manual original:** um trecho dele fala em tela de
 
@@ -2090,7 +2101,7 @@ Continua valendo o desenho original: só paridade por byte.
 | `$8000`–`$97FF` | VRAM (6 KiB), quando a porta de vídeo seleciona vídeo |
 | `$A000`–`$BFFF` | RAM de expansão livre para programa/variáveis (himem no topo) |
 | `$C000`–`$FFFF` | ROM paginada de 64 KiB: banco 0 principal com `DEBUG`, banco 1 E/S Centronics/RS-232/PS/2 + tokens novos +
-bootstrap SD, banco 2 driver SD + texto `COLUMN`, banco 3 inteiros `CLEAR2`, bloco comum `$FF9F`–`$FFFF` idêntico nos quatro; 27.901 bytes livres nos bancos 1–3 |
+bootstrap SD, banco 2 driver SD + texto `COLUMN`, banco 3 inteiros `CLEAR2`, bloco comum `$FF9F`–`$FFFF` idêntico nos quatro; 27.696 bytes livres nos bancos 1–3 |
 
 Com a PL48 são 48 KiB de RAM e o banner mostra `47386 BYTES`. O mapa
 detalhado do manual original é imagem na transcrição; o resumo acima
@@ -3569,8 +3580,8 @@ Exemplo:
 ### GR6 — NOVO
 
 Modo gráfico colorido 128×192, 4 cores, limpa a tela com a cor 0.
-x 0–127, y 0–191. `PRINT` escreve na VRAM gráfica; volte com `TEXT`
-para texto.
+x 0–127, y 0–191. `PRINT` escreve texto legível na grade 32×32
+sobre o desenho; `TEXT` volta ao modo de texto.
 
 Exemplo:
 
@@ -4575,7 +4586,7 @@ para `PRINT`, `FORMAT` e `EXISTS`.
   `DEBUG` é integral no banco 0, E/S, tokens novos, despachante
   `B_EXT` e bootstrap SD moram no banco 1, driver SD + texto
   `COLUMN` no banco 2 e inteiros `CLEAR2`/32 bits no banco 3, com o
-  bloco comum `$FF9F`–`$FFFF` idêntico nos quatro e 27.901 bytes
+  bloco comum `$FF9F`–`$FFFF` idêntico nos quatro e 27.696 bytes
   livres nos bancos 1–3. Escrever direto na porta `$0A` fora do
   gate troca a ROM debaixo do código em execução.
 - Com inteiros ativos, `POKE` nos vetores `$0070`–`$00CB` ou no
@@ -4591,16 +4602,16 @@ para `PRINT`, `FORMAT` e `EXISTS`.
 ### Esta ROM, em resumo
 
 Imagem `pl48-27c512.bin` (64 KiB, 4 bancos de 16 KiB, CRC32
-`0a95fdd2`, cristal UART de 1,8432 MHz; por banco: `f72f6257`,
-`866d7183`, `49dc94ed`, `1a076367`): banco 0 principal com `DEBUG`
+`3a025bef`, cristal UART de 1,8432 MHz; por banco: `7480df51`,
+`af548a9c`, `46610326`, `1a076367`): banco 0 principal com `DEBUG`
 integral e os 6 vetores avulsos, banco 1 E/S
 Centronics/RS-232/PS/2 + tokens novos `$E0`–`$EC` + despachante
 `B_EXT` + bootstrap SD, banco 2 driver SD + texto `COLUMN` e banco
 3 inteiros `CLEAR2`/32 bits, com o bloco comum `$FF9F`–`$FFFF`
-idêntico nos quatro e 27.901 bytes livres nos bancos 1–3
-(10.462 + 4.669 + 12.770). Para a placa rev C (11,0592 MHz), a
-imagem é `pl48-rom-b.bin`, CRC32 `5ca334b2` (bancos `7e9655b7`,
-`b0627fa5`, `49dc94ed`, `1a076367`).
+idêntico nos quatro e 27.696 bytes livres nos bancos 1–3
+(10.462 + 4.464 + 12.770). Para a placa rev C (11,0592 MHz), a
+imagem é `pl48-rom-b.bin`, CRC32 `6c34928f` (bancos `fd39e8b1`,
+`995b84ba`, `46610326`, `1a076367`).
 Com a PL48 conectada são sempre 48 KiB de RAM, banner
 `MC-1000B CCE COLOR COMPUTER` e `47386 BYTES`; `FRE(0)` sem programa
 vale 47.382 no boot/`COLUMN`/SD e 47.370 com `CLEAR2`. Cartão SD por

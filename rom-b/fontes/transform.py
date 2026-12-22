@@ -43,7 +43,7 @@ s = read('driver_orig.asm')
 # remove cabecalho/instalador PIC/install_final ate drv_dispatch
 s = cut(s, '        org DRV_BASE', 'drv_dispatch:')
 s = s.replace('DRV_BASE equ $A000\nDRV_HIMEM equ $9FFF\nIOBUF_SZ equ 80',
-              'IOBUF_SZ equ 16                 ; buffer de escrita por slot')
+              'IOBUF_SZ equ 14                 ; buffer de escrita por slot')
 # equs de contexto/estado novos
 s = re.sub(r'SAV_HL.*?disp_sp.*?\n', '', s, flags=re.S)
 s = s.replace('gate_b0 equ $FF9F', '''disp_text equ $00CE
@@ -65,8 +65,11 @@ s = cut(s, '; ===== payload CLEAR2/COLUMN do SD', '; ===== estado e buffers ====
 # estado: defs/defb/defw finais viram EQU em RAM de sistema
 state = '''
 ; ===== estado em RAM de sistema (sem baixar o himem) =====
-; file2 $0040-$0065, file_size $0066, in_tmp $006A (pagina zero livre)
-; NAMEBUF $01A5, cwd_path $01B2, file1 $01D5 (area livre $019B-$01FC)
+; file2 $0040-$0063, file_size $0066, in_tmp $006A (pagina zero livre)
+; NAMEBUF $01A5, cwd_path $01B2, contador de bytes alto
+; $01D5/$01D6 (PEEK 469/470, zerado no boot das ROMs A e B),
+; file1 $01D7 (area livre $019B-$01FC; buffer de escrita de
+; 14 B liberou os 2 B do contador)
 ; IOBUF $0280 (buffer de linha do editor, transiente), vars $00DC-$00EF
 xfer_dir   equ $006F
 star_flag  equ xfer_dir
@@ -87,14 +90,46 @@ file_size  equ $0066
 IOBUF      equ $0280
 NAMEBUF    equ $01A5
 cwd_path   equ $01B2
-file1      equ $01D5
+file1      equ $01D7
 file2      equ $0040
+fre_mode   equ $00DF
+fre_err    equ $00E0
+fre_cur    equ $00E1
+fre_count  equ $00E2
+fre_plen   equ $00E6
+fre_frame  equ $00E8
+fre_tmp    equ $00EB
+fre_seq    equ $00EF
+SDCOUNT2   equ $01D5
+SDCOUNT3   equ $01D6
+op_desc    equ $00E4
+op_code    equ $00DF
+op_res     equ $00E0
+op_cur     equ $00E1
+op_seq     equ $00E6
+op_flags   equ $00E7
+op_frame   equ $00E9
+op_tmp     equ $00EB
+op_tmp2    equ $00ED
+op_size    equ $0066
+mc_pat     equ $02A0
+mc_str     equ $02A2
+mc_plen    equ $02A4
+mc_slen    equ $02A5
+mc_p       equ $02A6
+mc_s       equ $02A7
+mc_star_p  equ $02A8
+mc_star_s  equ $02A9
+mc_width   equ $02AA
+op_dotflag equ $02AB
+op_extlen  equ $02AC
+op_frame2  equ $02AD
 '''
 s = cut(s, '; ===== estado e buffers =====', 'drv_end:')
 s = s.replace('drv_end:', state + 'drv_end:')
 s = s.replace('in_tmp:    defb 0\n','')
 s = s.replace('F_BUF    equ 22                 ; buffer de escrita (80 B)\nFILE_SZ  equ 102',
-              'F_BUF    equ 22                 ; buffer de escrita (16 B)\nFILE_SZ  equ 38')
+              'F_BUF    equ 22                 ; buffer de escrita (14 B)\nFILE_SZ  equ 36')
 s = s.replace('cp IOBUF_SZ', 'cp IOBUF_SZ')
 # org + gate equ
 s = s.replace('drv_dispatch:',
@@ -118,15 +153,32 @@ s = _re.sub(r'^; SDDRV\.BIN.*?como o CLEAR2\.\n', """; Driver CH376 (SD/FAT) inc
 ; PR#3/PR#4 = dois arquivos SD simultaneos (PR#0 tela,
 ; PR#1 impressora, PR#2 tela+impressora, PR#5 serial
 ; RS-232): SAVE "NOME" abre saida (PRINT/LIST gravam),
-; LOAD "NOME" abre leitura (INPUT le), EXIT fecha o
-; respectivo. Sem PR#3/PR#4/PR#5, SAVE/LOAD "NOME"
-; gravam/carregam o programa. Com PR#5, PRINT/LIST vao
-; p/ a serial e INPUT le dela (mesmo parser de campos);
-; SAVE/LOAD "NOME" nao operam (codigo 3, BASIC continua)
-; e EXIT so volta ao PR#0, sem fechar arquivo.
+; LOAD "NOME" abre leitura (INPUT le). EXIT [N]: sem
+; parametro fecha os dois arquivos e volta ao PR#0 sob
+; PR#3/PR#4/PR#5 (sob PR#0/1/2 e o warm reset, que tambem
+; fecha os dois); EXIT 0 fecha os dois sem warm, EXIT 3/4
+; fecha so o do PR#3/PR#4 (expressao numerica; ver cmd_exit).
+; Sem PR#3/PR#4/PR#5, SAVE/LOAD "NOME" gravam/carregam o
+; programa. Com PR#5, PRINT/LIST vao p/ a serial e INPUT le
+; dela (mesmo parser de campos); SAVE/LOAD "NOME" nao
+; operam (codigo 3, BASIC continua).
+; FRE(1)=arquivos no diretorio corrente, FRE(2)=slots
+; PR#3/PR#4 abertos (0..2, sem cartao), FRE(3)=bytes
+; livres, FRE(4)=arquivos recursivo; erro=-1 + PEEK(241).
+; FRE(0)/FRE("")/outros valores: historico exato.
+; B_EXT faixa SD $10-$20 (drv_bext): despachante unico so
+; da ROM B, stub $C14E no banco 0; slot 1/2 = PR#3/PR#4,
+; estado compartilhado com o BASIC. $21 KILL, $22 RENAME,
+; $23 COPY, $24 MOVE, $25 consulta LIST com filtro (sem
+; imprimir); comandos KILL/RENAME/COPY/MOVE (tokens
+; $E9-$EC) e LIST string com filtro */? ou nome exato
+; silencioso reusam os mesmos nucleos (op_*). Contador de
+; arquivos = PEEK(240) (LIST/FRE(1) gravam, FRE(5) le);
+; contador de bytes 32 bits = PEEK(242/243) +
+; PEEK(469/470) altos (LIST/FRE(3) gravam).
 ; Portas CH376: $08 dados, $09 comando/status, polling.
 """, s, flags=_re.S)
-# file1 ($01D5) e file2 ($0040) nao sao contiguos: slot_ix original
+# file1 ($01D7) e file2 ($0040) nao sao contiguos: slot_ix original
 # somava FILE_SZ ao file1 e o slot 2 caia na tabela de topicos
 # ($01FB), quebrando PR#4/dois arquivos.
 s = s.replace('''slot_ix:                        ; A=1/2 -> IX=arquivo; preserva BC/HL
@@ -392,7 +444,30 @@ blinkcnt equ $01A2
 ncols    equ $01A3
 nlines   equ $01A4
 end_routine:''')
-s, stubs = callbacks(s, keep=(0xFF9F,))
+# Saltos tail p/ o banco 0 nao podem passar pelo callback (frame
+# do gate na pilha): gate_tail descarta o frame e salta ao alvo
+# com a pilha do chamador (preserva AF/HL, destroi BC/DE).
+s = s.replace('''        pop af
+        jp $d4ac                ; GR comum da ROM''',
+'''        pop af
+        ld bc,$d4ac             ; GR comum via gate_tail
+        push bc
+        jp $ffd5''')
+s = s.replace('''        ld (row),a
+        jp $e120''',
+'''        ld (row),a
+        ld bc,$e120             ; continuacao PRINT via gate_tail
+        push bc
+        jp $ffd5''')
+s = s.replace('''        cp e
+        jp c,$def6              ; E > ultima: erro''',
+'''        cp e
+        jr nc,vtab_ok
+        ld bc,$def6             ; ?PI via gate_tail
+        push bc
+        jp $ffd5
+vtab_ok:''')
+s, stubs = callbacks(s, keep=(0xFF9F, 0xFFD5))
 s += stubs
 write('texto_inc.asm', s)
 print('texto_inc.asm', len(s.splitlines()), 'linhas')
@@ -742,6 +817,75 @@ ft_go:  ld bc,$D561
         exx
         jp @RET_CALLER@         ; gate_tail: banco 0, RET p/ $E3D3
                                 ; com a pilha original do despacho""")
+# gc_simple (string): $E7D8 manipula a pilha do GC (POP HL /
+# EX (SP),HL); com o frame do gate sobre ela, corrompe o retorno.
+# Descarta o frame via gate_tail e roda $E7D8 no banco 0 com a
+# pilha original do GC, retornando p/ $E7A7. AF (S=1) preservado.
+assert """        or a            ; S=1 p/ o RET P de $E7D8 (string)
+        jp $E7D8""" in s
+s = s.replace("""        or a            ; S=1 p/ o RET P de $E7D8 (string)
+        jp $E7D8""", """        or a            ; S=1 p/ o RET P de $E7D8 (string)
+        ld bc,$E7D8
+        push bc         ; alvo p/ o gate_tail
+        jp @RET_CALLER@ ; descarta frame do gate: $E7D8 no banco 0
+                                ; com a pilha original do GC""")
+# offset_scale: o original desempilha a base do array (POP BC);
+# com o frame do gate sobre a pilha, pegava o gate_ret como base
+# e o JP $E600 retornava no banco 3. Descarta o frame, replica
+# $E600 (DE=elemento, HL=($03B1)) e volta ao chamador no banco 0
+# via gate_tail. AF/BC principais preservados.
+assert """offset_scale:           ; em $E5FC, HL indice, pilha base
+        push af
+        add hl,hl
+        ld a,(TYPE)
+        cp 2
+        jr z,os_done
+        add hl,hl
+os_done:
+        pop af
+        pop bc
+        add hl,bc
+        jp $E600""" in s
+s = s.replace("""offset_scale:           ; em $E5FC, HL indice, pilha base
+        push af
+        add hl,hl
+        ld a,(TYPE)
+        cp 2
+        jr z,os_done
+        add hl,hl
+os_done:
+        pop af
+        pop bc
+        add hl,bc
+        jp $E600""", """offset_scale:           ; em $E5FC, HL indice, pilha base
+        inc sp
+        inc sp
+        inc sp
+        inc sp
+        inc sp
+        inc sp                  ; descarta frame do gate
+        push af
+        add hl,hl
+        ld a,(TYPE)
+        cp 2
+        jr z,os_done
+        add hl,hl
+os_done:
+        pop af
+        pop bc                  ; base do array
+        add hl,bc
+        ex de,hl                ; DE = elemento (como $E600)
+        ld hl,($03B1)           ; texto (como $E600)
+        exx
+        pop bc                  ; retorno do chamador (banco 0)
+        push bc                 ; dummy x3 p/ gate_tail
+        push bc
+        push bc
+        push bc                 ; alvo
+        ld bc,@RET_CALLER@      ; gate_tail
+        push bc
+        exx
+        ret                     ; gate_tail -> chamador no banco 0""")
 s, stubs = callbacks(s, keep=(0xFF9F,))
 s += '''
 ; ativacao: copia vetores p/ $0070 (stubs residentes banco 0)

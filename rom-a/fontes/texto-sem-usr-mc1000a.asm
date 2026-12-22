@@ -19,6 +19,7 @@
 ; Entradas fixas (integracao ROM MC-1000A coluna-sem-usr):
 ;   BASE install   BASE+3 deactivate   BASE+6 activate
 ;   BASE+9 putchar PRINT (C=char, preserva tudo)   BASE+12 VTAB
+;   BASE+15 gr_chk (A=modo grafico, HL=texto; sai p/ $D4AC)
 ; (HOME no modo ativo: o residente manda CHR$(26) ao putchar.)
 ; activate le ACTMODE $00D7 (posto pelo residente): 2 = colorido
 ; (pre-condicao GR/GR6 ativo; preserva modo grafico/porta/paleta;
@@ -27,6 +28,16 @@
 ; 2 (colorido), DLNG/WIDTH_CUR da grade (64/32), $000F=1 (trava
 ; GR/GR6/HGR/HGR2 com ?TI; PLOT/CIRCLE desenham sobre o texto),
 ; LCNT=0, limpa com o fundo vigente, cursor no canto, preserva HL.
+; ACTMODE com bit7 (auto, PRINT/HOME/VTAB em grafico sem COLUMN):
+; nao limpa o desenho, nao trava os comandos graficos ($000F=0),
+; preserva porta/GFX_MODE (HGR2 continua verde) e o cursor da
+; grade nasce na linha/coluna do cursor de texto herdado. Quem
+; ativa e o proprio putchar/vtab com MODE=0 e GFX_MODE != 0; em
+; TEXT (GFX_MODE=0) delegam p/ a ROM, comportamento original.
+; gr_chk: comando grafico com modo auto desativa antes de entrar
+; (a proxima saida reativa na grade do modo novo); com COLUMN
+; explicito nao mexe e o $D4AC da ?TI, como antes; sem modo,
+; aponta o cursor da ROM p/ um RET (sem byte fantasma no grafico).
 ; deactivate: MODE=0, $000F=0, GFX_MODE=TEXT, DLNG=32,
 ; WIDTH_CUR=255, preserva HL. Nao toca no primario nem no USR.
 ; install: JOBM/cursor/estado, MODE=0; activate chama install.
@@ -50,12 +61,13 @@
 ; =====================================================================
 MODE    equ $00db               ; flag RAM: 0 nenhum 1 mono 2 colorido
 ACTMODE equ $00d7               ; residente: 1 mono, 2 colorido
-        org $326a
+        org $31c2
         jp install
         jp deactivate
         jp activate
         jp putchar_print
         jp vtab
+        jp gr_chk
 
 ; --- instalador ------------------------------------------------------
 ; So JOBM/cursor/estado. Nao toca no vetor do primario ($008B) nem
@@ -140,11 +152,9 @@ row_down:                       ; desce uma linha, rolando no fim
         ld (row),a
         ret
 canto:                          ; Z = cursor no canto (col=0,row=0)
-        ld a,(col)
-        or a
-        ret nz
-        ld a,(row)
-        or a
+        ld hl,(col)             ; col/row adjacentes no estado
+        ld a,h
+        or l
         ret
 left_erase:                     ; recua e apaga (drawinv ja posto;
         call left_core          ; chamador garante fora do canto)
@@ -183,15 +193,14 @@ esc_char:
         ret
 pc_esc_eq:
         ld a,2
-        ld (esc),a
-        or a                    ; carry=0: consumido
-        ret
+        jr esc_store
 pc_esc_row:
         ld a,c
         ld (escrow),a
         ld a,3
+esc_store:
         ld (esc),a
-        or a
+        or a                    ; carry=0: consumido
         ret
 pc_esc_col:                     ; C=coluna; escrow = linha
         ld b,c
@@ -446,15 +455,20 @@ activate:
         push hl
         call install
         ld a,(ACTMODE)
+        and $7f                 ; bit7 = auto (sem limpar/travar)
         cp 2
         jr z,act_color
         ld a,1
         ld (MODE),a
+        ld a,(ACTMODE)
+        or a
+        jp m,act_mono64         ; auto: preserva GFX/porta (HGR2)
         ld a,2
         ld ($0358),a            ; GFX_MODE = HGR
         ld a,$9f
         ld ($00f5),a            ; sombra porta $80 = HGR preto/branco
         out ($80),a
+act_mono64:
         ld a,64                 ; DLNG/WIDTH da grade mono
         jr act_common
 act_color:                      ; A = ACTMODE = 2
@@ -471,14 +485,19 @@ act_common:
         ld l,a
         ld h,0
         ld ($0113),hl           ; DLNG (editor salta a grade)
-        ld a,1
-        ld ($000f),a            ; trava graficos c/ ?TI
+        ld a,(ACTMODE)
+        rla                     ; carry = auto
+        sbc a,a                 ; auto $ff, explicito $00
+        inc a                   ; auto $000F=0, explicito trava ?TI
+        ld ($000f),a
         xor a                   ; INVERSE_FLAG preservado: se o
         ld ($038e),a            ; INVERSE estava ligado, entra invertido
-        ld ($015d),a            ; LCNT = 0
+        ld ($015d),a            ; LCNT = 0 (auto: auto_act repoe)
         call set_geom
-        call clear_home         ; JOBM/cursor: install ja pos
-        pop hl
+        ld a,(ACTMODE)
+        or a
+        call p,clear_home       ; explicito limpa; auto preserva
+        pop hl                  ; o desenho (JOBM: install ja pos)
         ret
 
 ; deactivate: volta ao texto 32 colunas (TEXT e COLUMN 32 fora de
@@ -506,9 +525,99 @@ clear_home:                     ; esconde cursor, limpa, canto
         call vram_hide
         jp home
 
+; auto_act: MODE=0 em grafico (PRINT/HOME/VTAB sem COLUMN):
+; ativa a grade do modo vigente sem limpar o desenho e poe o
+; cursor na linha/coluna do cursor de texto herdado (tetos da
+; grade). Preserva HL/DE/BC/AF.
+auto_act:
+        push hl
+        push de
+        push bc
+        push af
+        ld hl,($015b)           ; cursor de texto herdado
+        push hl
+        ld a,($015d)            ; LCNT = coluna herdada
+        push af
+        ld a,($0358)            ; GR/GR6 impar: colorido 2;
+        and 1                   ; HGR/HGR2 par: mono 1
+        inc a
+        or $80                  ; bit7 = auto
+        ld (ACTMODE),a
+        call activate
+        pop af                  ; coluna com teto da grade
+        ld hl,ncols
+        cp (hl)
+        jr c,aa_col
+        ld a,(hl)
+        dec a
+aa_col: ld (col),a
+        ld ($015d),a            ; LCNT/PRINT_COL acompanham
+        ld ($038e),a
+        pop hl                  ; linha = (cursor-$8000)/32
+        ld a,h
+        sub $80
+        add a,a
+        add a,a
+        add a,a                 ; paginas x 8 linhas
+        ld b,a
+        ld a,l
+        and $e0
+        rrca
+        rrca
+        rrca
+        rrca
+        rrca                    ; L/32
+        or b
+        ld hl,nlines            ; teto da grade (GR: 10)
+        cp (hl)
+        jr c,aa_row
+        ld a,(hl)
+        dec a
+aa_row: ld (row),a
+        pop af
+        pop bc
+        pop de
+        pop hl
+        ret
+
+; gr_chk: comando grafico (A=modo, HL=texto) com o payload
+; carregado. Modo auto: desativa e entra limpo (a proxima saida
+; reativa na grade nova). COLUMN explicito: nao mexe, o $D4AC
+; da ?TI como antes. Sem modo/auto: cursor da ROM apontado p/
+; um RET, sem byte fantasma sobre o desenho. Sai p/ $D4AC.
+gr_chk:
+        push af                 ; modo grafico
+        ld a,(MODE)
+        or a
+        jr z,gr_ptrs            ; sem modo: so os ponteiros
+        ld a,(ACTMODE)
+        or a
+        jp p,gr_tail            ; COLUMN explicito: ?TI no $D4AC
+        call deactivate         ; auto: sai da grade, preserva HL
+gr_ptrs:
+        push hl
+        ld hl,gr_ret
+        ld ($00f7),hl           ; show/hide do cursor = RET
+        ld ($00f9),hl
+        pop hl
+gr_tail:
+        pop af
+        jp $d4ac                ; GR comum da ROM
+gr_ret: ret
+
 ; vtab: PRINT VTAB(E), E=linha 0..linhas-1; fora, $DEF6 (?PI).
 ; Entrada com HL=texto, pilha [retorno PRINT]; sai p/ $E120.
+; MODE=0 em grafico: ativa a grade antes (auto_act); em TEXT,
+; delega p/ o VTAB original (0..15, sem fantasma de cursor).
 vtab:
+        ld a,(MODE)
+        or a
+        jr nz,vtab_body
+        ld a,($0358)
+        or a
+        jr z,vtab_orig          ; TEXT: VTAB original
+        call auto_act           ; grafico: grade sem limpar
+vtab_body:
         ld a,(nlines)
         dec a                   ; ultima linha valida
         cp e
@@ -517,6 +626,10 @@ vtab:
         ld a,e
         ld (row),a
         jp $e120
+vtab_orig:                      ; TEXT sem modo: VTAB da ROM
+        ld b,e
+        call $e127              ; VTAB_CHECK (0..15)
+        jp $e13e
 
 ; sync_col: PRINT_COL/LCNT acompanham a coluna da grade
 sync_col:
@@ -532,6 +645,14 @@ sync_col:
 ; 26 limpa, 30 canto, 127 apaga a esquerda, ESC '=' linha coluna
 ; posiciona. Os demais controles sao ignorados (sem glifo; terminal).
 putchar_print:
+        ld a,(MODE)
+        or a
+        jr nz,pp_body
+        ld a,($0358)
+        or a
+        jr z,pp_orig            ; TEXT sem modo: PUTCHAR da ROM
+        call auto_act           ; grafico: grade sem limpar
+pp_body:
         push hl
         push de
         push bc
@@ -556,7 +677,7 @@ pp_dispatch:
         cp 11
         jr z,pp_up
         cp 12
-        jr z,pp_right
+        jp z,pp_right
         cp 13
         jp z,pp_cr
         cp 14
@@ -576,6 +697,11 @@ pp_done:
         pop de
         pop hl
         ret
+pp_orig:                        ; TEXT sem modo: corpo original
+        push hl                 ; (o $C89A empilha AF e preserva
+        push de                 ; HL/DE/BC/AF, como o stub da ROM)
+        push bc
+        jp $c89a
 pp_esc:
         ld a,c
         and $7f                 ; FAC_INV pode ter posto bit7 no '='
@@ -805,7 +931,7 @@ font:
         defb $a4,$66,$00,$00,$9a,$9a,$ba,$d4,$00,$00,$aa,$a4,$64,$2a,$c0
         defb $20,$4e,$c2,$44,$4e,$20,$44,$24,$34,$24,$24,$44,$00,$00,$06
         defb $0c,$00,$00
-
+        defs 1,0               ; pad ate o magic fixo
 magic:  defb 'I','A'           ; magico p/ validacao do loader ROM
 cksum:  defw 0                  ; build.py: soma16 do prefixo validado == 0
 ; --- estado (FORA do checksum: mutavel; loader valida codigo+fonte)

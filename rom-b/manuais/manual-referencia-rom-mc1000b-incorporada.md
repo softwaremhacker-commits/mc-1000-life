@@ -21,8 +21,8 @@ E/S `$0A` (latch de 2 bits) através do **bloco comum `$FF9F–$FFFF`
 quatro bancos**:
 
 - **banco 0** — ROM principal, com o monitor `DEBUG` integral, o
-  residente (782 de 820 bytes fragmentados, folga 38 no residente e
-  117 bytes de folga conhecida no banco, com as rotinas internas de
+  residente (795 de 857 bytes fragmentados, folga 62 no residente e
+  107 bytes de folga conhecida no banco, com as rotinas internas de
   float, IRQ ociosa, despacho, `SHAPE`/colisão, `CIRCLE`, limpeza
   gráfica e limpa-tela/scroll enxutadas no lugar), os 6 vetores
   avulsos de salto e o stub `B_EXT` em `$C14E`;
@@ -34,7 +34,7 @@ quatro bancos**:
 - **banco 2** — driver SD/CH376 (9.985 bytes, com
   `FRE(1)`–`FRE(5)`, `KILL`/`RENAME`/`COPY`/`MOVE`, LIST com
   filtro, `EXIT [N]` e faixa SD do `B_EXT`) + texto `COLUMN`
-  (1.633 bytes); livres 4.669 bytes;
+  (1.838 bytes); livres 4.464 bytes;
 - **banco 3** — inteiros exatos `CLEAR2` + inteiros de 32 bits do
   `B_EXT`; livres 12.770 bytes.
 
@@ -51,8 +51,8 @@ operações SD fica em `PEEK(240)`/`PEEK(241)` e no contador de
 bytes de 32 bits `PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)`.
 Para linguagem de máquina, os 6 vetores avulsos (extensão A/B) e o
 despachante único `B_EXT` em `$C14E` (só na B). Livres na EEPROM:
-**27.901 bytes** nos bancos 1–3 (10.462 + 4.669 + 12.770; rev C
-27.895).
+**27.696 bytes** nos bancos 1–3 (10.462 + 4.464 + 12.770; rev C
+27.690).
 
 O Apêndice A traz a **listagem comentada do núcleo comum
 `$C000–$FFFF`** (kernel, BASIC, gráficos, `DEBUG` e correções) em
@@ -64,20 +64,20 @@ driver, do texto e dos inteiros vão no pacote
 
 | Arquivo | Conteúdo | Tamanho | CRC32 |
 |---|---|---:|---|
-| `pl48-27c512.bin` | imagem completa da ROM de 64 KiB (4 bancos), cristal UART de 1,8432 MHz | 65.536 | `0a95fdd2` |
-| banco 0 (chip `$0000–$3FFF`) | principal + `DEBUG` + residente + vetores avulsos + stub `B_EXT` + bloco comum | 16.384 | `f72f6257` |
-| banco 1 (chip `$4000–$7FFF`) | E/S + tokens novos/parse + despachante `B_EXT` + bootstrap SD + bloco comum | 16.384 | `866d7183` |
-| banco 2 (chip `$8000–$BFFF`) | driver SD + texto + bloco comum | 16.384 | `49dc94ed` |
+| `pl48-27c512.bin` | imagem completa da ROM de 64 KiB (4 bancos), cristal UART de 1,8432 MHz | 65.536 | `3a025bef` |
+| banco 0 (chip `$0000–$3FFF`) | principal + `DEBUG` + residente + vetores avulsos + stub `B_EXT` + bloco comum | 16.384 | `7480df51` |
+| banco 1 (chip `$4000–$7FFF`) | E/S + tokens novos/parse + despachante `B_EXT` + bootstrap SD + bloco comum | 16.384 | `af548a9c` |
+| banco 2 (chip `$8000–$BFFF`) | driver SD + texto + bloco comum | 16.384 | `46610326` |
 | banco 3 (chip `$C000–$FFFF`) | inteiros `CLEAR2`/32 bits + bloco comum | 16.384 | `1a076367` |
-| `pl48-rom-b.bin` | mesma ROM para a placa rev C, cristal UART de 11,0592 MHz (divisores ×6) | 65.536 | `5ca334b2` |
-| bancos da rev C | 0 / 1 / 2 / 3 (2 e 3 idênticos aos da imagem padrão) | 16.384 cada | `7e9655b7` / `b0627fa5` / `49dc94ed` / `1a076367` |
+| `pl48-rom-b.bin` | mesma ROM para a placa rev C, cristal UART de 11,0592 MHz (divisores ×6) | 65.536 | `6c34928f` |
+| bancos da rev C | 0 / 1 / 2 / 3 (2 e 3 idênticos aos da imagem padrão) | 16.384 cada | `fd39e8b1` / `995b84ba` / `46610326` / `1a076367` |
 
 SHA-256 da imagem padrão:
-`5239795303badfc1783ded84391fc65f31ddde4a91ffd363bd4ebcfaeb7eb0e6`;
+`eb769236feac1910c7f8786eb2586f3b38eccd7ab5d9ebb11c64a5fd431047b7`;
 da rev C:
-`1f665ff2c13189eda99bdeee576ac47fec49520497923b325e140c9a6899e7a4`.
-As imagens não se misturam: `0a95fdd2` é para o cristal de
-1,8432 MHz e `5ca334b2` para o de 11,0592 MHz.
+`8c74ae0f1d881698b77fded86d61fbe2085163f0240a1dd01ba03e005ddff96d`.
+As imagens não se misturam: `3a025bef` é para o cristal de
+1,8432 MHz e `6c34928f` para o de 11,0592 MHz.
 A ROM original de fábrica, referência das correções, tem CRC32
 `8e78d80d` (metade baixa) e `750c95f0` (metade alta) — os mesmos que
 o MAME lista para a máquina. No boot, com a PL48 encaixada, o latch
@@ -198,7 +198,7 @@ MAME).
 | `$8000–$97FF` | VRAM do MC6847 (6 KiB), quando o bit 0 da porta `$80` é 0; com bit 0 = 1, a janela `$8000–$9FFF` mostra a RAM da PL48 |
 | `$9800–$9FFF` | Últimos 2 KiB da janela: VRAM expandida de 8 KiB em hardware modificado (nunca acessados pelo MC6847); **não emulada no MAME4droid** (capítulo 12). Com o bit 0 da porta `$80` em 1, é RAM da PL48 |
 | `$A000–$BFFF` | RAM da PL48, livre para programa/variáveis/strings. Nenhuma rotina incorporada mora em RAM: driver, texto e inteiros executam da ROM, sem área protegida no topo |
-| `$C000–$FFFF` | Janela paginada da ROM de 64 KiB (porta `$0A`): **banco 0** principal — tabela de saltos, kernel, modo de jogo, comandos gráficos/som, núcleo do BASIC, matemática float, monitor `DEBUG` integral (`$F1BD–$F562`), correções/gráficos/residente no antigo padding e código morto reutilizado; **banco 1** E/S (2.983 B) + tokens novos/parse/`exit_hook`/despachante `B_EXT` (tokext `$D000`, 1.378 B) + bootstrap SD (856 + 608 B), livres 10.462 B; **banco 2** driver SD (9.985 B) + texto `COLUMN` (1.633 B), livres 4.669 B; **banco 3** inteiros `CLEAR2`/32 bits, livres 12.770 B. Nos quatro bancos, o **bloco comum de troca `$FF9F–$FFFF`** (97 bytes, 95 usados) é byte a byte idêntico |
+| `$C000–$FFFF` | Janela paginada da ROM de 64 KiB (porta `$0A`): **banco 0** principal — tabela de saltos, kernel, modo de jogo, comandos gráficos/som, núcleo do BASIC, matemática float, monitor `DEBUG` integral (`$F1BD–$F562`), correções/gráficos/residente no antigo padding e código morto reutilizado; **banco 1** E/S (2.983 B) + tokens novos/parse/`exit_hook`/despachante `B_EXT` (tokext `$D000`, 1.378 B) + bootstrap SD (856 + 608 B), livres 10.462 B; **banco 2** driver SD (9.985 B) + texto `COLUMN` (1.820 B), livres 4.464 B; **banco 3** inteiros `CLEAR2`/32 bits, livres 12.770 B. Nos quatro bancos, o **bloco comum de troca `$FF9F–$FFFF`** (97 bytes, 95 usados) é byte a byte idêntico |
 
 Observações para quem programa em LM:
 
@@ -419,8 +419,10 @@ Endereço do pixel: CG `VRAM + y*32 + x/4`, máscara por `x mod 4`
 cursor (`JOBM` = `RET`); `TEXT` limpa com espaços e restaura o opcode do
 `JOBM` (sem restaurar o operando — se um jogo trocou o destino, o `TEXT`
 herda o destino trocado). Em modo de 80 colunas, `GR`/`HGR`/`GR6` dão
-`?TI ERRO`. Não há janela de texto reservada: `PRINT` em modo gráfico
-escreve códigos de texto na VRAM gráfica; volte com `TEXT` para imprimir.
+`?TI ERRO`. Não há janela de texto reservada: `PRINT` em modo gráfico escreve texto legível na grade
+sobre o desenho, sem `COLUMN` prévio (autoativação, ACTMODE com bit 7;
+sem limpar o desenho nem travar comando gráfico). `HOME` em gráfico
+limpa a tela e põe o cursor no canto sem sair do modo.
 
 ### 3.2 Cores e paletas
 
@@ -1010,7 +1012,7 @@ inválida gira no retry com mensagem em vez de corromper memória.
 Recursos novos no banco 0: gráficos/CIRCLE 649 bytes em `$F626–$F8AE`
 (GR6 92 + COLOR2 52 + HGR2 27 + CIRCLE 520 na medição original,
 remontados contíguos em 649), o residente de 782 bytes (de 820
-fragmentados, folga 38; capítulo 11) que reconhece `CLEAR2`/`COLUMN`,
+fragmentados, folga 62; capítulo 11) que reconhece `CLEAR2`/`COLUMN`,
 instala os vetores (inclusive os 6 avulsos e o stub `B_EXT` `$C14E`)
 e ganchos e atravessa o gate para os bancos 1–3,
 e o banner a custo zero (string deslocada dentro do próprio espaço
@@ -1252,8 +1254,8 @@ texto, banco 3 inteiros. Driver, texto e inteiros executam no lugar
 - **Driver, texto e inteiros incorporados em ROM XIP**: driver SD
   9.985 B no banco 2 (com `FRE(1)`–`FRE(5)`,
   `KILL`/`RENAME`/`COPY`/`MOVE`, LIST com filtro, `EXIT [N]` e
-  faixa SD do `B_EXT`), texto 1.633 B, inteiros e inteiros de
-  32 bits do `B_EXT` no banco 3. Livres: banco 2, 4.669 B; banco 3,
+  faixa SD do `B_EXT`), texto 1.838 B, inteiros e inteiros de
+  32 bits do `B_EXT` no banco 3. Livres: banco 2, 4.464 B; banco 3,
   12.770 B. `CLEAR2`/`COLUMN`
   ativam de imediato; nenhuma operação SD faz `CLEAR` de variáveis
   nem baixa o himem. Estado em RAM de sistema: `$006B–$006F`
@@ -1798,17 +1800,17 @@ NOME:   DB   "DADOS.BIN",0
 ## 11. Conta de espaço
 
 Quatro bancos de 16.384 B = 65.536 B, bloco comum contado em cada
-banco. No banco 0, o residente ocupa **782 de 820 B** fragmentados
-(folga 38, espalhada pelos fragmentos, incluindo os 6 vetores
+banco. No banco 0, o residente ocupa **795 de 857 B** fragmentados
+(folga 62, espalhada pelos fragmentos, incluindo os 6 vetores
 avulsos e o stub `B_EXT` `$C14E`) e o bloco comum **95 de 97 B**.
 Somando os bytes liberados pelas rotinas internas enxutadas no lugar
 (float MBF32, IRQ ociosa, despacho, `SHAPE`/colisão sem IX, `CIRCLE`
 com recorte embutido no plot, `GFX_CLEAR` e limpa-tela/scroll por
 `LDIR`, estes últimos preservando o cartão MC6845 de 80 colunas), a
-folga conhecida total do banco 0 é de **117 bytes**; os bancos 1–3
+folga conhecida total do banco 0 é de **107 bytes**; os bancos 1–3
 seguem como na tabela.
-Livre real para rotinas novas nos bancos 1–3: 10.462 + 4.669 +
-12.770 = **27.901 B** (rev C: 10.456 + 4.669 + 12.770 = 27.895 B),
+Livre real para rotinas novas nos bancos 1–3: 10.462 + 4.464 +
+12.770 = **27.696 B** (rev C: 10.456 + 4.464 + 12.770 = 27.690 B),
 preenchidos com `$FF`.
 
 | Banco | Conteúdo | Bytes |
@@ -1820,14 +1822,14 @@ preenchidos com `$FF`.
 | 1 | livre `$FF` (mais bloco comum duplicado) | 10.462 (rev C 10.456) |
 | 2 | driver SD/CH376 (FRE/LIST/KILL/EXIT/faixa SD do `B_EXT`) | 9.985 |
 | 2 | texto `COLUMN` XIP | 1.633 |
-| 2 | livre `$FF` (mais bloco comum duplicado) | 4.669 |
+| 2 | livre `$FF` (mais bloco comum duplicado) | 4.464 |
 | 3 | inteiros `CLEAR2` + inteiros de 32 bits do `B_EXT` | — |
 | 3 | livre `$FF` (mais bloco comum duplicado) | 12.770 |
 | **Total** | | **65.536** |
 
-CRC32: imagem padrão `0a95fdd2`, bancos `f72f6257`, `866d7183`,
-`49dc94ed`, `1a076367`; imagem rev C `5ca334b2`, bancos
-`7e9655b7`, `b0627fa5`, `49dc94ed`, `1a076367`.
+CRC32: imagem padrão `3a025bef`, bancos `7480df51`, `af548a9c`,
+`46610326`, `1a076367`; imagem rev C `6c34928f`, bancos
+`fd39e8b1`, `995b84ba`, `46610326`, `1a076367`.
 
 Dentro do banco 0, o espaço novo veio do padding original de 2.717
 bytes de zeros em `$F563–$FFFF` e de código morto comprovado
@@ -1840,7 +1842,7 @@ fragmentos residentes/caudas mortas e o stub `B_EXT` o fragmento
 `frag_init2` em `$C14E`. Patches no lugar (ganchos de 2–3 bytes
 sobre instruções existentes) custam zero de espaço livre. Driver,
 texto e inteiros não disputam esse orçamento: moram nos bancos 2 e
-3, com 27.901 B livres ao redor, e é isso que permite inteiros
+3, com 27.696 B livres ao redor, e é isso que permite inteiros
 exatos completos, texto em duas grades e SD com todos os comandos
 presentes e sem ocupar RAM do usuário.
 
@@ -1926,17 +1928,17 @@ Arquivos entregues com este manual:
 
 Conferência das imagens (65.536 bytes cada):
 
-- `pl48-27c512.bin` (1,8432 MHz): CRC32 `0a95fdd2`; SHA-256
-  `5239795303badfc1783ded84391fc65f31ddde4a91ffd363bd4ebcfaeb7eb0e6`;
-  bancos, na ordem do chip: `f72f6257`, `866d7183`, `49dc94ed`,
+- `pl48-27c512.bin` (1,8432 MHz): CRC32 `3a025bef`; SHA-256
+  `eb769236feac1910c7f8786eb2586f3b38eccd7ab5d9ebb11c64a5fd431047b7`;
+  bancos, na ordem do chip: `7480df51`, `af548a9c`, `46610326`,
   `1a076367`.
-- `pl48-rom-b.bin` (rev C, 11,0592 MHz): CRC32 `5ca334b2`; SHA-256
-  `1f665ff2c13189eda99bdeee576ac47fec49520497923b325e140c9a6899e7a4`;
-  bancos: `7e9655b7`, `b0627fa5`, `49dc94ed`, `1a076367`.
+- `pl48-rom-b.bin` (rev C, 11,0592 MHz): CRC32 `6c34928f`; SHA-256
+  `8c74ae0f1d881698b77fded86d61fbe2085163f0240a1dd01ba03e005ddff96d`;
+  bancos: `fd39e8b1`, `995b84ba`, `46610326`, `1a076367`.
 - O bloco comum `$FF9F–$FFFF` (últimos 97 bytes de cada banco, 95
   usados) é byte a byte idêntico nos quatro bancos; as áreas livres
-  dos bancos 1–3 (10.462 + 4.669 + 12.770 = 27.901 bytes; rev C
-  27.895) são `$FF`.
+  dos bancos 1–3 (10.462 + 4.464 + 12.770 = 27.696 bytes; rev C
+  27.690) são `$FF`.
 - Gravada no chip e com a PL48 encaixada, a máquina entra no banco 0:
   banner `MC-1000B CCE COLOR COMPUTER`, `47386 BYTES` e `FRE(0)`
   47.382 sem programa (47.370 após o `CLEAR2`).
@@ -11083,5 +11085,5 @@ mailbox `$02D0–$02FF` (funções 0–21) via vetor USR → `stub_io`, ou
 por registradores pela função `$28` do `B_EXT` (capítulo 10B.9);
 detalhe no Apêndice F do Manual do BASIC. Folga do residente:
 38 B (782/820). Livre na EEPROM: 10.462 B no banco 1 (rev C
-10.456), 4.669 B no banco 2, 12.770 B no banco 3 — 27.901 B no
-total (rev C 27.895).
+10.456), 4.464 B no banco 2, 12.770 B no banco 3 — 27.696 B no
+total (rev C 27.690).

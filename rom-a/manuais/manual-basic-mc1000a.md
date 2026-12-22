@@ -59,14 +59,14 @@ medidas) e estão sinalizados quando a informação é parcial.
 ### Notas desta edição
 
 Os exemplos e comportamentos descritos seguem a ROM MC-1000A
-(imagem `MC1000_ROM_A.zip`, CRC32 do zip `789a3f30`,
-com `mc1000.ic17` CRC32 `189fef78` e `mc1000.ic12` CRC32
-`445edd49`, em minúsculas; no emulador, o zip vai para a pasta
-de ROMs renomeado para `mc1000.zip`). O residente ocupa 1.480 de
-1.498 bytes fragmentados (folga de 18 bytes no residente; com as
+(imagem `MC1000_ROM_A.zip`, CRC32 do zip `587360ed`,
+com `mc1000.ic17` CRC32 `07728c63` e `mc1000.ic12` CRC32
+`2197f36b`, em minúsculas; no emulador, o zip vai para a pasta
+de ROMs renomeado para `mc1000.zip`). O residente ocupa 1.527 de
+1.546 bytes fragmentados (folga de 19 bytes no residente; com as
 rotinas internas enxutadas no lugar — float, IRQ ociosa, despacho,
 `SHAPE`/colisão, `CIRCLE`, limpeza gráfica e limpa-tela/scroll —, a
-folga conhecida total da ROM é de 76 bytes, sem mudança de sintaxe
+folga conhecida total da ROM é de 74 bytes, sem mudança de sintaxe
 nem de comportamento dos comandos). As fitas dos recursos novos são
 `inteiros-mc1000a.wav` (bloco `INT32`, ~21 s) e
 `texto-sem-usr-bloco.wav` (bloco `TXPRN`, ~17 s); as versões
@@ -551,14 +551,28 @@ Cláusulas dentro do `PRINT`: `TAB(n)` (coluna, 1-based; `TAB(0)` dá
 agora `PRINT VTAB(12);"X"` põe o X na linha 12, preservando a coluna.
 Detalhes no Capítulo 16.
 
-**Atenção:** em modo gráfico, `PRINT` escreve códigos de texto na VRAM
-gráfica (não há janela de texto reservada, nem no `GR6`). Para
-imprimir texto legível, volte com `TEXT`.
+**PRINT em modo gráfico:** com o payload de texto `TXPRN` já
+carregado uma vez (por um `COLUMN 80` ou `COLUMN 32` anterior, sem
+precisar repetir a fita), `PRINT` em `GR`/`GR6`/`HGR`/`HGR2` escreve
+texto legível numa grade sobre a tela gráfica — 32×10 no `GR`,
+32×32 no `GR6`, 64×32 no `HGR`/`HGR2` — com o mesmo cursor, quebra,
+rolagem, `TAB`/`SPC`/`VTAB`, zonas, `INVERSE`/`NORMAL` e cores do
+modo de texto, sem apagar o desenho fora da grade e sem travar os
+comandos gráficos (`PLOT`/`CIRCLE` seguem desenhando sobre o texto;
+um novo comando gráfico desativa a grade e a próxima saída a reativa
+no modo novo). O cursor nasce na linha/coluna herdadas do cursor de
+texto. `INPUT`, mensagens de erro e `LIST` também saem legíveis na
+grade. Sem o payload carregado, `PRINT` em gráfico mantém o
+comportamento original de escrever os bytes crus na VRAM gráfica
+(útil como cópia rápida de bytes para a VRAM, com `;` no fim).
 
 ### HOME, RUN, NEW
 
-- `HOME` limpa a tela de texto e põe o cursor no canto superior
-  esquerdo. Funciona direto e em programa.
+- `HOME` limpa a tela e põe o cursor no canto superior esquerdo.
+  Funciona direto e em programa. Em modo gráfico, limpa a tela
+  gráfica e o cursor volta ao canto **sem sair do modo gráfico**
+  (com ou sem o payload de texto carregado); `PLOT` depois do
+  `HOME` desenha visível, como antes dele.
 - `RUN` executa do início; `RUN 30` executa a partir da linha 30.
   `RUN` limpa variáveis antes.
 - `NEW` apaga programa, variáveis, arrays e `DEF FN` e reinicia a
@@ -856,8 +870,16 @@ Num laço de jogo, o padrão é ler uma vez por volta e testar:
 
 Segure Q: o programa percebe sem travar e encerra. Laço de comandos
 curtos percebe a tecla quase na hora; um comando longo (um `PRINT`
-com muitas contas) só percebe ao terminar. O `INKEY$` funciona antes
-e depois do `CLEAR2` e do `COLUMN`, nos modos de texto inclusive.
+com muitas contas) só percebe ao terminar — toque apertado e solto
+durante um comando longo não entra no `INKEY$` (não há fila), embora
+`PEEK(283)` guarde o código dessa última tecla. O `INKEY$` funciona
+antes e depois do `CLEAR2` e do `COLUMN`, nos modos de texto
+inclusive, e é idêntico em `TEXT` e em `GR`/`GR6`/`HGR`/`HGR2`:
+mesmos códigos (`WASD`, `Q`, RETURN = 13, espaço = 32, SHIFT+letra
+minúscula), sem bloquear. Tecla comum segurada repete a cada volta
+e desacelera qualquer laço cerca de 4×, em texto e em gráfico;
+para um cursor de jogo andar uma casa por toque, aceite só tecla
+nova ou espere soltar após cada ação.
 
 Por baixo, o `INKEY$` é o equivalente exato de
 `A$="":IF PEEK(285) THEN A$=CHR$(PEEK(283))`, e os dois endereços
@@ -1080,8 +1102,10 @@ própria ainda pede `DI` para ser atômica).
 `GR6` e `HGR2` são **NOVOS**. Entrar em modo gráfico limpa a tela (com
 a cor 0, nos coloridos); `TEXT` volta ao texto. Origem (0,0) no canto
 superior esquerdo, x para a direita, y para baixo. Não há janela de
-texto reservada: `PRINT` em modo gráfico escreve códigos de texto na
-VRAM gráfica. Não existe `SCRN` nesta ROM.
+texto reservada: com o payload `TXPRN` carregado, `PRINT` em modo
+gráfico escreve texto legível na grade sobre o desenho (Capítulo 6);
+sem ele, escreve os bytes crus na VRAM gráfica. `HOME` em gráfico
+limpa a tela sem sair do modo. Não existe `SCRN` nesta ROM.
 
 Exemplo, um modo de cada vez (cada entrada limpa a tela):
 
@@ -1237,7 +1261,7 @@ plot interno direto na VRAM — simétrico, sem buracos e rápido
 ### Modos de texto: mono 64×32 e colorido 32 colunas — NOVO
 
 Os dois modos moram num bloco único de fita, o **`TXPRN`**
-(1.430 bytes em `$326A`–`$37FF`). A primeira ativação — por
+(1.598 bytes em `$31C2`–`$37FF`). A primeira ativação — por
 `COLUMN 80` ou por `GR`/`GR6` + `COLUMN 32` — carrega esse bloco da
 fita (~17 s, com o pedido de rebobinar e apertar o play; blocos de
 outro nome são pulados) e retorna ao BASIC ou ao programa já na
@@ -1271,9 +1295,9 @@ programa (Capítulo 14).
   depois dos modos de texto; sem rotina instalada, `USR("texto")`
   dá `?PI ERRO`, como no original.
 - RAM livre sem programa (`FRE(0)`): 14.614 ao iniciar; 12.822 após
-  o `CLEAR2`; 11.392 após o `COLUMN 80` (ou o colorido); 11.392 com
+  o `CLEAR2`; 11.224 após o `COLUMN 80` (ou o colorido); 11.224 com
   os dois. O bloco de texto mora abaixo do bloco dos inteiros e
-  manda no limite: com o texto carregado, o himem fica em `$3269` e
+  manda no limite: com o texto carregado, o himem fica em `$31C1` e
   carregar o `CLEAR2` depois não tira mais nada (Capítulo 14).
 
 ```basic
@@ -1350,7 +1374,7 @@ guardado na memória alta:
   `AB%`/`AB!`) para `$3800`–`$3F73`.
 - **`COLUMN 80`** ou **`GR`/`GR6` + `COLUMN 32`** carrega o bloco
   **`TXPRN`** (modos de texto mono e colorido) para
-  `$326A`–`$37FF`, encostado nos inteiros.
+  `$31C2`–`$37FF`, encostado nos inteiros.
 
 Os dois blocos coexistem: ativar um não desativa o outro, e o bloco
 de texto, por morar abaixo, é quem manda no teto de memória.
@@ -1380,7 +1404,7 @@ CLEAR2 100,12288
   inteiros — `CLEAR2 100,16000` resulta em himem `$3800`; himem
   menor definido pelo usuário é respeitado. Com os inteiros
   ativos, o `CLEAR` comum também respeita esse teto; com o texto
-  carregado, o teto vigente é `$3269`.
+  carregado, o teto vigente é `$31C1`.
 - Como o `CLEAR`, o `CLEAR2` **limpa variáveis, strings, `DATA` e
   `CONT`** e descarta quadros de `FOR`/`GOSUB` abertos. Dentro de
   programa, ponha-o no começo; o programa é preservado e a execução
@@ -1442,7 +1466,7 @@ Vale para `INT32` e `TXPRN`, pelo mesmo núcleo de cassete do
   fita e dê o comando de novo.
 
 Memória sem programa (`FRE(0)`): 14.614 no boot; 12.822 após o
-`CLEAR2`; 11.392 após o `COLUMN`; 11.392 com os dois.
+`CLEAR2`; 11.224 após o `COLUMN`; 11.224 com os dois.
 
 ### Fita cassete: SAVE, LOAD, SAVE*, LOAD*, TSAVE, TLOAD
 
@@ -1528,7 +1552,7 @@ Continua valendo o desenho original: só paridade por byte.
 | `$0000`–`$00FF` | vetores e área de trabalho (com inteiros ativos, vetores em `$0070`–`$00CB`) |
 | `$0100`–`$01FF` | variáveis de sistema (Apêndice E); pilha cresce sobre a área livre |
 | `$0200` em diante | buffer de linha, programa BASIC, variáveis, arrays, strings |
-| `$326A`–`$37FF` | bloco de texto `TXPRN`, quando carregado (himem em `$3269`) |
+| `$31C2`–`$37FF` | bloco de texto `TXPRN`, quando carregado (himem em `$31C1`) |
 | `$3800`–`$3F73` | bloco de inteiros `INT32`, quando carregado (himem em `$3800`) |
 | `$8000`–`$97FF` | VRAM (6 KiB), quando a porta de vídeo seleciona vídeo |
 | `$C000`–`$FFFF` | ROM de 16 KiB |
@@ -1550,7 +1574,7 @@ variáveis de sistema; retorno ao BASIC após jogo não é garantido.
   número, inclusive `FRE(1)` a `FRE(5)`, devolve a memória livre
   como `FRE(0)` — os valores 1–5 de contagem do cartão são só da
   ROM B. Sem programa: 14.614 no boot; 12.822 com `CLEAR2` ativo;
-  11.392 com `COLUMN` carregado, com ou sem inteiros
+  11.224 com `COLUMN` carregado, com ou sem inteiros
   (Capítulo 14).
 - `PEEK(endereco)` lê um byte (endereço trunca em 16 bits:
   `PEEK(65536)` lê o endereço 0).
@@ -2407,7 +2431,7 @@ Exemplo: `GR6:COLOR2=2:CIRCLE 64,96,20` desenha em magenta (paleta 2).
 `COLUMN 80` ativa o texto mono 64×32; `GR`/`GR6` + `COLUMN 32` ativa
 o texto colorido de 32 colunas; `COLUMN 32` dentro do mono vai direto
 ao colorido em `GR6`; `TEXT` sai para o texto normal. A primeira
-ativação carrega o bloco `TXPRN` da fita (himem em `$3269`);
+ativação carrega o bloco `TXPRN` da fita (himem em `$31C1`);
 alternar entre os modos não pede fita nem limpa variáveis. Outro
 parâmetro, `?PI ERRO`. Capítulos 12 e 14.
 
@@ -2541,7 +2565,7 @@ Exemplo: `FOR I=1 TO 3:PRINT I;:NEXT` → ` 1  2  3 `.
 Função sempre com parênteses e argumento (`FRE 0`/`FRE()` dão
 `?SN ERRO`); o argumento pode ser expressão. `FRE(0)`: memória
 livre para programa e variáveis — sem programa, 14.614 no boot,
-12.822 com `CLEAR2` ativo e 11.392 com `COLUMN` carregado, com ou
+12.822 com `CLEAR2` ativo e 11.224 com `COLUMN` carregado, com ou
 sem inteiros. `FRE("")`: espaço de strings livre. Qualquer outro
 número, inclusive 1–5, devolve memória livre como `FRE(0)` — os
 valores especiais 1–5 são só da ROM B.
@@ -2596,8 +2620,9 @@ Exemplo: `GR:COLOR=3:PLOT 0,0 TO 127,63`; volte com `TEXT`.
 ### GR6 — NOVO
 
 Modo gráfico colorido 128×192, 4 cores, limpa a tela com a cor 0.
-x 0–127, y 0–191. `PRINT` escreve na VRAM gráfica; volte com `TEXT`
-para texto.
+x 0–127, y 0–191. Com o payload `TXPRN` carregado, `PRINT` escreve
+texto legível na grade 32×32 sobre o desenho; sem ele, bytes crus na
+VRAM. `TEXT` volta ao modo de texto.
 
 Exemplo: `GR6:COLOR=3:CIRCLE 64,96,60`; volte com `TEXT`.
 
@@ -3225,7 +3250,7 @@ seguem sendo nome comum), nem `FORMAT`/`EXISTS`.
   estão presentes e o `DEBUG` é integral na ROM.
 - Com inteiros ou texto carregados, `POKE` nos vetores
   `$0070`–`$00CB` ou nos blocos `INT32` (`$3800`–`$3F73`) e `TXPRN`
-  (`$326A`–`$37FF`) pode quebrar inteiros ou texto; o checksum só é
+  (`$31C2`–`$37FF`) pode quebrar inteiros ou texto; o checksum só é
   conferido na ativação.
 - Erro de carga de bloco não ativa nada e preserva o programa:
   fita errada/ausente repete a busca com mensagem, checksum
@@ -3233,12 +3258,12 @@ seguem sendo nome comum), nem `FORMAT`/`EXISTS`.
 
 ### Esta ROM, em resumo
 
-Imagem `MC1000_ROM_A.zip` (CRC32 do zip `789a3f30`;
+Imagem `MC1000_ROM_A.zip` (CRC32 do zip `587360ed`;
 ROM única de 16 KiB, `$C000`–`$FFFF`, chips `mc1000.ic17`
-CRC32 `189fef78` e `mc1000.ic12` CRC32 `445edd49`; residente
-1.480/1.498 bytes, folga de 18 no residente e 76 no total): banner
+CRC32 `07728c63` e `mc1000.ic12` CRC32 `2197f36b`; residente
+1.527/1.546 bytes, folga de 19 no residente e 74 no total): banner
 `MC-1000A CCE COLOR COMPUTER` e `14618 BYTES`; `FRE(0)` sem
-programa vale 14.614 no boot, 12.822 com `CLEAR2` e 11.392 com
+programa vale 14.614 no boot, 12.822 com `CLEAR2` e 11.224 com
 `COLUMN` carregado. A fita cassete é o único armazenamento, e os
 inteiros e os modos de texto vêm em blocos de fita (`INT32` e
 `TXPRN`), carregados uma vez e guardados na memória alta.
@@ -3304,10 +3329,10 @@ página `$0100`–`$01FF` é estado interno.
 | 910 (`$038E`) | coluna interna do `PRINT` (ver resíduo no Capítulo 7) |
 
 Texto e inteiros moram em blocos de fita guardados na memória alta
-(`TXPRN` em `$326A`–`$37FF`, `INT32` em `$3800`–`$3F73`). Com
+(`TXPRN` em `$31C2`–`$37FF`, `INT32` em `$3800`–`$3F73`). Com
 inteiros ativos, vetores em `$0070`–`$00CB`; himem em `$3800` só
-com inteiros e em `$3269` com o texto carregado. `FRE(0)` sem
-programa: 14.614 no boot, 12.822 com `CLEAR2`, 11.392 com
+com inteiros e em `$31C1` com o texto carregado. `FRE(0)` sem
+programa: 14.614 no boot, 12.822 com `CLEAR2`, 11.224 com
 `COLUMN`.
 
 ---
