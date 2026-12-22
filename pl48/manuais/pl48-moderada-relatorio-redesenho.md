@@ -1,7 +1,7 @@
 # PL48 rev C — relatório do redesenho moderado
 
 Redesenho da placa de expansão do CCE MC-1000 no cenário moderado:
-componentes baratos e soldáveis à mão. Publicado na release v0.05 do MC 1000 Life, junto do pacote de fabricação `pl48-moderada-fabricacao.zip`.
+componentes baratos e soldáveis à mão, sem comprar nada e sem publicar.
 Preparado por Marcelo Coelho Silva.
 
 ## O que mudou
@@ -58,8 +58,8 @@ a diferença é a placa maior e o deslocamento de nível do módulo
 
 ## ROM B continua funcional e compatível com a nova placa
 
-A imagem vigente da ROM B é `pl48-27c512.bin` CRC32 `3e3fb788`
-(bancos `54882ee0`/`866d7183`/`49dc94ed`/`1a076367`, cristal UART
+A imagem vigente da ROM B é `pl48-27c512.bin` CRC32 `0a95fdd2`
+(bancos `f72f6257`/`866d7183`/`49dc94ed`/`1a076367`, cristal UART
 de 1,8432 MHz), já com a fila completa: `INKEY$` (`$E8`), 6 vetores
 avulsos, `FRE(1)`–`FRE(5)`, LIST com filtro/nome exato,
 `EXIT [N]`, `KILL`/`RENAME`/`COPY`/`MOVE` (`$E9`–`$EC`) e o
@@ -72,9 +72,9 @@ internamente — programas existentes não mudam. Geração
 reproduzível: `build_inc.py --revc` no projeto `pl48-incorporada`
 gera a variante `io_inc_revc.asm` de `io_inc.asm` por substituições
 exatas conferidas (a fonte de 1,8432 MHz não é alterada e o build
-sem argumentos continua gerando `3e3fb788`). Imagem rev C
-`pl48-rom-b.bin`, 65.536 bytes, CRC32 **`68097ee8`**; bancos
-0 `dd311900`, 1 `b0627fa5`, 2 `49dc94ed` e 3 `1a076367` — bancos
+sem argumentos continua gerando `0a95fdd2`). Imagem rev C
+`pl48-rom-b.bin`, 65.536 bytes, CRC32 **`5ca334b2`**; bancos
+0 `7e9655b7`, 1 `b0627fa5`, 2 `49dc94ed` e 3 `1a076367` — bancos
 2 e 3 byte-idênticos aos da imagem padrão; a E/S do banco 1 ocupa
 2.989 B na rev C (2.983 B na padrão). Bloco comum idêntico nos
 4 bancos (95 de 97 B); livres nos bancos 1–3: 27.895 B na rev C
@@ -114,8 +114,8 @@ identificada por foto; (3) cristal novo → divisores ×6 com unidade da
 função 20 preservada; (4) flash regravável no circuito → /WE em +5V.
 Nenhuma incompatibilidade restante conhecida entre a ROM B ajustada e
 a placa nova. As imagens não se misturam: `pl48-rom-b.bin`
-(`68097ee8`) é para a placa rev C (11,0592 MHz); a imagem
-`pl48-27c512.bin` (`3e3fb788`) é para a placa com cristal de
+(`5ca334b2`) é para a placa rev C (11,0592 MHz); a imagem
+`pl48-27c512.bin` (`0a95fdd2`) é para a placa com cristal de
 1,8432 MHz.
 
 ## Pendências de conferência mecânica antes de fabricar

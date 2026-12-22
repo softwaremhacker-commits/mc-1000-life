@@ -30,7 +30,7 @@ referência está em `bom.csv`.
   bancada com limite de corrente. Pulseira e manta antiestáticas: os
   CIs são soldados direto na placa, sem soquete.
 - Gravador compatível com a ROM escolhida (família TL866/T48) para
-  gravar `pl48-27c512.bin` (65.536 bytes, CRC32 `3e3fb788`, cristal UART de 1,8432 MHz; para a placa rev C de 11,0592 MHz, `pl48-rom-b.bin`, CRC32 `68097ee8`) e verificar.
+  gravar `pl48-27c512.bin` (65.536 bytes, CRC32 `0a95fdd2`, cristal UART de 1,8432 MHz; para a placa rev C de 11,0592 MHz, `pl48-rom-b.bin`, CRC32 `5ca334b2`) e verificar.
 - Confira o sufixo e o encapsulamento exato de cada CI contra a BOM
   antes de soldar: SOIC, TSOP e TQFP de uma mesma função não são
   intercambiáveis no mesmo footprint. Em especial, a SRAM é
@@ -158,7 +158,7 @@ Alimente a placa com 5 V de bancada (fonte com limite de corrente em
 
 ## 6. Gravar a ROM e primeiro encaixe
 
-1. Grave a imagem do cristal da placa (`pl48-27c512.bin` CRC32 `3e3fb788` para 1,8432 MHz; `pl48-rom-b.bin` CRC32 `68097ee8` para a rev C de 11,0592 MHz) no chip escolhido, apagando antes conforme o
+1. Grave a imagem do cristal da placa (`pl48-27c512.bin` CRC32 `0a95fdd2` para 1,8432 MHz; `pl48-rom-b.bin` CRC32 `5ca334b2` para a rev C de 11,0592 MHz) no chip escolhido, apagando antes conforme o
    tipo (UV ~15–21 min, ou elétrico no gravador) e verificando (verify).
    Em 27C512 UV, cubra a janela com etiqueta opaca. Não monte chip de
    32 KiB (27C256/28C256) nem DIP-32 (28C512) neste soquete.

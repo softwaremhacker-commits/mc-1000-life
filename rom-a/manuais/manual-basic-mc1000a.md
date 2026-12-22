@@ -59,11 +59,15 @@ medidas) e estão sinalizados quando a informação é parcial.
 ### Notas desta edição
 
 Os exemplos e comportamentos descritos seguem a ROM MC-1000A
-(imagem `MC1000_ROM_A.zip`, CRC32 do zip `9d77ec8f`,
-com `mc1000.ic17` CRC32 `9e2eefa2` e `mc1000.ic12` CRC32
-`32a8399c`, em minúsculas; no emulador, o zip vai para a pasta
+(imagem `MC1000_ROM_A.zip`, CRC32 do zip `789a3f30`,
+com `mc1000.ic17` CRC32 `189fef78` e `mc1000.ic12` CRC32
+`445edd49`, em minúsculas; no emulador, o zip vai para a pasta
 de ROMs renomeado para `mc1000.zip`). O residente ocupa 1.480 de
-1.498 bytes fragmentados (folga de 18 bytes). As fitas dos recursos novos são
+1.498 bytes fragmentados (folga de 18 bytes no residente; com as
+rotinas internas enxutadas no lugar — float, IRQ ociosa, despacho,
+`SHAPE`/colisão, `CIRCLE`, limpeza gráfica e limpa-tela/scroll —, a
+folga conhecida total da ROM é de 76 bytes, sem mudança de sintaxe
+nem de comportamento dos comandos). As fitas dos recursos novos são
 `inteiros-mc1000a.wav` (bloco `INT32`, ~21 s) e
 `texto-sem-usr-bloco.wav` (bloco `TXPRN`, ~17 s); as versões
 `-normal` são as mesmas fitas em velocidade normal, para o hardware
@@ -3229,10 +3233,10 @@ seguem sendo nome comum), nem `FORMAT`/`EXISTS`.
 
 ### Esta ROM, em resumo
 
-Imagem `MC1000_ROM_A.zip` (CRC32 do zip `9d77ec8f`;
+Imagem `MC1000_ROM_A.zip` (CRC32 do zip `789a3f30`;
 ROM única de 16 KiB, `$C000`–`$FFFF`, chips `mc1000.ic17`
-CRC32 `9e2eefa2` e `mc1000.ic12` CRC32 `32a8399c`; residente
-1.480/1.498 bytes, folga de 18): banner
+CRC32 `189fef78` e `mc1000.ic12` CRC32 `445edd49`; residente
+1.480/1.498 bytes, folga de 18 no residente e 76 no total): banner
 `MC-1000A CCE COLOR COMPUTER` e `14618 BYTES`; `FRE(0)` sem
 programa vale 14.614 no boot, 12.822 com `CLEAR2` e 11.392 com
 `COLUMN` carregado. A fita cassete é o único armazenamento, e os

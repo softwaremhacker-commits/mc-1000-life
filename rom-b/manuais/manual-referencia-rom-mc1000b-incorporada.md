@@ -21,7 +21,10 @@ E/S `$0A` (latch de 2 bits) através do **bloco comum `$FF9F–$FFFF`
 quatro bancos**:
 
 - **banco 0** — ROM principal, com o monitor `DEBUG` integral, o
-  residente (782 de 820 bytes fragmentados, folga 38), os 6 vetores
+  residente (782 de 820 bytes fragmentados, folga 38 no residente e
+  117 bytes de folga conhecida no banco, com as rotinas internas de
+  float, IRQ ociosa, despacho, `SHAPE`/colisão, `CIRCLE`, limpeza
+  gráfica e limpa-tela/scroll enxutadas no lugar), os 6 vetores
   avulsos de salto e o stub `B_EXT` em `$C14E`;
 - **banco 1** — E/S Centronics/RS-232/PS/2 (2.983 bytes; rev C
   2.989) + tokens novos e parse de `KILL`/`RENAME`/`COPY`/`MOVE`/
@@ -61,20 +64,20 @@ driver, do texto e dos inteiros vão no pacote
 
 | Arquivo | Conteúdo | Tamanho | CRC32 |
 |---|---|---:|---|
-| `pl48-27c512.bin` | imagem completa da ROM de 64 KiB (4 bancos), cristal UART de 1,8432 MHz | 65.536 | `3e3fb788` |
-| banco 0 (chip `$0000–$3FFF`) | principal + `DEBUG` + residente + vetores avulsos + stub `B_EXT` + bloco comum | 16.384 | `54882ee0` |
+| `pl48-27c512.bin` | imagem completa da ROM de 64 KiB (4 bancos), cristal UART de 1,8432 MHz | 65.536 | `0a95fdd2` |
+| banco 0 (chip `$0000–$3FFF`) | principal + `DEBUG` + residente + vetores avulsos + stub `B_EXT` + bloco comum | 16.384 | `f72f6257` |
 | banco 1 (chip `$4000–$7FFF`) | E/S + tokens novos/parse + despachante `B_EXT` + bootstrap SD + bloco comum | 16.384 | `866d7183` |
 | banco 2 (chip `$8000–$BFFF`) | driver SD + texto + bloco comum | 16.384 | `49dc94ed` |
 | banco 3 (chip `$C000–$FFFF`) | inteiros `CLEAR2`/32 bits + bloco comum | 16.384 | `1a076367` |
-| `pl48-rom-b.bin` | mesma ROM para a placa rev C, cristal UART de 11,0592 MHz (divisores ×6) | 65.536 | `68097ee8` |
-| bancos da rev C | 0 / 1 / 2 / 3 (2 e 3 idênticos aos da imagem padrão) | 16.384 cada | `dd311900` / `b0627fa5` / `49dc94ed` / `1a076367` |
+| `pl48-rom-b.bin` | mesma ROM para a placa rev C, cristal UART de 11,0592 MHz (divisores ×6) | 65.536 | `5ca334b2` |
+| bancos da rev C | 0 / 1 / 2 / 3 (2 e 3 idênticos aos da imagem padrão) | 16.384 cada | `7e9655b7` / `b0627fa5` / `49dc94ed` / `1a076367` |
 
 SHA-256 da imagem padrão:
-`d822ffd97cac84be9bb6a5b58a5361c40ed16bdf452580f892c892b2243c54b3`;
+`5239795303badfc1783ded84391fc65f31ddde4a91ffd363bd4ebcfaeb7eb0e6`;
 da rev C:
-`3ecc77060fee64077c1fff02baf85a490759caa47518488054388f2ecdc4fb81`.
-As imagens não se misturam: `3e3fb788` é para o cristal de
-1,8432 MHz e `68097ee8` para o de 11,0592 MHz.
+`1f665ff2c13189eda99bdeee576ac47fec49520497923b325e140c9a6899e7a4`.
+As imagens não se misturam: `0a95fdd2` é para o cristal de
+1,8432 MHz e `5ca334b2` para o de 11,0592 MHz.
 A ROM original de fábrica, referência das correções, tem CRC32
 `8e78d80d` (metade baixa) e `750c95f0` (metade alta) — os mesmos que
 o MAME lista para a máquina. No boot, com a PL48 encaixada, o latch
@@ -366,7 +369,7 @@ O bloco `$D792–$D7DF` é copiado para `$0300` na entrada do BASIC
 | `$0355–$0356` | SP salvo pelo monitor DEBUG |
 | `$0357` | `TRO_FLAG` (trace de linha) |
 | `$0358` | `GFX_MODE`: 0 = TEXT, 1 = GR, 2 = HGR/HGR2, 3 = GR6 **[MC-1000B]** |
-| `$0359/$035A` | Origem (x,y) do `SET` / último ponto plotado |
+| `$0359/$035A` | Origem (x,y) do `SET` / último ponto plotado; no `CIRCLE`, só são atualizados quando o ponto passa pelo recorte (ponto fora da tela não os altera) |
 | `$035B–$035C` | Linha atual do `AUTO` |
 | `$035D` | Flag/passo do `AUTO` |
 | `$035E–$035F` | Fim do intervalo do `LIST` |
@@ -456,7 +459,7 @@ pelo algoritmo do ponto médio (`x=0, y=r, d=3-2r`; 8 espelhos por
 iteração) com recorte por ponto — centro perto da borda ou círculo maior
 que a tela funcionam sem corromper a VRAM. O pixel não usa o `PLOT`
 genérico: na entrada o CIRCLE escolhe uma vez entre `plotcg` (`$F834`,
-modos coloridos) e `plotrg` (`$F841`, monocromáticos), guarda o endereço
+modos coloridos) e `plotrg` (`$F855`, monocromáticos), guarda o endereço
 em `$0380` e escreve direto na VRAM. Tempos em ticks, com parse: GR6 r=10 ≈108 mil, r=50 ≈269 mil; HGR r=10 ≈106 mil,
 r=50 ≈260 mil — cerca de 2,7× (r=10) a 3,8× (r=50) mais rápido que o plot
 genérico. `CIRCLE` é reconhecido quando seguido de `(`; variável chamada
@@ -1798,6 +1801,12 @@ Quatro bancos de 16.384 B = 65.536 B, bloco comum contado em cada
 banco. No banco 0, o residente ocupa **782 de 820 B** fragmentados
 (folga 38, espalhada pelos fragmentos, incluindo os 6 vetores
 avulsos e o stub `B_EXT` `$C14E`) e o bloco comum **95 de 97 B**.
+Somando os bytes liberados pelas rotinas internas enxutadas no lugar
+(float MBF32, IRQ ociosa, despacho, `SHAPE`/colisão sem IX, `CIRCLE`
+com recorte embutido no plot, `GFX_CLEAR` e limpa-tela/scroll por
+`LDIR`, estes últimos preservando o cartão MC6845 de 80 colunas), a
+folga conhecida total do banco 0 é de **117 bytes**; os bancos 1–3
+seguem como na tabela.
 Livre real para rotinas novas nos bancos 1–3: 10.462 + 4.669 +
 12.770 = **27.901 B** (rev C: 10.456 + 4.669 + 12.770 = 27.895 B),
 preenchidos com `$FF`.
@@ -1816,9 +1825,9 @@ preenchidos com `$FF`.
 | 3 | livre `$FF` (mais bloco comum duplicado) | 12.770 |
 | **Total** | | **65.536** |
 
-CRC32: imagem padrão `3e3fb788`, bancos `54882ee0`, `866d7183`,
-`49dc94ed`, `1a076367`; imagem rev C `68097ee8`, bancos
-`dd311900`, `b0627fa5`, `49dc94ed`, `1a076367`.
+CRC32: imagem padrão `0a95fdd2`, bancos `f72f6257`, `866d7183`,
+`49dc94ed`, `1a076367`; imagem rev C `5ca334b2`, bancos
+`7e9655b7`, `b0627fa5`, `49dc94ed`, `1a076367`.
 
 Dentro do banco 0, o espaço novo veio do padding original de 2.717
 bytes de zeros em `$F563–$FFFF` e de código morto comprovado
@@ -1917,13 +1926,13 @@ Arquivos entregues com este manual:
 
 Conferência das imagens (65.536 bytes cada):
 
-- `pl48-27c512.bin` (1,8432 MHz): CRC32 `3e3fb788`; SHA-256
-  `d822ffd97cac84be9bb6a5b58a5361c40ed16bdf452580f892c892b2243c54b3`;
-  bancos, na ordem do chip: `54882ee0`, `866d7183`, `49dc94ed`,
+- `pl48-27c512.bin` (1,8432 MHz): CRC32 `0a95fdd2`; SHA-256
+  `5239795303badfc1783ded84391fc65f31ddde4a91ffd363bd4ebcfaeb7eb0e6`;
+  bancos, na ordem do chip: `f72f6257`, `866d7183`, `49dc94ed`,
   `1a076367`.
-- `pl48-rom-b.bin` (rev C, 11,0592 MHz): CRC32 `68097ee8`; SHA-256
-  `3ecc77060fee64077c1fff02baf85a490759caa47518488054388f2ecdc4fb81`;
-  bancos: `dd311900`, `b0627fa5`, `49dc94ed`, `1a076367`.
+- `pl48-rom-b.bin` (rev C, 11,0592 MHz): CRC32 `5ca334b2`; SHA-256
+  `1f665ff2c13189eda99bdeee576ac47fec49520497923b325e140c9a6899e7a4`;
+  bancos: `7e9655b7`, `b0627fa5`, `49dc94ed`, `1a076367`.
 - O bloco comum `$FF9F–$FFFF` (últimos 97 bytes de cada banco, 95
   usados) é byte a byte idêntico nos quatro bancos; as áreas livres
   dos bancos 1–3 (10.462 + 4.669 + 12.770 = 27.901 bytes; rev C

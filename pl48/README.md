@@ -11,14 +11,14 @@ conector de 50 vias.
 
 O pacote completo de fabricação da rev C — gerbers, projeto KiCad,
 esquemático, BOM, pick-and-place, relatórios e a imagem da ROM B do
-cristal de 11,0592 MHz (`pl48-rom-b.bin`, CRC32 `68097ee8`) — está no
-arquivo `pl48-moderada-fabricacao.zip` (CRC32 `cfb61c3d`) da
-[release v0.05 do MC 1000 Life](https://github.com/softwaremhacker-commits/mc-1000-life/releases/tag/v0.05),
+cristal de 11,0592 MHz (`pl48-rom-b.bin`, CRC32 `5ca334b2`) — está no
+arquivo `pl48-moderada-fabricacao.zip` (CRC32 `c5463d5f`) da
+[release v0.07 do MC 1000 Life](https://github.com/softwaremhacker-commits/mc-1000-life/releases/tag/v0.07),
 download direto:
-<https://github.com/softwaremhacker-commits/mc-1000-life/releases/download/v0.05/pl48-moderada-fabricacao.zip>
+<https://github.com/softwaremhacker-commits/mc-1000-life/releases/download/v0.07/pl48-moderada-fabricacao.zip>
 
 Esta árvore traz os arquivos rev C: `gerbers/`, o projeto KiCad e o esquemático na raiz de `pl48/`,
-e as ferramentas em `tools/`. O pacote completo também está na Release v0.05. Antes de fabricar,
+e as ferramentas em `tools/`. O pacote completo também está na Release v0.07. Antes de fabricar,
 fazer as conferências mecânicas do relatório de redesenho (conector de
 50 vias, mini-DIN6, DB25/DB9 e variante/pinagem do módulo CH376S).
 

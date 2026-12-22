@@ -14,7 +14,10 @@ payload único `TXPRN` (capítulo 10A). Somam-se o `INKEY$` (token
 `$E8`) e os 6 vetores avulsos de salto, extensão A/B nos mesmos
 endereços da ROM B (capítulo 7). Na MC-1000A, **nenhum comando BASIC
 original foi sacrificado**; o residente ocupa 1.480 de 1.498 bytes
-fragmentados (folga de 18). O capítulo 10B resume a **MC-1000B
+fragmentados (folga de 18 no residente; 76 bytes de folga conhecida
+no total, com as rotinas internas de float, IRQ ociosa, despacho,
+`SHAPE`/colisão, `CIRCLE`, limpeza gráfica e limpa-tela/scroll
+enxutadas no lugar, sem mover endereços de chamada). O capítulo 10B resume a **MC-1000B
 incorporada** para a expansão PL48 (48 KiB de RAM + CH376): EEPROM de
 64 KiB em 4 bancos de 16 KiB na janela `$C000–$FFFF`, com driver SD,
 texto e inteiros executando da própria ROM, `PR#3`/`PR#4`/`PR#5`,
@@ -35,9 +38,9 @@ Apêndice A.
 
 | Arquivo | Faixa | Tamanho | CRC32 | SHA-256 |
 |---|---|---:|---|---|
-| `MC1000_ROM_A.zip` (ROM vigente) | — | 13.569 | `9d77ec8f` | `b72ddd163d08abb751518b26973c6bdf4ab133ab052e2d4ebed8e06670b7ed8d` |
-| `mc1000.ic17` | `$C000–$DFFF` | 8.192 | `9e2eefa2` | `3284a026905944ff48b81e961c62e0e5374fb3e8c8a6c88239cac4913247b582` |
-| `mc1000.ic12` | `$E000–$FFFF` | 8.192 | `32a8399c` | `3be7d2367b9a94e94e437e849023fe471bc11731ad5a830829a56587a9bc4501` |
+| `MC1000_ROM_A.zip` (ROM vigente) | — | 13.603 | `789a3f30` | `1586f39c1c7caddcc2431265f0851b0902e3a42dc6a86bae5c4cbacf345293ee` |
+| `mc1000.ic17` | `$C000–$DFFF` | 8.192 | `189fef78` | `6d4205633dbb92e87cc2750a7482fee6c6d132dddb66e3faab77f8d5f1d31b1b` |
+| `mc1000.ic12` | `$E000–$FFFF` | 8.192 | `445edd49` | `a9aa542153cd8bf1d31545479f1b77db6693fcb90b10f45499dbd21868017f41` |
 | payload de texto sem USR (fita `TXPRN`) | `$326A–$37FF` | 1.430 | `0b9d941c` | `674ba88e4ce862a8f0ae39bfb98323c448010e1fe2e1e0783844f86c20c2676b` |
 | payload de inteiros (fita `INT32`) | `$3800–$3F73` | 1.908 | `1edf1fe0` | `9813c096691eb6444854af9c3c1935f0ff3d7a08bb95eab37cc293892ed71794` |
 
@@ -46,10 +49,10 @@ A ROM original de fábrica, base desta edição, tem CRC32 `8e78d80d` (ic17) e
 banner mostra `MC-1000A CCE COLOR COMPUTER` e `14618 BYTES` (máquina de
 16 KiB); `FRE(0)` sem programa é 14.614 no boot, 12.822 com `CLEAR2`
 e 11.392 com `COLUMN`. **[MC-1000B]** A imagem da EEPROM é
-`pl48-27c512.bin` (65.536 bytes, CRC32 `3e3fb788`, bancos
-`54882ee0`/`866d7183`/`49dc94ed`/`1a076367`, cristal UART de
+`pl48-27c512.bin` (65.536 bytes, CRC32 `0a95fdd2`, bancos
+`f72f6257`/`866d7183`/`49dc94ed`/`1a076367`, cristal UART de
 1,8432 MHz); para a placa rev C (11,0592 MHz), `pl48-rom-b.bin`
-(CRC32 `68097ee8`, bancos `dd311900`/`b0627fa5`/`49dc94ed`/
+(CRC32 `5ca334b2`, bancos `7e9655b7`/`b0627fa5`/`49dc94ed`/
 `1a076367`). Com a PL48 encaixada, o boot é no banco 0: banner
 `MC-1000B CCE COLOR COMPUTER`, `47386 BYTES` e `FRE(0)` 47.382 sem
 programa (47.370 com `CLEAR2`); o cartão guarda só arquivos do
@@ -328,7 +331,7 @@ O bloco `$D792–$D7DF` é copiado para `$0300` na entrada do BASIC
 | `$0355–$0356` | SP salvo pelo monitor DEBUG |
 | `$0357` | `TRO_FLAG` (trace de linha) |
 | `$0358` | `GFX_MODE`: 0 = TEXT, 1 = GR, 2 = HGR/HGR2, 3 = GR6 **[MC-1000A]** |
-| `$0359/$035A` | Origem (x,y) do `SET` / último ponto plotado |
+| `$0359/$035A` | Origem (x,y) do `SET` / último ponto plotado; no `CIRCLE`, só são atualizados quando o ponto passa pelo recorte (ponto fora da tela não os altera) |
 | `$035B–$035C` | Linha atual do `AUTO` |
 | `$035D` | Flag/passo do `AUTO` |
 | `$035E–$035F` | Fim do intervalo do `LIST` |
@@ -417,8 +420,8 @@ até x=255, que travava a ROM original, termina por igualdade
 pelo algoritmo do ponto médio (`x=0, y=r, d=3-2r`; 8 espelhos por
 iteração) com recorte por ponto — centro perto da borda ou círculo maior
 que a tela funcionam sem corromper a VRAM. O pixel não usa o `PLOT`
-genérico: na entrada o CIRCLE escolhe uma vez entre `plotcg` (`$F834`,
-modos coloridos) e `plotrg` (`$F841`, monocromáticos), guarda o endereço
+genérico: na entrada o CIRCLE escolhe uma vez entre `plotcg` (`$F7AF`,
+modos coloridos) e `plotrg` (`$F7D0`, monocromáticos), guarda o endereço
 em `$0380` e escreve direto na VRAM. Tempos em ticks, com parse: GR6 r=10 ≈108 mil, r=50 ≈269 mil; HGR r=10 ≈106 mil,
 r=50 ≈260 mil — cerca de 2,7× (r=10) a 3,8× (r=50) mais rápido que o plot
 genérico. `CIRCLE` é reconhecido quando seguido de `(`; variável chamada
@@ -1177,8 +1180,8 @@ inteiros exatos `CLEAR2` + inteiros de 32 bits do `B_EXT`; livres
 12.770 B. Livres nos bancos 1–3: 27.901 B (rev C 27.895 B).
 Nenhuma rotina incorporada mora em RAM e o cartão guarda só
 arquivos do usuário; `FRE(0)` sem programa é 47.382 no boot e
-47.370 com `CLEAR2`. Imagens: `pl48-27c512.bin` CRC32 `3e3fb788`
-(cristal UART de 1,8432 MHz) e `pl48-rom-b.bin` CRC32 `68097ee8`
+47.370 com `CLEAR2`. Imagens: `pl48-27c512.bin` CRC32 `0a95fdd2`
+(cristal UART de 1,8432 MHz) e `pl48-rom-b.bin` CRC32 `5ca334b2`
 (placa rev C, 11,0592 MHz).
 
 Comandos e comportamento, em resumo:
@@ -1253,7 +1256,12 @@ bytes de zeros em `$F563–$FFFF` e em código morto comprovado
 reutilizado. A tabela de fragmentos abaixo é a base do residente
 CLEAR2 sobre a qual os recursos seguintes foram acomodados nas
 folgas e em caudas mortas adicionais; a conta vigente é a do
-residente completo, 1.480/1.498.
+residente completo, 1.480/1.498. Somando os bytes liberados pelas
+rotinas internas enxutadas no lugar (float MBF32, IRQ ociosa,
+despacho, `SHAPE`/colisão sem IX, `CIRCLE` com recorte embutido no
+plot, `GFX_CLEAR` e limpa-tela/scroll por `LDIR`, estes últimos
+preservando o cartão MC6845 de 80 colunas), a folga conhecida total
+da ROM A é de **76 bytes**.
 
 | Fragmento do residente | Endereço | Usado/capacidade | Origem | Conteúdo |
 |---|---|---:|---|---|
@@ -1281,16 +1289,18 @@ custariam 1.763 bytes e não caberiam em nenhum orçamento sem sacrifício.
 ### Conta da ROM B incorporada
 
 Quatro bancos de 16.384 B = 65.536 B, bloco comum contado em cada
-banco. Residente do banco 0: 782 de 820 B fragmentados (folga 38,
+banco. Residente do banco 0: 782 de 820 B fragmentados (folga 38 no
+residente, 117 bytes de folga conhecida no banco 0 com as rotinas
+internas enxutadas no lugar,
 incluindo vetores avulsos e stub `B_EXT`); bloco comum
 `$FF9F–$FFFF` com 95 de 97 B idêntico nos quatro bancos. Livres
 nos bancos 1–3: 10.462 + 4.669 + 12.770 = **27.901 B** (rev C:
 10.456 + 4.669 + 12.770 = 27.895 B). Conteúdos: banco 1 E/S
 2.983 B (rev C 2.989), tokext 1.378 B, bootstrap SD 856 + 608 B;
 banco 2 driver SD 9.985 B + texto 1.633 B; banco 3 inteiros
-`CLEAR2`/32 bits. CRC32: imagem padrão `3e3fb788` (bancos
-`54882ee0`/`866d7183`/`49dc94ed`/`1a076367`), rev C `68097ee8`
-(bancos `dd311900`/`b0627fa5`/`49dc94ed`/`1a076367`). Detalhe no
+`CLEAR2`/32 bits. CRC32: imagem padrão `0a95fdd2` (bancos
+`f72f6257`/`866d7183`/`49dc94ed`/`1a076367`), rev C `5ca334b2`
+(bancos `7e9655b7`/`b0627fa5`/`49dc94ed`/`1a076367`). Detalhe no
 Manual de referência da ROM MC-1000B incorporada, capítulo 11.
 ## 12. Compatibilidade
 
@@ -1371,8 +1381,8 @@ z88dk-z80asm -b -o=mc1000a-rom.bin mc1000a-rom.asm
 z88dk-z80asm -b -o=payload.bin mc1000a-payload-inteiros.asm
 ```
 
-A imagem vigente é a do `MC1000_ROM_A.zip` (CRC32 `9d77ec8f`;
-`mc1000.ic17` `9e2eefa2`, `mc1000.ic12` `32a8399c`); a listagem do
+A imagem vigente é a do `MC1000_ROM_A.zip` (CRC32 `789a3f30`;
+`mc1000.ic17` `189fef78`, `mc1000.ic12` `445edd49`); a listagem do
 Apêndice A é anterior aos ganchos mais recentes (ressalva no início
 do apêndice) e a remontagem dela reproduz a base CLEAR2, não a
 imagem vigente byte a byte. O payload é idêntico aos 1.908 bytes da
