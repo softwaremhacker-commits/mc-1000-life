@@ -1,6 +1,8 @@
 # Manual do BASIC MC-1000B
 
-## Para a ROM MC-1000B paginada (expansão PL48 com cartão SD via CH376)
+## Para a ROM MC-1000B paginada (expansão PL48 com pendrive via CH376S)
+
+Preparado por Marcelo Coelho Silva.
 
 > **MC-1000B CCE COLOR COMPUTER** · **47386 BYTES** (48 KiB com a PL48)
 >
@@ -13,7 +15,7 @@
 > os inteiros exatos `AB%`/`AB!` ativados pelo
 > `CLEAR2`, os modos de texto **mono 64×32** (`COLUMN 80`) e
 > **colorido 32 colunas** (`GR`/`GR6` + `COLUMN 32`) e o
-> **armazenamento em cartão SD** pelo controlador CH376 da placa PL48:
+> **armazenamento em pendrive** pelo controlador CH376S da placa PL48:
 > `SAVE`/`LOAD` com nome entre aspas **ou expressão string**
 > (`SAVE A$`, `SAVE "PROG"+".BAS"`), `TLOAD` com nome entre aspas,
 > diretório por
@@ -25,18 +27,27 @@
 > `TSAVE` para
 > bloco binário, os comandos de arquivo `KILL`/`RENAME`/`COPY`/`MOVE`,
 > o `LIST` com filtro `*`/`?` e consulta silenciosa de nome exato, o
-> `FRE(1)`–`FRE(5)` de contagem do cartão e o `EXIT [N]` de fechamento
+> `FRE(1)`–`FRE(5)` de contagem do pendrive e o `EXIT [N]` de fechamento
 > seletivo dos arquivos. Para linguagem de máquina há ainda os 6
 > vetores avulsos de salto (extensão A/B) e o despachante único
-> `B_EXT` em `$C14E`, só desta ROM (Capítulo 18). A EEPROM da placa é paginada em 4 bancos de 16 KiB:
-> banco 0 principal com o monitor `DEBUG` integral, banco 1 E/S
-> (Centronics/RS-232/PS/2), tokens novos e bootstrap SD, banco 2 driver SD + texto `COLUMN` e banco 3 inteiros `CLEAR2`
-> — a troca é automática, o programador não vê banco nenhum. A fita
+> `B_EXT` em `$C14E`, só desta ROM (Capítulo 18), o `FORMAT` real do
+> pendrive, as funções de tela `INPUT$`/`PUT$` e o teclado PS/2 em
+> dois modos com o seletor `PR#6`. A flash SST39SF040 da placa tem
+> 512 KiB paginados em 32 bancos de 16 KiB (latch de 5 bits na porta
+> `$0A`): banco 0 principal com o monitor `DEBUG` integral, banco 1
+> E/S (Centronics/RS-232/PS/2), tokens novos e bootstrap do
+> armazenamento, banco 2 driver de pendrive + texto `COLUMN` e
+> banco 3 inteiros `CLEAR2`; o banco 4 é o boot do modo 64 KiB e os bancos 5–31 são reserva segura, sem
+> conteúdo executável vigente — a troca é automática, o programador
+> não vê banco nenhum. As ROMs A, B e C têm as mesmas instruções
+> BASIC (mesmos tokens, sintaxe e semântica), com limitações só em
+> função do hardware de cada uma; nesta ROM, com a PL48, todas as
+> instruções já estão disponíveis nas páginas da flash. A fita
 > cassete funciona como no BASIC original — **nome entre
-> aspas ou expressão string é cartão SD; nome nu sem aspas é fita**. Driver SD, texto e
+> aspas ou expressão string é pendrive; nome nu sem aspas é fita**. Driver de pendrive, texto e
 > inteiros executam direto da ROM: `CLEAR2`/`COLUMN` são
-> instantâneos e o cartão guarda só arquivos do usuário. Erro de
-> cartão não para o BASIC: o resultado fica em `PEEK(240)`, o código em
+> instantâneos e o pendrive guarda só arquivos do usuário. Erro de
+> pendrive não para o BASIC: o resultado fica em `PEEK(240)`, o código em
 > `PEEK(241)` e o contador de bytes de 32 bits em
 > `PEEK(242)`/`PEEK(243)` (bits baixos) e `PEEK(469)`/`PEEK(470)`
 > (bits altos) (Capítulo 14). A RS-232 e o teclado
@@ -80,26 +91,24 @@ medidas) e estão sinalizados quando a informação é parcial.
 ### Notas desta edição
 
 Os exemplos e comportamentos descritos seguem a ROM MC-1000B paginada
-na EEPROM de 64 KiB da PL48 (27C512/W27C512/SST27SF512, imagem
-`pl48-27c512.bin`, CRC32 `3a025bef`, para o cristal UART de
-1,8432 MHz): banco 0 principal com `DEBUG` e os 6 vetores avulsos
-(CRC32 `7480df51`), banco 1 com E/S Centronics/RS-232/PS/2, os
-tokens novos `$E0`–`$EC`, o despachante `B_EXT` e o bootstrap SD
-(`af548a9c`), banco 2 driver SD + texto `COLUMN` (`46610326`) e
-banco 3 inteiros `CLEAR2` e inteiros de 32 bits do `B_EXT`
-(`1a076367`), com o bloco comum `$FF9F–$FFFF` idêntico nos quatro
-e 27.696 bytes livres nos bancos 1–3 (10.462 + 4.464 + 12.770).
-Para a placa rev C, de cristal UART de 11,0592 MHz, a imagem é
-`pl48-rom-b.bin`, CRC32 `6c34928f` (bancos `fd39e8b1`, `995b84ba`,
-`46610326`, `1a076367`; livres 10.456 no banco 1) — as imagens não
-se misturam, e o comportamento do BASIC é o mesmo nas duas. No banco 0,
-as rotinas internas enxutadas no lugar (float, IRQ ociosa, despacho,
-`SHAPE`/colisão, `CIRCLE`, limpeza gráfica e limpa-tela/scroll) deixam
-107 bytes de folga conhecida, sem mudança de sintaxe nem de
-comportamento dos comandos; os bancos 1–3 seguem como descritos. A expansão PL48 tem 48 KiB de RAM e o controlador
-CH376; o cartão guarda só arquivos do usuário. Se algo aqui
-divergir do que a máquina mostrar, a máquina vence — e vale anotar a
-divergência.
+na flash SST39SF040 de 512 KiB da PL48 (32 bancos de 16 KiB, latch de
+5 bits na porta `$0A`, cristal UART de 11,0592 MHz), imagem única
+`pl48-rom-b-512k.bin`, CRC32 `b64a04d1`: banco 0 principal com
+`DEBUG` e os 6 vetores avulsos (CRC32 `7175128d`), banco 1 com E/S
+Centronics/RS-232/PS/2, os tokens novos `$E0`–`$EF`, o despachante
+`B_EXT` e o bootstrap do armazenamento (`fc8ac1e9`), banco 2 driver
+de pendrive + texto `COLUMN`/`INPUT$`/`PUT$` (`8e6b4d0e`) e banco 3
+inteiros `CLEAR2` e inteiros de 32 bits do `B_EXT` (`1a076367`),
+com o bloco comum `$FF9F–$FFFF` idêntico nos bancos e livres de
+9.286 bytes no banco 1, 1.669 no banco 2 e 12.770 no banco 3; os
+banco 4 é o boot do modo 64 KiB (`CALL 49783` procura MCS-CPM/
+MSC-DOS no pendrive, com retorno ao BASIC se não encontrar) e os
+bancos 5–31 são reserva segura. A expansão PL48 tem 48 KiB de RAM e
+o controlador CH376S em modo host USB; o pendrive guarda só arquivos
+do usuário. As mensagens de erro desta ROM imprimem o nome por
+extenso em português (`?NOME ERRO` / `?NOME ERRO EM n`, Apêndice A).
+Se algo aqui divergir do que a máquina mostrar, a máquina vence — e
+vale anotar a divergência.
 
 ## Sumário
 
@@ -116,7 +125,7 @@ divergência.
 - Capítulo 11 — Som e música
 - Capítulo 12 — Gráficos e cores: TEXT, GR, GR6, HGR, HGR2, CIRCLE X,Y,R
 - Capítulo 13 — Strings e matrizes
-- Capítulo 14 — Fita e cartão SD: SAVE, LOAD, TLOAD, diretório e LIST com filtro, KILL/RENAME/COPY/MOVE, PR# em arquivo e CLEAR2
+- Capítulo 14 — Fita e pendrive: SAVE, LOAD, TLOAD, diretório e LIST com filtro, KILL/RENAME/COPY/MOVE, PR# em arquivo e CLEAR2
 - Capítulo 15 — Sistema: memória, PEEK/POKE, portas, modo de jogo
 - Capítulo 16 — RS-232 e teclado PS/2: PR#5, INP/OUT -1/-2 e WAIT com timeout
 - Capítulo 17 — Outros comandos: PR#, TRON/TROF, TAB/SPC/VTAB, WIDTH
@@ -141,21 +150,23 @@ linguagem dessas instruções.
 
 O **MC-1000B** é a edição corrigida e ampliada dessa ROM para a placa
 de expansão **PL48**, que acrescenta 32 KiB de RAM (48 KiB no total),
-a própria ROM de 64 KiB paginada da placa (banco 0 principal com
-`DEBUG`, banco 1 E/S Centronics/RS-232/PS/2 + tokens novos +
-bootstrap SD, banco 2 driver SD + texto `COLUMN`,
-banco 3 inteiros `CLEAR2`, troca automática por software) e um
-controlador **CH376** com soquete microSD. Ela mantém as correções, a tabela original de 96 palavras (mais as
-13 novas, Apêndice B), o formato de programa e o formato de fita, e
-soma inteiros, texto e driver SD executando direto da ROM, os 13
-tokens novos `$E0`–`$EC` e o suporte a cartão SD. Ao ligar com a PL48, o banner
+a própria ROM paginada da placa na flash SST39SF040 de 512 KiB
+(32 bancos de 16 KiB, latch de 5 bits na porta `$0A`: banco 0
+principal com `DEBUG`, banco 1 E/S Centronics/RS-232/PS/2 + tokens
+novos + bootstrap do armazenamento, banco 2 driver de pendrive +
+texto `COLUMN`, banco 3 inteiros `CLEAR2`, banco 4 boot 64 KiB, bancos 5–31 de reserva
+segura, troca automática por software) e um controlador **CH376S**
+com conector USB-A para pendrive. Ela mantém as correções, a tabela original de 96 palavras (mais as
+16 novas, Apêndice B), o formato de programa e o formato de fita, e
+soma inteiros, texto e driver de pendrive executando direto da ROM, os 16
+tokens novos `$E0`–`$EF` e o suporte a pendrive. Ao ligar com a PL48, o banner
 diz `MC-1000B CCE COLOR COMPUTER` e `47386 BYTES`. Em resumo, o que
 muda para quem programa:
 
 | Recurso | Estado |
 |---|---|
 | 25 erros de lógica da ROM original | **CORRIGIDO** (Apêndice D) |
-| Tecla segurada durante o programa | **CORRIGIDO**: não congela mais; ^C quebra, ^S pausa, espaço freia (Capítulo 8) |
+| Tecla segurada durante o programa | **CORRIGIDO**: não congela mais; ^C quebra, ^S pausa; em `FAST` o teclado é lido 1 vez a cada 8 comandos e o espaço não tem efeito, em `SLOW` a leitura é a cada comando e o espaço provoca a pausa breve (Capítulo 8) |
 | `INKEY$` | **NOVO**: função de string sem parênteses; `""` sem tecla, 1 caractere com tecla, sem bloquear (Capítulo 8) |
 | `GR6` 128×192 em 4 cores | **NOVO** |
 | `COLOR2=n` (segunda paleta) | **NOVO** |
@@ -164,20 +175,25 @@ muda para quem programa:
 | `BEEP` / `NOBEEP` | **NOVO** (tokens `$E1`/`$E2`): liga/desliga só o bip de tecla; estado em `PEEK(244)` |
 | `AB%` inteiro de 16 bits, `AB!` de 32 bits exatos | **NOVO**, via `CLEAR2` na ROM |
 | `CLEAR2` | **NOVO**: ativa de imediato, direto da ROM, os inteiros exatos |
-| Cartão SD (CH376) | **NOVO**: `PR#3`/`PR#4` dois arquivos sequenciais (`SAVE`/`LOAD` do nome, `PRINT`/`LIST` gravam, `INPUT` lê campos, `INPUT A$,n` lê bytes), sem `PR#3`/`PR#4` `SAVE "NOME.BAS"`/`LOAD "NOME.BAS"` programa e diretórios, nome também por expressão string (`SAVE A$`, `LOAD N$`, `SAVE* AB,M$`), `SAVE*`/`LOAD*` com aspas, `TLOAD "JOGO.BIN"`, `TSAVE "NOME",endereço,tamanho`, `LIST ""` diretório, resultado em `PEEK(240)`/`PEEK(241)` e contador de bytes em `PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)` |
-| Arquivos do cartão | **NOVO, só na B**: `KILL`/`RENAME`/`COPY`/`MOVE` (tokens `$E9`–`$EC`), `LIST` com filtro `*`/`?` e nome exato silencioso, `FRE(1)`–`FRE(5)` (arquivos no diretório, abertos, bytes livres, total recursivo, última consulta) e `EXIT [N]` fechando os dois arquivos ou só um slot (Capítulos 14 e 15) |
-| Linguagem de máquina | **NOVO**: 6 vetores avulsos de salto nos mesmos endereços da ROM A (`PLOT_POINT`, `LINE_DRAW`, `GFX_CLEAR`, `VRAM_SHOW`, `VRAM_HIDE`, `PRINT_INT` sem sinal) e o despachante único `B_EXT` em `$C14E`, só na B — SD, E/S, texto `COLUMN` e inteiros de 32 bits por registradores (Capítulo 18) |
-| RS-232 e teclado PS/2 (PL48) | **NOVO**: `PR#5` serial como dispositivo (`PRINT`/`LIST` enviam, `INPUT` lê campos/`INPUT A$,n` bytes), `INP(-1)`/`OUT -1,valor` serial sem bloquear, `INP(-2)`/`OUT -2,valor` PS/2; mailbox só como acesso avançado (Capítulo 16, Apêndice F) |
+| Pendrive (CH376S) | **NOVO**: `PR#3`/`PR#4` dois arquivos sequenciais (`SAVE`/`LOAD` do nome, `PRINT`/`LIST` gravam, `INPUT` lê campos, `INPUT A$,n` lê bytes), sem `PR#3`/`PR#4` `SAVE "NOME.BAS"`/`LOAD "NOME.BAS"` programa e diretórios, nome também por expressão string (`SAVE A$`, `LOAD N$`, `SAVE* AB,M$`), `SAVE*`/`LOAD*` com aspas, `TLOAD "JOGO.BIN"`, `TSAVE "NOME",endereço,tamanho`, `LIST ""` diretório, resultado em `PEEK(240)`/`PEEK(241)` e contador de bytes em `PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)` |
+| Arquivos do pendrive | **NOVO**: `KILL`/`RENAME`/`COPY`/`MOVE` (tokens `$E9`–`$EC`), `FORMAT` real (token `$EF`, FAT12/16/32 até 32 GiB), `LIST` com filtro `*`/`?` e nome exato silencioso, `FRE(1)`–`FRE(5)` (arquivos no diretório, abertos, bytes livres, total recursivo, última consulta) e `EXIT [N]` fechando os dois arquivos ou só um slot (Capítulos 14 e 15). São instruções das ROMs A, B e C; sem o hardware de armazenamento, são reconhecidas e falham pela limitação de hardware |
+| Linguagem de máquina | **NOVO**: 6 vetores avulsos de salto nos mesmos endereços da ROM A (`PLOT_POINT`, `LINE_DRAW`, `GFX_CLEAR`, `VRAM_SHOW`, `VRAM_HIDE`, `PRINT_INT` sem sinal) e o despachante único `B_EXT` em `$C14E`, só na B — pendrive, E/S, texto `COLUMN` e inteiros de 32 bits por registradores (Capítulo 18) |
+| RS-232 e teclado PS/2 (PL48) | **NOVO**: `PR#5` serial como dispositivo (`PRINT`/`LIST` enviam, `INPUT` lê campos/`INPUT A$,n` bytes), `INP(-1)`/`OUT -1,valor` serial sem bloquear, `INP(-2)`/`OUT -2,valor` PS/2; PS/2 em dois modos — teclado detectado ao ligar/reset funciona como o teclado do MC-1000, sem teclado a porta é só comunicação, com o seletor `PR#6`; mailbox só como acesso avançado (Capítulo 16, Apêndice F) |
 | `WAIT` com timeout | **NOVO**: `WAIT porta,mascara,xor,tempo` em segundos; resultado em `PEEK(62)` (0 condição, 1 timeout); sem tempo, idêntico ao original |
 | Fita cassete | inalterada: nome sem aspas continua sendo fita |
-| Monitor `DEBUG` | integral, no banco 0 da EEPROM paginada; entrar nele fecha os dois arquivos SD antes |
+| Monitor `DEBUG` | integral, no banco 0 da flash paginada; entrar nele fecha os dois arquivos do pendrive antes |
 
 Programas antigos rodam iguais, com as exceções de comportamento
 corrigido listadas no Apêndice C — a principal é remover o hook `JOB`
 do Ensjo, que ficou desnecessário e é incompatível com esta ROM.
 Esta ROM só existe na PL48: conectada a placa, a RAM é sempre de
 48 KiB e a ROM em uso é a B paginada. Para a máquina sem expansão
-vale a MC-1000A, imagem separada.
+vale a MC-1000A, imagem separada. As ROMs A, B e C têm as mesmas
+instruções BASIC — mesmos tokens, sintaxe e semântica —, com
+limitações só em função do hardware que acompanha cada uma (a B com
+a PL48, a C com a PEN1000): instrução sem o hardware é reconhecida
+e falha pela limitação de hardware, não como erro de sintaxe. Na B,
+todas as instruções já estão disponíveis nas páginas da flash.
 
 ## Capítulo 2 — Instalando e ligando
 
@@ -186,20 +202,23 @@ vale a MC-1000A, imagem separada.
 1. Encaixe a PL48 no conector de expansão com o micro **desligado**.
    Conectada, ela é sempre 48 KiB de RAM com a ROM B paginada. Nunca
    encaixe ou retire a placa com o micro ligado.
-2. Prepare o cartão microSD num PC: formato **FAT** (FAT12/16/32; o
-   usual é FAT32). O cartão guarda só arquivos do usuário, na raiz
-   ou em subdiretórios (Capítulo 14); nomes são 8.3 em maiúsculas.
-3. Insira o cartão com o micro desligado e ligue. Confira o banner
+2. Prepare um pendrive USB em formato **FAT** (FAT12/16/32; o
+   usual é FAT32) — ou formate o próprio pendrive na máquina, com o
+   comando `FORMAT` do BASIC (Capítulo 14). O pendrive guarda só
+   arquivos do usuário, na raiz ou em subdiretórios (Capítulo 14);
+   nomes são 8.3 em maiúsculas.
+3. Insira o pendrive no conector USB-A da placa, de preferência com
+   o micro desligado, e ligue. Confira o banner
    `MC-1000B CCE COLOR COMPUTER`, `47386 BYTES` e o prompt `OK` com o
-   cursor piscante. `LIST ""` mostra o diretório do cartão.
+   cursor piscante. `LIST ""` mostra o diretório do pendrive.
 4. Para ativar os inteiros, digite `CLEAR2`: a ativação é imediata,
    direto da ROM (Capítulo 14).
 
-Troque o cartão só com os dois arquivos fechados (`EXIT 0` fecha os
+Retire o pendrive só com os dois arquivos fechados (`EXIT 0` fecha os
 dois de uma vez; confira com `IF FRE(2)=0`) e, de preferência, com o micro desligado: trocar com
-arquivo aberto corrompe o sistema de arquivos do cartão.
+arquivo aberto corrompe o sistema de arquivos do pendrive.
 
-Exemplo, já com a placa e o cartão no lugar:
+Exemplo, já com a placa e o pendrive no lugar:
 
 ```basic
 LIST ""
@@ -215,7 +234,7 @@ gravador cassete ligado pelos cabos EAR/MIC com volume em torno de 3/4
 do máximo e controles de tom no meio. Nunca conecte ou desconecte
 periférico com o micro ligado. Sem a expansão, use a MC-1000A (imagem
 separada), com os 16 KiB originais: a B paginada só existe na PL48,
-com os 48 KiB e o CH376 para o cartão. Para voltar aos 16 KiB, retire
+com os 48 KiB e o CH376S para o pendrive. Para voltar aos 16 KiB, retire
 a expansão com o micro desligado.
 
 ### O teclado
@@ -256,11 +275,13 @@ Teclas especiais:
   na tela, mas sai do buffer).
 
 Durante a execução: **^C** interrompe (`PAUSA EM n`, retomável com
-`CONT`), **^S** pausa até outra tecla ser apertada e solta, e
-**espaço** freia a execução comando a comando (se não estiver em
-`SLOW`). **CORRIGIDO:** na ROM original, segurar *qualquer* tecla
-congelava o programa até soltar; agora só ^C/^S/espaço têm efeito e o
-programa continua rodando com a tecla segurada (Capítulo 8).
+`CONT`) e **^S** pausa até outra tecla ser apertada e solta. Em
+`FAST` (o modo ao ligar) o teclado é lido 1 vez a cada 8 comandos e
+a barra de espaço não tem efeito nenhum; em `SLOW` a leitura é a
+cada comando e o espaço apertado provoca a pausa breve clássica
+(Capítulo 8). **CORRIGIDO:** na ROM original, segurar *qualquer*
+tecla congelava o programa até soltar; agora o programa continua
+rodando com a tecla segurada.
 
 ## Capítulo 3 — Experimentando
 
@@ -331,11 +352,11 @@ até **254 caracteres** por linha.
 > **Divergência do manual original:** ele fala em 255 caracteres por
 > linha; o limite real do editor é 254. Literal de string com mais de
 > 255 caracteres (só alcançável via programa carregado) agora dá
-> `?FC ERRO` — **CORRIGIDO**: antes o comprimento dava a volta em 8
+> `?FUNCAO INVALIDA ERRO` — **CORRIGIDO**: antes o comprimento dava a volta em 8
 > bits (`LEN` de 256 caracteres valia 0).
 
 Algumas instruções só fazem sentido num dos modos: `INPUT` e `DEF FN`
-em modo direto dão `?DI ERRO`; `CONT` sem pausa dá `?NC ERRO`.
+em modo direto dão `?SO EM PROGRAMA ERRO`; `CONT` sem pausa dá `?NAO PODE CONTINUAR ERRO`.
 
 ### Operadores e precedência
 
@@ -364,7 +385,7 @@ Empate de prioridade resolve da esquerda para a direita.
 Exemplo: `PRINT 2+3*4;(2+3)*4;2^3;1<2;3 AND 1;NOT 0` imprime
 ` 14  20  8 -1  1 -1`. Não há
 `ELSE`: `IF 1 THEN PRINT "A" ELSE PRINT "B"` imprime `A 0` e dá
-`?SN ERRO` (o `ELSE` é lido como variável). Também não há `?` como
+`?SINTAXE ERRO` (o `ELSE` é lido como variável). Também não há `?` como
 abreviatura de `PRINT`.
 
 ### Números
@@ -375,12 +396,12 @@ precisão real de ~6–7 dígitos. Inteiros só são exatos até 16.777.216:
 `16777216+1` imprime `16777218`. Fora da faixa de impressão
 [0,01 … 999999], usa notação científica: `1234567` vira `1.23457E+06`,
 `0.00001` vira `1E-05`, `1/3` imprime `.333333`. Estouro dá
-`?SE ERRO` (não existe `?OV` nesta ROM); número pequeno demais vira 0
+`?ESTOURO NUMERICO ERRO` (não há código OV nesta ROM); número pequeno demais vira 0
 em silêncio (`1E-39` = 0); divisão por zero, inclusive `0/0`, dá
-`?DZ ERRO`.
+`?DIVISAO POR ZERO ERRO`.
 
 **CORRIGIDO:** o expoente do parser dava a volta em 8 bits — `1E256`
-valia 1, `1E255` valia 0,1. Agora `1E256` e `1E999` dão `?SE ERRO`,
+valia 1, `1E255` valia 0,1. Agora `1E256` e `1E999` dão `?ESTOURO NUMERICO ERRO`,
 `1E-999` dá 0, e cancelamentos legítimos continuam exatos. Vale também
 para `VAL`.
 
@@ -394,15 +415,14 @@ Exemplo: `PRINT 1/3;1234567` imprime ` .333333 1.23457E+06`.
 
 ### Palavras reservadas
 
-São 109 palavras-chave tokenizadas (Apêndice B): as 96 originais,
-sem alteração, mais 13 novas — `CIRCLE`, `BEEP`, `NOBEEP`, `GR6`,
+São 112 palavras-chave tokenizadas (Apêndice B): as 96 originais,
+sem alteração, mais 16 novas — `CIRCLE`, `BEEP`, `NOBEEP`, `GR6`,
 `COLOR2`, `HGR2`, `CLEAR2`, `TSAVE`, `INKEY$`, `KILL`, `RENAME`,
-`COPY` e `MOVE` (tokens `$E0`–`$EC`; as quatro últimas só existem
-nesta ROM — na A e na original seguem sendo nome comum/`?SN`
-conforme o caso). Nome de variável não pode começar com palavra
-reservada: `TOTAL=5` dá `?SN ERRO`, porque tokeniza `TO`+`TAL`;
-`PRINTX=5` idem — e as 13 novas também não servem como variável
-(`BEEP=5`, `CIRCLE=5`, `KILL=5` dão `?SN ERRO`, e `INKEY$` é função
+`COPY`, `MOVE`, `INPUT$`, `PUT$` e `FORMAT` (tokens `$E0`–`$EF`),
+as mesmas nas ROMs A, B e C, com limitações só de hardware. Nome de variável não pode começar com palavra
+reservada: `TOTAL=5` dá `?SINTAXE ERRO`, porque tokeniza `TO`+`TAL`;
+`PRINTX=5` idem — e as 16 novas também não servem como variável
+(`BEEP=5`, `CIRCLE=5`, `KILL=5` dão `?SINTAXE ERRO`, e `INKEY$` é função
 reservada). Programas antigos tokenizam idênticos: os 96 tokens
 originais não mudaram. Espaços são em geral ignorados: `GO TO` e
 `FORI=1TO3` funcionam — mas a palavra nova é uma só: `GR 6` e
@@ -410,7 +430,7 @@ originais não mudaram. Espaços são em geral ignorados: `GO TO` e
 argumento, não `GR6`/`CLEAR2`.
 
 Exemplo: `10 FORI=1TO3:PRINT I;:NEXT` roda; já `10 BEEP=5` dá
-`?SN ERRO`, porque `BEEP` é reservada.
+`?SINTAXE ERRO`, porque `BEEP` é reservada.
 
 
 ## Capítulo 5 — Variáveis e tipos
@@ -429,7 +449,7 @@ Exemplo: `10 FORI=1TO3:PRINT I;:NEXT` roda; já `10 BEEP=5` dá
 Exemplo (após um `CLEAR2` direto): `AB=1.5:AB$="OI":AB%=42:PRINT
 AB;AB$;AB%` imprime ` 1.5 OI 42`. Os tipos
 `%` e `!` são **NOVOS** e só existem depois do `CLEAR2` (Capítulo 14);
-antes de ativar, `AB%`/`AB!` dão `?SN ERRO`, como na ROM original —
+antes de ativar, `AB%`/`AB!` dão `?SINTAXE ERRO`, como na ROM original —
 inclusive em programa carregado de fita, que lista mas não executa
 essas linhas na ROM sem inteiros.
 
@@ -441,7 +461,7 @@ Regras de nome, para todos os tipos:
   `ABC%` e `ABACAXI%` são a mesma variável; `ETA` e `ET` também;
 - variável não atribuída vale 0 (ou string vazia `""`);
   `%`/`!`/`$` só são sufixo logo após o nome; em outro contexto, erro
-  de sintaxe. Não há tipo `#`. As 13 palavras novas (`CIRCLE`, `BEEP`,
+  de sintaxe. Não há tipo `#`. As 16 palavras novas (`CIRCLE`, `BEEP`,
   `NOBEEP`, `GR6`, `COLOR2`, `HGR2`, `CLEAR2`, `TSAVE`, `INKEY$`,
   `KILL`, `RENAME`, `COPY`, `MOVE`)
   são reservadas e não servem como nome de variável, em nenhum
@@ -449,9 +469,9 @@ Regras de nome, para todos os tipos:
 
 ### Atribuição e conversão dos inteiros
 
-Atribuir trunca a fração **em direção a zero**; fora da faixa, `?SE
+Atribuir trunca a fração **em direção a zero**; fora da faixa, `?ESTOURO NUMERICO ERRO
 ERRO` e nada é gravado; tipo errado (string em número ou vice-versa),
-`?TI ERRO`:
+`?TIPO INCOMPATIVEL ERRO`:
 
 ```basic
 10 AB%=3.9:AB!=-3.9
@@ -465,7 +485,7 @@ Saída: ` 3 -3 `. E:
 20 AB%=32768
 ```
 
-imprime ` 32767 ` e depois `?SE ERRO EM 20`.
+imprime ` 32767 ` e depois `?ESTOURO NUMERICO ERRO EM 20`.
 
 Literal inteiro grande é exato, sem passar pelo float, e o mesmo vale
 para `INPUT`, `READ`/`DATA`, `VAL`, `PRINT` e `STR$`:
@@ -486,20 +506,20 @@ Atribuir entre tipos diferentes segue sempre a mesma matriz. A linha
 
 | Destino \ Origem | `AB` (float) | `AB$` (string) | `AB%` (curto) | `AB!` (longo) |
 |---|---|---|---|---|
-| `AB` (float) | cópia | `?TI ERRO` | exato | converte para float |
-| `AB$` (string) | `?TI ERRO` | cópia | `?TI ERRO` | `?TI ERRO` |
-| `AB%` (curto) | trunca; `?SE` fora da faixa | `?TI ERRO` | cópia | exato se couber; `?SE` fora |
-| `AB!` (longo) | trunca; `?SE` fora da faixa | `?TI ERRO` | exato, sempre | cópia |
+| `AB` (float) | cópia | `?TIPO INCOMPATIVEL ERRO` | exato | converte para float |
+| `AB$` (string) | `?TIPO INCOMPATIVEL ERRO` | cópia | `?TIPO INCOMPATIVEL ERRO` | `?TIPO INCOMPATIVEL ERRO` |
+| `AB%` (curto) | trunca; `?ESTOURO NUMERICO ERRO` fora da faixa | `?TIPO INCOMPATIVEL ERRO` | cópia | exato se couber; `?ESTOURO NUMERICO ERRO` fora |
+| `AB!` (longo) | trunca; `?ESTOURO NUMERICO ERRO` fora da faixa | `?TIPO INCOMPATIVEL ERRO` | exato, sempre | cópia |
 
 Em resumo: número com número converte; string com número, em
-qualquer direção, é `?TI ERRO` — mesmo quando a string contém só
+qualquer direção, é `?TIPO INCOMPATIVEL ERRO` — mesmo quando a string contém só
 dígitos, como `AB$="42":AB=AB$`. Nas conversões numéricas:
 
 - float para inteiro **trunca em direção a zero** antes de validar a
   faixa: `-3.9` vira `-3`, `32767.9` cabe em `AB%` como `32767` e
   `-32768.9` como `-32768`;
-- fora da faixa do destino, `?SE ERRO` e **o valor antigo do destino
-  fica intacto**: com `CD%=7` e `AB!=32768`, `CD%=AB!` dá `?SE ERRO`
+- fora da faixa do destino, `?ESTOURO NUMERICO ERRO` e **o valor antigo do destino
+  fica intacto**: com `CD%=7` e `AB!=32768`, `CD%=AB!` dá `?ESTOURO NUMERICO ERRO`
   e `PRINT CD%` continua mostrando ` 7 `;
 - `AB%` para `AB!` é sempre exato (`-32768` e `32767` incluídos), e
   `AB%` para float também;
@@ -537,7 +557,7 @@ ou não.
 ### Operações com inteiros: o que é exato e o que promove
 
 - `+`, `-` e comparações entre inteiros (misturando `AB%`, `AB!` e
-  constantes inteiras) são **exatos em 32 bits**. Estouro dá `?SE
+  constantes inteiras) são **exatos em 32 bits**. Estouro dá `?ESTOURO NUMERICO ERRO
   ERRO`: com `AB!=2000000000`, `AB!=AB!+AB!` erra; negar
   `-2147483648` também.
 - `*`, `/`, `^`, `AND`/`OR`/`NOT` e as funções matemáticas **promovem
@@ -546,10 +566,10 @@ ou não.
   valida a faixa. Ou seja: `AB!*2` pode aproximar; `AB!+AB!` nunca.
 - Comparação verdadeira vale -1, falsa 0, também com inteiros.
 - Inteiro serve como argumento de comando (`PLOT`, `CIRCLE` etc.);
-  raio gigante em `CIRCLE` dá `?FC ERRO`.
+  raio gigante em `CIRCLE` dá `?FUNCAO INVALIDA ERRO`.
 
 Exemplo (após um `CLEAR2` direto): `AB!=2000000000:PRINT
-AB!+AB!` dá `?SE ERRO` (estouro exato), enquanto `PRINT AB!*2`
+AB!+AB!` dá `?ESTOURO NUMERICO ERRO` (estouro exato), enquanto `PRINT AB!*2`
 promove para float e imprime em notação científica.
 
 ### FOR, DIM e arrays com inteiros
@@ -570,8 +590,8 @@ float e truncado ao gravar na variável inteira.
 
 Saída: ` -32768 2000000000 0 `. Elemento de array ocupa 2 bytes
 (`%`) ou 4 bytes (`!`); a entrada de variável simples na tabela
-continua com 6 bytes. Índice fora da faixa dá `?II ERRO`, redimensionar
-dá `?MR ERRO`, índice negativo `?PI ERRO`, índice fracionário trunca —
+continua com 6 bytes. Índice fora da faixa dá `?INDICE FORA DA FAIXA ERRO`, redimensionar
+dá `?ARRAY REDIMENSIONADO ERRO`, índice negativo `?PARAMETRO INVALIDO ERRO`, índice fracionário trunca —
 os mesmos erros dos outros arrays.
 
 `CLEAR`/`NEW`/`RUN` zeram os inteiros como os demais tipos. Parâmetro
@@ -583,7 +603,7 @@ globais.
 
 String é texto entre aspas, até 255 caracteres, espaços incluídos;
 `""` é a string vazia. Concatenação é com `+`; resultado acima de 255
-caracteres dá `?CL ERRO`. Comparação de strings funciona inclusive com
+caracteres dá `?STRING LONGA ERRO`. Comparação de strings funciona inclusive com
 `CHR$(0)` embutido.
 
 Exemplo: `A$="MC"+"-1000":PRINT A$;LEN(A$)` imprime `MC-1000 7`.
@@ -617,37 +637,34 @@ ganha espaço antes e depois; string não ganha espaço nenhum.
 ```
 
 Cláusulas dentro do `PRINT`: `TAB(n)` (coluna, 1-based; `TAB(0)` dá
-`?PI ERRO`), `SPC(n)` (n espaços, n ≥ 0) e `VTAB(n)` (linha 0–15 em
+`?PARAMETRO INVALIDO ERRO`), `SPC(n)` (n espaços, n ≥ 0) e `VTAB(n)` (linha 0–15 em
 32 colunas). Elas vêm depois de um item da lista, separadas por
 `;`: `PRINT "";TAB(5);"X"`, `PRINT "A";SPC(3);"B"`,
 `PRINT "";VTAB(12);"X"`. **CORRIGIDO:** `VTAB` jogava o cursor para
 fora da VRAM; agora põe o X na linha 12, preservando a coluna.
 Detalhes no Capítulo 17.
 
-**PRINT em modo gráfico:** o texto é residente, então `PRINT` em
-`GR`/`GR6`/`HGR`/`HGR2` escreve texto legível numa grade sobre a
-tela gráfica — 32×10 no `GR`, 32×32 no `GR6`, 64×32 no
-`HGR`/`HGR2` — sem `COLUMN` prévio, com o mesmo cursor, quebra,
-rolagem, `TAB`/`SPC`/`VTAB`, zonas, `INVERSE`/`NORMAL` e cores do
-modo de texto, sem apagar o desenho fora da grade e sem travar os
-comandos gráficos (`PLOT`/`CIRCLE` seguem desenhando sobre o texto;
-um novo comando gráfico desativa a grade e a próxima saída a reativa
-no modo novo). O cursor nasce na linha/coluna herdadas do cursor de
-texto. `INPUT` e mensagens de erro também saem legíveis na grade.
-`PRINT` para arquivo (`PR#3`) não ativa a grade da tela.
+**Texto em modo gráfico:** depois de ativar o texto incorporado com
+`COLUMN` ou `GR6` (o payload gráfico/texto, tipo 2 — Capítulo 15),
+o `PRINT` escreve texto legível na grade de texto sobre o modo
+gráfico, sem precisar voltar com `TEXT`; a grade nasce na linha 0
+na entrada em modo gráfico. `PRINT` sozinho, sem lista, imprime a
+linha em branco também na grade. Sem a ativação por `COLUMN`/`GR6`,
+em modo gráfico o `PRINT` escreve códigos de texto na VRAM gráfica,
+como no original.
 
 ### HOME, RUN, NEW
 
-- `HOME` limpa a tela e põe o cursor no canto superior esquerdo.
-  Funciona direto e em programa. Em modo gráfico, limpa a tela
-  gráfica e o cursor volta ao canto **sem sair do modo gráfico**;
-  `PLOT` depois do `HOME` desenha visível, como antes dele.
+- `HOME` limpa a tela de texto e põe o cursor no canto superior
+  esquerdo. Funciona direto e em programa. Em modo gráfico, com o
+  texto ativado por `COLUMN`/`GR6`, o `HOME` limpa a grade e
+  **permanece em modo gráfico**.
 - `RUN` executa do início; `RUN 30` executa a partir da linha 30.
   `RUN` limpa variáveis antes.
 - `NEW` apaga programa, variáveis, arrays e `DEF FN` e reinicia a
   execução — é o mesmo `NEW` nas três ROMs (token `$AC`, rotina
   `$D9A1`). Não limpa a tela nem o modo de vídeo, não desativa
-  `CLEAR2`/`COLUMN`/inteiros nem o cartão SD, e preserva o teto de
+  `CLEAR2`/`COLUMN`/inteiros nem o armazenamento, e preserva o teto de
   memória vigente. Antes de digitar programa novo, dê `NEW` — senão
   as linhas velhas se misturam com as novas. Contraste: `CLEAR`
   limpa só variáveis/strings/`DATA`/`CONT`, preservando o programa;
@@ -681,9 +698,9 @@ vírgula; se faltar dado, aparece novo `?` de continuação; se sobrar,
 `?IGNOROU EXTRA`. **CORRIGIDO:** dado inválido (texto onde se espera
 número) agora mostra **`?REENTRE DADOS`** e pede de novo — na ROM
 original essa mensagem era inalcançável e o usuário recebia
-`?SN ERRO`. ^C aborta o `INPUT`. `INPUT AB!` lê inteiro exato de
+`?SINTAXE ERRO`. ^C aborta o `INPUT`. `INPUT AB!` lê inteiro exato de
 32 bits. **NOVO:** com `PR#3` ou `PR#4` e um arquivo de leitura aberto
-por `LOAD "NOME"`, o `INPUT` lê os campos do cartão SD em vez do
+por `LOAD "NOME"`, o `INPUT` lê os campos do pendrive em vez do
 teclado — inclusive em modo direto; e `INPUT A$,n` lê `n` bytes crus
 do arquivo para a string `A$` (Capítulo 14). Com `PR#5`, o `INPUT`
 lê os mesmos campos da serial RS-232, e `INPUT A$,n` lê `n` bytes
@@ -704,14 +721,14 @@ da linha 80 em diante:
 `DATA` pode ficar em qualquer lugar e ser dividido em várias linhas;
 executado como comando, é pulado. String em `DATA` pode ir sem aspas,
 e palavra-chave dentro de `DATA` vira texto (`DATA PRINT,FOR` lê
-`"PRINT"`/`"FOR"`). Ler além do fim dá `?FD ERRO`. `READ AB!` com
+`"PRINT"`/`"FOR"`). Ler além do fim dá `?SEM DADOS ERRO`. `READ AB!` com
 `DATA 2000000000` é exato.
 
 ### LIST e AUTO (resumo)
 
 `LIST` lista o programa; formas com faixa e o editor estão no
 Capítulo 7. **NOVO:** com string, `LIST` lista o diretório atual do
-cartão SD em vez do programa: `LIST ""`/`LIST "*"` tudo,
+pendrive em vez do programa: `LIST ""`/`LIST "*"` tudo,
 `LIST "*.BAS"` com filtro `*`/`?`, e nome exato sem curinga
 (`LIST "ARQ.TXT"`) é consulta silenciosa, sem imprimir nada
 (Capítulo 14). Com `PR#3`/`PR#4` e arquivo de
@@ -735,7 +752,7 @@ AUTO 100
   sub-rotinas). Sem `END`, o programa acaba na última linha.
 - `STOP` pausa com `PAUSA EM n`; `CONT` retoma de onde parou. ^C
   durante a execução pausa do mesmo jeito e também aceita `CONT`.
-  Editar o programa invalida o `CONT` (`?NC ERRO`).
+  Editar o programa invalida o `CONT` (`?NAO PODE CONTINUAR ERRO`).
 
 Exemplo (no `PAUSA EM 30`, digite `CONT`):
 
@@ -752,7 +769,7 @@ Exemplo (no `PAUSA EM 30`, digite `CONT`):
 `CLEAR` zera variáveis, strings, `DATA` e `CONT`, sem apagar o
 programa: `CLEAR 1000` (1000 bytes de espaço de strings; padrão de
 boot: 512) e `CLEAR 1000,12288` (com himem). O argumento é
-obrigatório: `CLEAR` sozinho dá `?FO ERRO`, como sempre foi.
+obrigatório: `CLEAR` sozinho dá `?FALTA OPERANDO ERRO`, como sempre foi.
 **NOVO:** `CLEAR2` ativa de imediato os inteiros da ROM, com os
 mesmos argumentos opcionais — Capítulo 14.
 Repare: `CLEAR 2` (com espaço) é o `CLEAR` comum com espaço de
@@ -782,11 +799,11 @@ AB!=2000000000:PRINT AB!+1
 | `LIST 50-90` | da linha 50 à 90 |
 | `LIST 50-` | da 50 ao fim |
 | `LIST -90` | do começo à 90 |
-| `LIST ""` / `LIST "*"` / `LIST "*.*"` | diretório atual do cartão SD inteiro, subdiretórios marcados `<DIR>` — **NOVO** |
+| `LIST ""` / `LIST "*"` / `LIST "*.*"` | diretório atual do pendrive inteiro, subdiretórios marcados `<DIR>` — **NOVO** |
 | `LIST "*.BAS"`, `LIST "PROG?.TXT"`, `LIST "JOGO*"` | só as entradas que casam com o filtro `*`/`?` — **NOVO** |
 | `LIST "ARQ.TXT"` | nome exato sem curinga: consulta silenciosa, não imprime nada — **NOVO** |
 
-A regra é a mesma do Capítulo 14: **aspas = cartão SD**; sem aspas,
+A regra é a mesma do Capítulo 14: **aspas = pendrive**; sem aspas,
 `LIST` é o de sempre, numérico, e vai para o `PR#` ativo. O `LIST`
 de diretório com filtro aparece na tela (com `PR#1`, só na
 impressora; com `PR#2`, nos dois; com `PR#3`/`PR#4`/`PR#5`, na
@@ -802,7 +819,7 @@ a listagem pela serial.
 Durante a listagem, ^S pausa (outra tecla continua) e ^C interrompe.
 
 Exemplo (modo direto): `LIST 50-90` lista só esse trecho;
-`LIST ""` lista o diretório do cartão SD.
+`LIST ""` lista o diretório do pendrive.
 **CORRIGIDO:** tecla comum segurada não congela mais a listagem, e o
 scroll copia a tela corretamente — na ROM original a última linha
 recebia lixo de além da VRAM em vez de ser limpa.
@@ -888,7 +905,7 @@ loops aninhados ele é o que garante o fechamento certo — loops não
 podem se cruzar. Comportamentos herdados, que surpreendem mas são o
 desenho: o teste é só no `NEXT`, então `FOR I=3 TO 1` executa o corpo
 **uma vez**; `STEP 0` nunca termina; reusar a mesma variável num `FOR`
-interno destrói o frame externo e o `NEXT` de fora dá `?NF ERRO`.
+interno destrói o frame externo e o `NEXT` de fora dá `?NEXT SEM FOR ERRO`.
 Variável de controle pode ser `I%`/`I!` (Capítulo 5).
 
 ### GOTO, IF, ON
@@ -904,8 +921,8 @@ Variável de controle pode ser `I%`/`I!` (Capítulo 5).
 `THEN`; sem `ELSE`. `ON X GOTO 40,50,60` desvia para a X-ésima linha
 da lista; `ON X GOSUB ...` idem para sub-rotinas. `X` trunca
 (`ON 1.9` = 1); `X=0` ou maior que a lista simplesmente continua no
-comando seguinte; `X` negativo ou acima de 255 dá `?PI ERRO`. GOTO
-para linha inexistente dá `?LI ERRO`.
+comando seguinte; `X` negativo ou acima de 255 dá `?PARAMETRO INVALIDO ERRO`. GOTO
+para linha inexistente dá `?LINHA INEXISTENTE ERRO`.
 
 Relações e lógicos combinam como no Capítulo 4:
 
@@ -931,23 +948,26 @@ original, a checagem de ^C/^S entre comandos reusava a rotina
 bloqueante “espera apertar e soltar”, e segurar qualquer tecla
 congelava o programa inteiro. Agora a checagem usa só a varredura sem
 espera: tecla comum não congela, ^C quebra sem esperar soltar, ^S
-pausa até outra tecla apertada+solta, espaço freia por nível se não
-estiver em `SLOW`, e o bip toca uma vez por tecla nova, só em modo
-BASIC.
+pausa até outra tecla apertada+solta, e o bip toca uma vez por
+tecla nova, só em modo BASIC. Em `FAST` a checagem entre comandos é
+rareada (1 vez a cada 8 comandos) e o espaço não tem efeito; em
+`SLOW` a checagem é a cada comando e o espaço apertado provoca a
+pausa breve (seção `FAST` e `SLOW`, abaixo).
 
 **NOVO:** sobre essa checagem, a ROM tem a função `INKEY$` (token
 `$E8`, palavra reservada), que lê a tecla **sem bloquear**. A sintaxe
 é sem parênteses e sem argumento, como função de string dentro de
 uma expressão: `A$=INKEY$`, `IF INKEY$="Q" THEN END`,
-`PRINT INKEY$`. `INKEY$()` dá `?SN ERRO`, e `INKEY$` como comando
+`PRINT INKEY$`. `INKEY$()` dá `?SINTAXE ERRO`, e `INKEY$` como comando
 solto também: ela só existe dentro de expressão.
 
-O retorno é `""` (string vazia) se nenhuma tecla estava pressionada
-na última checagem do laço de comandos, ou uma string de 1 caractere
-com a tecla. Não há fila nem consumo: tecla segurada repete a cada
-comando, e avaliações repetidas do `INKEY$` no mesmo comando veem o
-mesmo estado, porque a checagem é uma por comando executado. Em modo
-direto vale o estado da última checagem. O joystick entra como tecla
+O retorno é `""` (string vazia) se nenhuma tecla estava pressionada,
+ou uma string de 1 caractere com a tecla. Não há fila nem consumo:
+tecla segurada repete a cada comando. A leitura do `INKEY$` é
+**fresca** nos dois modos — inclusive em `FAST`, sem esperar a
+cadência de 8 comandos (no máximo uma leitura por comando, mesmo
+com vários `INKEY$` no mesmo comando, que veem o mesmo estado). Em
+modo direto vale a leitura na hora. O joystick entra como tecla
 pelo mesmo caminho, sem código especial. Esperar uma tecla, e sair
 com Q:
 
@@ -969,11 +989,11 @@ Segure Q: o programa percebe sem travar e encerra. Laço de comandos
 curtos percebe a tecla quase na hora; um comando longo (um `PRINT`
 com muitas contas) só percebe ao terminar. O `INKEY$` funciona antes
 e depois do `CLEAR2` e do `COLUMN`, nos modos de texto inclusive, e
-também com o cartão SD ativo (`PR#3`/`PR#4` abertos).
+também com arquivos do pendrive abertos (`PR#3`/`PR#4`).
 
-Por baixo, o `INKEY$` é o equivalente exato de
-`A$="":IF PEEK(285) THEN A$=CHR$(PEEK(283))`, e os dois endereços
-seguem existindo como base da função, em modo BASIC:
+Os endereços de base da função seguem existindo, em modo BASIC
+(em `FAST`/`RUN` refletem a última leitura, que pode estar até 7
+comandos atrás; o `INKEY$` os atualiza ao ler fresco):
 
 - `PEEK(285)` ≠ 0 se há tecla pressionada na última checagem;
 - `PEEK(283)` (`KEY0`) é o código da última tecla detectada — é por
@@ -983,11 +1003,13 @@ Use os `PEEK` quando quiser o código numérico da tecla; para
 comparar com letra, o `INKEY$` dispensa o `CHR$`.
 
 ^C e ^S continuam sendo do laço de comandos, não do programa: em
-programa rodando, ^C quebra e ^S pausa **antes** do próximo comando,
-e o `INKEY$` não devolve `CHR$(3)` nem `CHR$(19)`; a tecla que retoma
-da pausa também não é entregue ao programa. Já o espaço segurado
-freia o laço e o `INKEY$` devolve `" "` enquanto ele estiver
-pressionado.
+programa rodando, ^C quebra e ^S pausa na leitura entre comandos
+(em `FAST`, com latência máxima de 8 comandos), e o `INKEY$` não
+devolve `CHR$(3)` nem `CHR$(19)`; a tecla que retoma da pausa
+também não é entregue ao programa. O espaço é devolvido normalmente
+pelo `INKEY$` (`" "`) e não freia no ato de ser lido: em `FAST` não
+tem efeito nenhum sobre a execução; em `SLOW`, a pausa breve do
+espaço acontece na leitura entre comandos.
 
 > **Atenção — hook JOB:** a solução antiga da comunidade (rotina do
 > Ensjo instalada no hook `JOB` em `$0120`) é **incompatível** com esta
@@ -997,12 +1019,63 @@ pressionado.
 
 ### FAST e SLOW
 
-`SLOW` insere uma pausa breve entre comandos (útil para acompanhar
-listagem e depurar); `FAST` volta ao normal. A flag é o endereço 864:
-`SLOW:PRINT PEEK(864)` imprime 1, `FAST` imprime 0. **CORRIGIDO:** na
-ROM original `SLOW` caía dentro do `SET` e dava erro (`?TI` em texto,
-`?FO` em gráfico) sem ligar nada; só `POKE 864,1` contornava. Em
-`SLOW`, segurar espaço não freia mais (já está lento).
+`FAST` e `SLOW` escolhem o ritmo da leitura de teclado entre os
+comandos de um programa em execução (`RUN`). O modo vale também no
+meio do programa e pode ser trocado a qualquer momento. A flag do
+modo é a de sempre: `PEEK(864)` devolve **0 em FAST** e **1 em
+SLOW**; `POKE 864,1` entra em SLOW e `POKE 864,0` volta a FAST.
+**CORRIGIDO:** na ROM original `SLOW` caía dentro do `SET` e dava
+erro sem ligar nada; só `POKE 864,1` contornava.
+
+**FAST (o modo ao ligar):**
+
+- O teclado é lido **1 vez a cada 8 comandos** executados. É esse
+  rareamento que deixa o programa rodar mais rápido: a varredura do
+  teclado, com a espera de estabilização da tecla, só acontece
+  nessa cadência.
+- A **barra de espaço não tem efeito nenhum** sobre a execução,
+  apertada ou segurada.
+- `^C` (quebra) e `^S` (pausa) continuam valendo, com latência
+  máxima de 8 comandos: a tecla é percebida na próxima leitura.
+- `INKEY$` lê o teclado **na hora**, sem esperar a cadência dos 8
+  comandos.
+
+**SLOW:**
+
+- O teclado é lido **a cada comando**, sem rareamento. É essa
+  leitura contínua que constitui a pausa breve inerente do modo
+  SLOW; **não há pausa automática adicional** entre comandos.
+- Com a **barra de espaço apertada ou segurada**, cada leitura
+  provoca a **pausa breve** clássica e a execução segue; soltando o
+  espaço, o programa volta ao ritmo normal do SLOW.
+- `^C` quebra e `^S` pausa na leitura seguinte, sem a latência do
+  FAST.
+
+Quem coloca a execução **em pausa é o `^S`**, em FAST e em SLOW: o
+programa para até outra tecla ser apertada **e solta**, e então
+continua de onde parou. Retomar com o espaço ou com o próprio `^S`
+apenas retoma, sem pausa adicional; retomar com `^C` quebra o
+programa.
+
+O rareamento de 1 em 8 vale **só na checagem entre comandos do
+interpretador BASIC em `RUN`**. Leem o teclado diretamente, sem
+rareamento e nos dois modos: o modo direto, o editor, o `INPUT`, o
+`LIST` (leitura a cada linha; em SLOW, espaço segurado provoca a
+pausa breve a cada linha e em FAST não tem efeito), o `DEBUG`, as
+rotinas em linguagem de máquina chamadas por `USR`/`CALL` e os
+vetores de teclado. Em linguagem de máquina não há perda de
+compatibilidade: cada chamada ao vetor lê o teclado na hora.
+
+Efeitos visíveis da cadência em FAST: as rotinas ligadas à varredura
+do teclado — `JOB`/`JOBM`, o cursor e o sorteio do `RANDOM` sem
+argumento — acompanham a cadência da leitura (1 em 8 comandos em
+FAST/`RUN`, contínua em SLOW e nas leituras sem rareamento). Em
+FAST/`RUN`, `PEEK(283)` (código da tecla), `PEEK(285)` (tecla
+apertada) e `PEEK(286)` (tecla já tratada) refletem a última
+leitura, que pode estar até 7 comandos atrás; `PEEK` não força
+leitura nova, e o `INKEY$` atualiza os três ao ler fresco. O bip de
+tecla continua 1 vez por tecla nova, respeitando `BEEP`/`NOBEEP` e
+`PEEK(244)`, inclusive quando a tecla é percebida pelo `INKEY$`.
 
 Exemplo: `SLOW:PRINT PEEK(864):FAST:PRINT PEEK(864)` imprime
 ` 1` e depois ` 0`.
@@ -1021,8 +1094,8 @@ Exemplo: `SLOW:PRINT PEEK(864):FAST:PRINT PEEK(864)` imprime
 100 RETURN
 ```
 
-`RETURN` sem `GOSUB` dá `?RG ERRO`; recursão profunda estoura com
-`?FM ERRO`, sem corromper. O `END` antes das sub-rotinas evita cair
+`RETURN` sem `GOSUB` dá `?RETURN SEM GOSUB ERRO`; recursão profunda estoura com
+`?SEM MEMORIA ERRO`, sem corromper. O `END` antes das sub-rotinas evita cair
 nelas ao terminar o principal. `ON X GOSUB 70,80,90` escolhe a
 sub-rotina pelo valor de `X`, com as mesmas regras do `ON GOTO`.
 
@@ -1037,7 +1110,7 @@ sub-rotina pelo valor de `X`, com as mesmas regras do `ON GOTO`.
 
 Saída: ` 3 `. Outro clássico: arco-seno via
 `DEF FN Y(X)=ATN(X/SQR(-X*X+1))`. `DEF FN` em modo direto dá
-`?DI ERRO`; parâmetro com sufixo inteiro não é aceito.
+`?SO EM PROGRAMA ERRO`; parâmetro com sufixo inteiro não é aceito.
 
 ## Capítulo 10 — Funções numéricas
 
@@ -1046,14 +1119,14 @@ Saída: ` 3 `. Outro clássico: arco-seno via
 
 | Função | Resultado | Domínio / erro |
 |---|---|---|
-| `SIN(x)` `COS(x)` `TAN(x)` | seno, cosseno, tangente | `TAN` perto de π/2 pode dar `?DZ` |
+| `SIN(x)` `COS(x)` `TAN(x)` | seno, cosseno, tangente | `TAN` perto de π/2 pode dar `?DIVISAO POR ZERO ERRO` |
 | `ATN(x)` | arco-tangente, em radianos | — |
 | `ABS(x)` | valor absoluto | — |
 | `INT(x)` | maior inteiro ≤ x (`INT(-2.5)` = -3) | — |
 | `SGN(x)` | -1, 0 ou 1 conforme o sinal | — |
-| `SQR(x)` | raiz quadrada (**não** é `SQRT`) | x < 0: `?PI ERRO` |
-| `LOG(x)` | logaritmo natural (base e) | x ≤ 0: `?PI ERRO` |
-| `EXP(x)` | e elevado a x | estouro: `?SE ERRO`; x muito negativo: 0 |
+| `SQR(x)` | raiz quadrada (**não** é `SQRT`) | x < 0: `?PARAMETRO INVALIDO ERRO` |
+| `LOG(x)` | logaritmo natural (base e) | x ≤ 0: `?PARAMETRO INVALIDO ERRO` |
+| `EXP(x)` | e elevado a x | estouro: `?ESTOURO NUMERICO ERRO`; x muito negativo: 0 |
 | `RND(x)` | aleatório em [0,1) | ver abaixo |
 
 `LOG(10)` imprime ` 2.30259` — é logaritmo natural, apesar de o manual
@@ -1066,8 +1139,8 @@ repete o último gerado (ou `.811635` se nenhum foi gerado). Para dado
 de 1 a 6: `INT(RND(1)*6)+1`.
 
 Potência com base negativa só aceita expoente inteiro:
-`(-2)^3` = -8, mas `(-2)^0.5` e `(-8)^(1/3)` dão `?PI ERRO`;
-`0^0` = 1 e `0^-1` dá `?DZ ERRO`.
+`(-2)^3` = -8, mas `(-2)^0.5` e `(-8)^(1/3)` dão `?PARAMETRO INVALIDO ERRO`;
+`0^0` = 1 e `0^-1` dá `?DIVISAO POR ZERO ERRO`.
 
 Funções aceitam argumento inteiro (`SIN(AB!)` promove para float) e o
 resultado é sempre float — atribuir de volta a `AB%`/`AB!` trunca e
@@ -1094,12 +1167,12 @@ SOUND nota,duracao,canal
 - `TEMPO A,B,C`: `A` é a frequência do envelope, 0–255 (menor = ciclo
   mais curto); `B` é o compasso, 0–3 (0 rápido, 3 lento); `C` é o
   canal, 1–3. Use uma vez por canal, salvo para redefinir o compasso.
-  `B` ou `C` fora da faixa dá `?PI ERRO`.
+  `B` ou `C` fora da faixa dá `?PARAMETRO INVALIDO ERRO`.
 - `SOUND X,Y,Z`: `X` é o código da nota (96 notas em 8 oitavas; nos
   exemplos do manual original, 80–91 sobem a escala e 87/96 fazem a
   sirene do Capítulo 3); `Y` é a duração, 0–255 (0 curta, 255 longa);
   `Z` é o canal, 1–3. Argumentos são bytes: fora de 0–255 ou canal
-  fora de 1–3 dá `?PI ERRO`.
+  fora de 1–3 dá `?PARAMETRO INVALIDO ERRO`.
 
 > A tabela completa de códigos de nota do manual de 1985 é imagem na
 > transcrição e não foi recuperada; os códigos acima são os dos
@@ -1130,7 +1203,7 @@ continua sem bipar. Ao ligar o micro o bip nasce ligado, como no
 original; reset quente, `CLEAR`/`NEW` e entrar e sair do `DEBUG`
 preservam o estado escolhido. `BEEP` e `NOBEEP` são palavras
 reservadas: não servem como nome de variável (`BEEP=5` e
-`PRINT BEEP` dão `?SN ERRO`); para uma variável parecida, use
+`PRINT BEEP` dão `?SINTAXE ERRO`); para uma variável parecida, use
 outro nome, como `BE`.
 
 O estado pode ser consultado com `PEEK(244)`: **1 = ligado,
@@ -1184,9 +1257,8 @@ própria ainda pede `DI` para ser atômica).
 `GR6` e `HGR2` são **NOVOS**. Entrar em modo gráfico limpa a tela (com
 a cor 0, nos coloridos); `TEXT` volta ao texto. Origem (0,0) no canto
 superior esquerdo, x para a direita, y para baixo. Não há janela de
-texto reservada: `PRINT` em modo gráfico escreve texto legível na
-grade sobre o desenho, sem `COLUMN` prévio (Capítulo 6); `HOME` em
-gráfico limpa a tela sem sair do modo. Não existe `SCRN` nesta ROM.
+texto reservada: `PRINT` em modo gráfico escreve códigos de texto na
+VRAM gráfica. Não existe `SCRN` nesta ROM.
 
 > **Divergência do manual original:** um trecho dele fala em tela de
 
@@ -1212,7 +1284,7 @@ Exemplo, passando pelos cinco modos:
 ### COLOR=n e COLOR2=n: as duas paletas
 
 A sintaxe é com sinal de igual — `COLOR 2` sem `=` é erro de sintaxe,
-como sempre foi. `n` vai de 0 a 3; fora disso, `?PI ERRO`. O bit CSS
+como sempre foi. `n` vai de 0 a 3; fora disso, `?PARAMETRO INVALIDO ERRO`. O bit CSS
 da porta de vídeo escolhe a paleta da tela inteira:
 
 | Índice | `COLOR=n` — paleta 1 (CSS=0) | `COLOR2=n` — paleta 2 (CSS=1) |
@@ -1267,7 +1339,7 @@ PLOT TO x2,y2
 - `DRAW dx,dy` traça linha **relativa** ao último ponto — `dx`/`dy`
   podem ser negativos; `UNDRAW` apaga do mesmo jeito.
 - `SET x,y` redefine a origem gráfica para o ponto dado.
-- Fora da faixa do modo, erro `?PI ERRO`; em `TEXT`, `?TI ERRO`.
+- Fora da faixa do modo, erro `?PARAMETRO INVALIDO ERRO`; em `TEXT`, `?TIPO INCOMPATIVEL ERRO`.
   Coordenada fracionária trunca.
 
 **CORRIGIDO:** diagonal exata de 45° terminando em x=255 no `HGR`
@@ -1281,6 +1353,15 @@ reset). Agora termina, nos dois sentidos.
 40 COLOR=2:PLOT 0,96 TO 127,96
 50 GOTO 50
 ```
+
+**Trava gráfica.** `CIRCLE`, `HGR2` e `COLOR2` — e também
+`INPUT$`/`PUT$` — sinalizam `?FUNCAO INVALIDA ERRO` até a escrita
+gráfica ser habilitada pelo `COLUMN` ou pelo `GR6`. O estado fica
+em `GFXACT`, lido por `PEEK(257)`: 0 no boot frio, 1 após
+`COLUMN`/`GR6`; `NEW` e warm preservam, `GR` não desativa e
+`COLUMN` já no modo pedido reafirma a habilitação. `POKE 257,0`
+religa a trava até um novo `COLUMN`/`GR6`. Os comandos originais
+`GR`, `HGR`, `COLOR` e `PLOT` não travam nem habilitam.
 
 ### CIRCLE X,Y,R — NOVO
 
@@ -1298,12 +1379,12 @@ atuais, em `GR`, `GR6`, `HGR` e `HGR2`:
 - Sintaxe sem parênteses, com vírgulas: `CIRCLE 64,96,60` (centro e
   raio são expressões: `CIRCLE X,Y,R`). `CIRCLE` é palavra reservada
   (token `$E0`): não serve como nome de variável.
-- `R` de 0 a 127; `R>127` ou `R<0` dá `?FC ERRO`. `R=0` plota só o
+- `R` de 0 a 127; `R>127` ou `R<0` dá `?FUNCAO INVALIDA ERRO`. `R=0` plota só o
   centro.
 - Ponto fora da tela é recortado, sem erro e sem corromper a VRAM:
   círculo maior que a tela ou centro perto da borda funciona.
-- Em `TEXT`, dá `?TI ERRO`, igual ao `PLOT`.
-- Argumentos podem ser `AB%`/`AB!`; raio gigante dá `?FC ERRO`.
+- Em `TEXT`, dá `?TIPO INCOMPATIVEL ERRO`, igual ao `PLOT`.
+- Argumentos podem ser `AB%`/`AB!`; raio gigante dá `?FUNCAO INVALIDA ERRO`.
 
 O traço usa o algoritmo do ponto médio (Bresenham) por octante, com
 plot interno direto na VRAM — simétrico, sem buracos e rápido
@@ -1317,7 +1398,7 @@ plot interno direto na VRAM — simétrico, sem buracos e rápido
   `CHR$(15)` dentro do `PRINT` ligam/desligam o mesmo `INVERSE`).
 - `COLUMN 80` ativa o **texto mono 64×32**; `GR` ou `GR6` seguido de
   `COLUMN 32` ativa o **texto colorido de 32 colunas**. Parâmetro
-  diferente de 32/80 dá `?PI ERRO`. Com o cartão de 80 colunas
+  diferente de 32/80 dá `?PARAMETRO INVALIDO ERRO`. Com o cartão de 80 colunas
   presente, o modo 80 original mantém prioridade.
 
 Exemplo:
@@ -1352,6 +1433,13 @@ modos não limpa variáveis.
   `TEXT`.
 - **`WIDTH n`** continua sendo só a largura da linha de saída, em
   qualquer modo: só define a largura da linha de saída.
+- Na escrita gráfica, o cursor pisca alterando **só a última
+  linha da célula do caractere, um só byte**: no colorido, XOR
+  `$FF` no byte inteiro; no mono de 64 colunas, XOR só no nibble
+  do cursor (`$F0` na coluna par, `$0F` na ímpar), com a célula
+  vizinha intacta. Ao sair da posição — mover, escrever, rolar ou
+  trocar de modo — o desenho normal da célula é restaurado
+  (reaplicando o XOR se o cursor estiver na fase invertida).
 - Controles no `PRINT` agem como terminal, sem imprimir glifo, e a
   sequência **`ESC = linha coluna`** posiciona o cursor, igual ao
   `PRINT` original, adaptada à grade. Escrever sobre uma célula apaga
@@ -1359,10 +1447,10 @@ modos não limpa variáveis.
 - Escreve-se nos modos de texto com `PRINT`. O `USR` fica
   livre para a rotina do usuário (vetor `$0303`), antes, durante e
   depois dos modos de texto; sem rotina instalada, `USR("texto")`
-  dá `?PI ERRO`, como no original.
+  dá `?PARAMETRO INVALIDO ERRO`, como no original.
 - RAM livre sem programa (`FRE(0)`), na PL48: 47.382 ao iniciar;
   47.370 após o `CLEAR2`, 47.382 após o `COLUMN 80` (ou o colorido),
-  47.370 com os dois e 47.382 depois de operações SD — o himem não
+  47.370 com os dois e 47.382 depois de operações de pendrive — o himem não
   cai, porque as rotinas moram na ROM (Capítulo 14).
 
 ```basic
@@ -1375,6 +1463,41 @@ modos não limpa variáveis.
 70 TEXT
 ```
 
+Nos modos gráficos (`GR`/`GR6`/`HGR`/`HGR2`), depois de ativar o
+texto incorporado com `COLUMN` ou `GR6`, o `PRINT` escreve na grade
+de texto legível sobre o desenho e o `HOME` limpa a grade
+permanecendo em modo gráfico (Capítulo 6); a grade nasce na linha 0
+na entrada em modo gráfico, e o `PRINT` vazio imprime a linha em
+branco também na grade.
+
+### INPUT$ e PUT$: ler e escrever a tela por bytes — NOVO
+
+`INPUT$(X,Y,M,N)` (token `$ED`) lê uma área retangular da tela para
+uma string e `PUT$(W$,X,Y,M,N)` (token `$EE`) escreve a string de
+volta na tela. As coordenadas são **de byte**: coluna `X` de 0 a 31
+e linha `Y` de 0 a 191, com largura `M` e altura `N` em bytes; a
+área total tem teto de **255 bytes** — área maior dá
+`?FUNCAO INVALIDA ERRO`, também no `PUT$`. O `PUT$` aceita expressão
+string completa como primeiro argumento.
+
+As duas funções só valem **depois de ativar o payload gráfico/texto
+(tipo 2) pelo `COLUMN` ou pelo `GR6`**; antes da ativação dão
+`?FUNCAO INVALIDA ERRO` (trava gráfica, Capítulo 12; `HGR2` também
+está travado até lá). Nesta ROM o
+texto é residente na flash: a ativação é só o `COLUMN` ou o `GR6`,
+sem carga nenhuma. São instruções das ROMs A, B e C, com a mesma
+sintaxe e semântica.
+
+Exemplo — guardar um pedaço da tela e restaurá-lo:
+
+```basic
+10 GR6
+20 PRINT "TEXTO NA GRADE"
+30 A$=INPUT$(0,0,16,8)
+40 HOME
+50 PUT$(A$,0,0,16,8)
+```
+
 ## Capítulo 13 — Strings e matrizes
 
 ### Funções de string
@@ -1382,16 +1505,16 @@ modos não limpa variáveis.
 | Função | Resultado | Observações |
 |---|---|---|
 | `LEN(a$)` | comprimento | espaços contam |
-| `ASC(a$)` | código do 1º caractere | `ASC("")` dá `?PI ERRO` |
-| `CHR$(n)` | caractere de código n | n fora de 0–255: `?PI ERRO`; controles no Capítulo 7 |
+| `ASC(a$)` | código do 1º caractere | `ASC("")` dá `?PARAMETRO INVALIDO ERRO` |
+| `CHR$(n)` | caractere de código n | n fora de 0–255: `?PARAMETRO INVALIDO ERRO`; controles no Capítulo 7 |
 | `LEFT$(a$,n)` | n primeiros caracteres | n ≥ `LEN` devolve tudo; n=0 devolve `""` |
 | `RIGHT$(a$,n)` | n últimos caracteres | idem |
-| `MID$(a$,i,n)` | n caracteres a partir da posição i (1-based) | passar do fim devolve o resto; i ≤ 0: `?PI ERRO` |
+| `MID$(a$,i,n)` | n caracteres a partir da posição i (1-based) | passar do fim devolve o resto; i ≤ 0: `?PARAMETRO INVALIDO ERRO` |
 | `STR$(x)` | número como string | exato para `AB!` |
 | `VAL(a$)` | número lido do início da string | para no 1º caractere inválido; `VAL("")`=0, `VAL("12A")`=12, `VAL("ABC")`=0; exato para inteiro de 32 bits |
 | `INKEY$` — **NOVO** | `""` sem tecla, ou a tecla em 1 caractere | sem parênteses e sem argumento; não bloqueia (Capítulo 8) |
 
-Concatenação com `+`, até 255 caracteres; acima disso, `?CL ERRO`.
+Concatenação com `+`, até 255 caracteres; acima disso, `?STRING LONGA ERRO`.
 Espaço de strings padrão: 512 bytes; programa que monta string longa
 em laço pode precisar de `CLEAR 1000` (durante o `+`, a string velha e
 a nova coexistem). A coleta de lixo é automática e não vaza em laço.
@@ -1414,8 +1537,8 @@ imprime `ABDE 65 B 42`.
 `DIM` dimensiona; índice começa em 0; sem `DIM`, o uso cria array de
 0 a 10 automaticamente. Multidimensional: `DIM A(2,2,3)` cria índices
 0–2, 0–2 e 0–3. Elemento é `A(x,y)`, `A$(x)`, `A%(x)`, `B!(x)` conforme
-o tipo. Erros: índice negativo `?PI ERRO`, fora da faixa `?II ERRO`,
-redimensionar `?MR ERRO`, memória esgotada `?FM ERRO`.
+o tipo. Erros: índice negativo `?PARAMETRO INVALIDO ERRO`, fora da faixa `?INDICE FORA DA FAIXA ERRO`,
+redimensionar `?ARRAY REDIMENSIONADO ERRO`, memória esgotada `?SEM MEMORIA ERRO`.
 
 ```basic
 10 DIM A(6)
@@ -1423,14 +1546,14 @@ redimensionar `?MR ERRO`, memória esgotada `?FM ERRO`.
 30 DATA 1.5,3.7,8.9,0.4,7.6,2.8,9
 ```
 
-## Capítulo 14 — Fita e cartão SD: SAVE, LOAD, TLOAD, TSAVE, PR#, LIST com filtro, KILL/RENAME/COPY/MOVE e CLEAR2
+## Capítulo 14 — Fita e pendrive: SAVE, LOAD, TLOAD, TSAVE, PR#, LIST com filtro, KILL/RENAME/COPY/MOVE e CLEAR2
 
 Duas mídias convivem nesta ROM. A regra que separa as duas:
 
-- **Nome entre aspas = cartão SD** (nomes 8.3, por exemplo
+- **Nome entre aspas = pendrive** (nomes 8.3, por exemplo
   `"MEUPROG.BAS"`; minúsculas são normalizadas para maiúsculas, nome
-  literal inválido dá `?SN ERRO`).
-- **Expressão string = cartão SD** também: `SAVE A$`,
+  literal inválido dá `?SINTAXE ERRO`).
+- **Expressão string = pendrive** também: `SAVE A$`,
   `SAVE "PROG"+".BAS"`, `LOAD N$`, `SAVE* AB,M$` — o nome é o
   valor da expressão (variável, concatenação, função string),
   em todos os contextos: programa, arquivo `PR#3`/`PR#4`,
@@ -1438,12 +1561,12 @@ Duas mídias convivem nesta ROM. A regra que separa as duas:
   `N$=".."`) e matriz. Nome avaliado inválido, vazio ou longo
   demais **não para o BASIC**: `PEEK(240)` = 0 e código em
   `PEEK(241)` (6 arquivo, 8 diretório/caminho). Expressão que
-  não é string (`SAVE 123`, `SAVE AB%`) dá `?TI ERRO`, sem
+  não é string (`SAVE 123`, `SAVE AB%`) dá `?TIPO INCOMPATIVEL ERRO`, sem
   operar. Detalhe na seção "Nome por expressão string".
 - **Nome nu sem aspas = fita cassete**, exatamente como sempre
   foi (nome de até 5 caracteres): `SAVE AB` é fita, `SAVE A$`
-  é cartão.
-- **`PR#3` e `PR#4` selecionam dois arquivos sequenciais do cartão**,
+  é pendrive.
+- **`PR#3` e `PR#4` selecionam dois arquivos sequenciais do pendrive**,
   independentes: com um deles ativo, `SAVE "NOME"` abre o arquivo
   daquele `PR#` para saída e `PRINT`/`LIST` numérico gravam nele;
   `LOAD "NOME"` abre para leitura e `INPUT` lê dele. `EXIT` fecha
@@ -1452,7 +1575,7 @@ Duas mídias convivem nesta ROM. A regra que separa as duas:
   dois e continua sem warm reset (Capítulo 15). Um arquivo pode
   estar lendo enquanto o outro grava — é o caminho da cópia.
 - **Sem `PR#3`/`PR#4`/`PR#5`**, `SAVE "NOME.BAS"`/`LOAD "NOME.BAS"`
-  gravam e leem o **programa BASIC** no cartão, e `SAVE "/PASTA"`,
+  gravam e leem o **programa BASIC** no pendrive, e `SAVE "/PASTA"`,
   `LOAD "/PASTA"` e `LOAD ".."` criam e selecionam subdiretórios.
 - **`PR#5` seleciona a serial RS-232** como dispositivo de
   `PRINT`/`LIST` numérico (enviam) e de `INPUT` (lê campos, e
@@ -1460,29 +1583,30 @@ Duas mídias convivem nesta ROM. A regra que separa as duas:
   parser dos arquivos — Capítulo 16. Com `PR#5` ativo,
   `SAVE`/`LOAD` de nome (programa, arquivo ou diretório, literal ou
   expressão) **não operam**: código 3 em `PEEK(241)`, sem parar o
-  BASIC e sem tocar cartão, arquivos abertos ou programa.
+  BASIC e sem tocar pendrive, arquivos abertos ou programa.
 
-### Arquivos do cartão e o driver
+### Arquivos do pendrive e o driver
 
-O driver SD mora na ROM (banco 2) e está sempre disponível.
+O driver de pendrive mora na ROM (banco 2) e está sempre disponível.
 
 Exemplo: `LIST "":PRINT FRE(5);PEEK(241)` lista o diretório
 atual e mostra a quantidade de entradas e o código (0 = sem erro). A raiz
-e os subdiretórios do cartão guardam só arquivos do usuário. Nenhuma operação SD faz `CLEAR` de
+e os subdiretórios do pendrive guardam só arquivos do usuário. Nenhuma operação de pendrive faz `CLEAR` de
 variáveis nem baixa o himem: o estado do driver fica em área de
 sistema, fora do espaço do programa.
 
-### PR#: tela, impressora, os dois arquivos do cartão e a serial
+### PR#: tela, impressora, os dois arquivos do pendrive, a serial e a comunicação PS/2
 
 | Comando | Destino |
 |---|---|
 | `PR#0` | tela |
 | `PR#1` | impressora |
 | `PR#2` | tela + impressora |
-| `PR#3` | arquivo SD 1 |
-| `PR#4` | arquivo SD 2 |
+| `PR#3` | arquivo do pendrive 1 |
+| `PR#4` | arquivo do pendrive 2 |
 | `PR#5` | serial RS-232 (Capítulo 16) |
-| acima de 5 | `?PI ERRO` |
+| `PR#6` | comunicação PS/2, sem teclado detectado (Capítulo 16) |
+| acima de 6 | `?PARAMETRO INVALIDO ERRO` |
 
 Exemplo: `PR#2:PRINT "TELA E IMPRESSORA":PR#0` imprime nos dois
 destinos e volta só para a tela; os arquivos do `PR#3`/`PR#4`, se
@@ -1514,7 +1638,7 @@ abaixo).
   ao `PR#0`), e `EXIT 3`/`EXIT 4` fecha só o arquivo daquele slot,
   preservando o outro e o canal ativo se não era o fechado. A
   sintaxe completa, os erros e os exemplos estão no Capítulo 15.
-- **Operação SD não sequencial fecha os dois arquivos antes de
+- **Operação de pendrive não sequencial fecha os dois arquivos antes de
   executar**: programa (`SAVE`/`LOAD "NOME.BAS"` sem
   `PR#3`/`PR#4`/`PR#5`), matriz (`SAVE*`/`LOAD*` com aspas),
   `TSAVE`, `TLOAD` com aspas e criar/entrar em diretório — inclusive
@@ -1527,8 +1651,8 @@ abaixo).
   `KILL`/`RENAME` e o `CLEAR2`/`COLUMN` não fecham arquivo nenhum —
   o driver fecha e reabre com seek por dentro, sem perturbar
   posição, diretório corrente nem `PR#` ativo.
-- Troque o cartão só com os dois arquivos fechados (`EXIT 0` e
-  `IF FRE(2)=0 THEN PRINT "PODE RETIRAR O CARTAO"`) e, de
+- Retire o pendrive só com os dois arquivos fechados (`EXIT 0` e
+  `IF FRE(2)=0 THEN PRINT "PODE RETIRAR O PENDRIVE"`) e, de
   preferência, com o micro desligado.
 
 ### Arquivo sequencial: escrita com PRINT e LIST
@@ -1545,13 +1669,13 @@ ao arquivo: `OK`, erros, prompt e eco do editor continuam na tela.
 10 PR#3
 20 SAVE "DADOS.TXT"
 30 R=PEEK(240):E=PEEK(241)
-40 IF R=0 THEN PR#0:PRINT "ERRO SD";E:END
+40 IF R=0 THEN PR#0:PRINT "ERRO pendrive";E:END
 50 PRINT "MARIA";42,3.5
 60 PRINT "JOSE";7,2.25
 70 R=PEEK(240):E=PEEK(241)
 80 EXIT
 90 PR#0
-100 IF R=0 THEN PRINT "ERRO SD";E
+100 IF R=0 THEN PRINT "ERRO pendrive";E
 ```
 
 O resultado de cada operação fica em `PEEK(240)` (1 = sucesso,
@@ -1580,7 +1704,7 @@ Com `PR#3` ou `PR#4`, `LOAD "NOME"` abre um arquivo existente para
 leitura naquele `PR#` e o deixa aberto; `INPUT` passa a ler campos do
 arquivo, numéricos e string, inclusive `AB%`/`AB!` após o `CLEAR2`.
 Funciona também em modo direto (o `INPUT` de teclado continua
-restrito a programa, `?DI ERRO` direto). Sem `PR#3`/`PR#4`/`PR#5`,
+restrito a programa, `?SO EM PROGRAMA ERRO` direto). Sem `PR#3`/`PR#4`/`PR#5`,
 `INPUT` é o de teclado, original. Com `PR#5`, os mesmos campos são
 lidos da serial (Capítulo 16).
 
@@ -1588,7 +1712,7 @@ lidos da serial (Capítulo 16).
 10 PR#3
 20 LOAD "DADOS.TXT"
 30 R=PEEK(240):E=PEEK(241)
-40 IF R=0 THEN PR#0:PRINT "ERRO SD";E:END
+40 IF R=0 THEN PR#0:PRINT "ERRO pendrive";E:END
 50 FOR I=1 TO 2
 60 INPUT N$,A,B
 70 R=PEEK(240):E=PEEK(241)
@@ -1682,7 +1806,7 @@ programa:
 Não abra o mesmo nome para leitura num `PR#` e para escrita no outro
 ao mesmo tempo: o `SAVE` trunca o arquivo e a leitura perde o chão.
 
-### Programa BASIC no cartão (sem PR#3/PR#4/PR#5)
+### Programa BASIC no pendrive (sem PR#3/PR#4/PR#5)
 
 ```basic
 PR#0
@@ -1692,7 +1816,7 @@ LOAD "MEUPROG.BAS"
 PRINT PEEK(240);PEEK(241)
 ```
 
-Sem `PR#3`/`PR#4`/`PR#5`, as aspas mandam o programa para o cartão,
+Sem `PR#3`/`PR#4`/`PR#5`, as aspas mandam o programa para o pendrive,
 no diretório atual, fechando antes os dois arquivos sequenciais.
 Com `PR#5` ativo, `SAVE`/`LOAD` de nome não operam (código 3,
 Capítulo 16). O
@@ -1731,14 +1855,14 @@ Diferenças para o literal:
   (diretório/caminho, inclusive `SAVE` de `".."` por
   expressão e caminho com mais de um nível), e a execução
   continua na linha seguinte. É o mesmo tratamento dos demais
-  erros de cartão. (O nome literal inválido continua `?SN
+  erros de pendrive. (O nome literal inválido continua `?SINTAXE ERRO
   ERRO`, porque é sintaxe.)
-- Expressão que **não é string** dá `?TI ERRO` e nada é
+- Expressão que **não é string** dá `?TIPO INCOMPATIVEL ERRO` e nada é
   operado: `SAVE 123`, `SAVE AB%`, `SAVE LEN(A$)`,
   `SAVE A$+1`. Nome nu continua fita: `SAVE AB` grava na
-  fita, `SAVE A$` grava no cartão.
+  fita, `SAVE A$` grava no pendrive.
 - `SAVE`/`LOAD` **encerram a linha**, como sempre: lixo ou
-  `:` depois da expressão dá `?SN ERRO` sem operar — em
+  `:` depois da expressão dá `?SINTAXE ERRO` sem operar — em
   programa, ponha o comando em linha própria e o resto na
   linha seguinte.
 
@@ -1753,10 +1877,10 @@ SAVE* AB,"MATRIZ.BIN"
 LOAD* AB,"MATRIZ.BIN"
 ```
 
-`SAVE* AB,"ARQ.BIN"` grava os dados da matriz `AB` no cartão e
+`SAVE* AB,"ARQ.BIN"` grava os dados da matriz `AB` no pendrive e
 `LOAD* AB,"ARQ.BIN"` carrega numa matriz já dimensionada; o nome
 também pode ser expressão string (`SAVE* AB,M$`). Com aspas ou expressão,
-são operações SD não sequenciais: fecham os dois arquivos abertos
+são operações de pendrive não sequenciais: fecham os dois arquivos abertos
 antes, qualquer que seja o `PR#`. Sem aspas, `SAVE* AB`/`LOAD* AB`
 são fita, como no BASIC original.
 
@@ -1768,21 +1892,21 @@ TSAVE "BLOCO.BIN",8192,256
 TSAVE "BLOCO.BIN",A+16,N*16
 ```
 
-- `TLOAD "NOME"` carrega um bloco binário do cartão: exige cabeçalho
+- `TLOAD "NOME"` carrega um bloco binário do pendrive: exige cabeçalho
   de bloco com início `$0100`, valida o tamanho, não sobrescreve o
   driver e executa em `$0200`, no modo de jogo — o jogo assume a
   máquina e não retorna ao BASIC. Fecha os dois arquivos sequenciais
   antes. Arquivo inexistente não para o BASIC: `PEEK(240)` = 0,
   `PEEK(241)` = 2. Sem aspas, `TLOAD` é fita.
 - `TSAVE "NOME",endereço,tamanho` é **novo** (token `$E7`): grava um
-  bloco binário no cartão, fechando os dois arquivos sequenciais
+  bloco binário no pendrive, fechando os dois arquivos sequenciais
   antes. O nome é **literal 8.3 entre aspas** — não aceita expressão
-  string (`TSAVE A$,8192,16` dá `?SN ERRO`); endereço e tamanho são
+  string (`TSAVE A$,8192,16` dá `?SINTAXE ERRO`); endereço e tamanho são
   **expressões numéricas**. Grava cabeçalho início/fim + dados,
   compatível com o `TLOAD` se o endereço for `$0100`. Tamanho zero,
-  ou bloco terminando acima de `$BFFF`, dá `?PI ERRO`. `TSAVE`
+  ou bloco terminando acima de `$BFFF`, dá `?PARAMETRO INVALIDO ERRO`. `TSAVE`
   encerra a linha: deve ser o último comando dela, e `:` após os
-  argumentos dá `?SN ERRO`. Resultado em
+  argumentos dá `?SINTAXE ERRO`. Resultado em
   `PEEK(240)`/`PEEK(241)`.
 
 Exemplo completo, gravando 256 bytes gerados em memória:
@@ -1829,7 +1953,7 @@ idem. Não há função `EXISTS` separada: a consulta é o próprio
 
 Arquivos abertos, diretório corrente e `PR#` ativo são
 **preservados** em qualquer `LIST` string. Padrão inválido como
-literal dá `?SN ERRO`; como expressão, registra o código em
+literal dá `?SINTAXE ERRO`; como expressão, registra o código em
 `PEEK(241)` sem parar o BASIC.
 
 **Contadores compartilhados.** Ao fim de qualquer `LIST` string:
@@ -1837,14 +1961,14 @@ literal dá `?SN ERRO`; como expressão, registra o código em
 | Endereço | Conteúdo |
 |---|---|
 | `PEEK(240)` | entradas que casaram, saturando em 255 (diretório conta na quantidade e soma 0 no tamanho); nome exato: 1 se existe, 0 se não. É o contador único de arquivos: o `LIST` grava, `FRE(1)` reconta e regrava, `FRE(5)` só lê |
-| `PEEK(241)` | código: 0 ok (mesmo sem nenhum casamento no filtro), 2 nome exato não encontrado, 1 sem cartão |
+| `PEEK(241)` | código: 0 ok (mesmo sem nenhum casamento no filtro), 2 nome exato não encontrado, 1 sem pendrive |
 | `PEEK(242)`/`PEEK(243)` | contador de bytes de 32 bits, 16 bits baixos |
 | `PEEK(469)`/`PEEK(470)` | contador de bytes, 16 bits altos |
 
 O contador de bytes é um só, compartilhado entre `LIST` e
 `FRE(3)`: o `LIST` com filtro grava a soma dos tamanhos que
 casaram, o nome exato grava o tamanho do arquivo (0 se não existe
-ou é diretório), `FRE(3)` grava os bytes livres do cartão e
+ou é diretório), `FRE(3)` grava os bytes livres do pendrive e
 `COPY`/`MOVE` gravam o tamanho copiado/movido — ler os `PEEK`s
 mostra o último valor gravado. A leitura completa é
 `PEEK(242)+256*PEEK(243)+65536*(PEEK(469)+256*PEEK(470))`.
@@ -1882,14 +2006,14 @@ LIST ""
 
 - `SAVE "/NOME"` **cria** o subdiretório `NOME` no diretório atual,
   sem entrar nele. Se já existir arquivo ou diretório com o nome:
-  código 5, sem parar. `SAVE ".."` dá `?SN ERRO`.
+  código 5, sem parar. `SAVE ".."` dá `?SINTAXE ERRO`.
 - `LOAD "/NOME"` **entra** no subdiretório `NOME` do atual (não abre
   arquivo). Inexistente: código 2 e o atual não muda. Se `NOME` é
   arquivo: código 8 e o atual não muda.
 - `LOAD ".."` **sobe** ao diretório pai. Na raiz: código 8, sem
   parar, atual inalterado.
 - Um nível por vez: caminho com mais de um nível, como
-  `LOAD "/JOGOS/ARQ.TXT"`, dá `?SN ERRO`. Nome de diretório é 8.3 e o
+  `LOAD "/JOGOS/ARQ.TXT"`, dá `?SINTAXE ERRO`. Nome de diretório é 8.3 e o
   caminho atual tem no máximo 34 caracteres; entrar além disso dá
   código 8.
 - No exemplo, o `SAVE "MEUPROG.BAS"` grava **dentro de JOGOS**, porque
@@ -1897,13 +2021,13 @@ LIST ""
   `LIST`) usam o diretório atual. Criar/entrar em diretório fecha os
   dois arquivos sequenciais antes.
 
-### KILL, RENAME, COPY e MOVE — NOVO, só na B
+### KILL, RENAME, COPY e MOVE — NOVO
 
 Quatro comandos de arquivo com token próprio (`$E9` `KILL`, `$EA`
-`RENAME`, `$EB` `COPY`, `$EC` `MOVE`), palavras reservadas só nesta
-ROM. Não há comando `FORMAT`: formatar o cartão é no PC, em
-FAT12/16/32 (cartão até 32 GB; só a primeira partição FAT é
-montada).
+`RENAME`, `$EB` `COPY`, `$EC` `MOVE`), palavras reservadas. São
+instruções das ROMs A, B e C: sem o hardware de armazenamento, são
+reconhecidas e falham pela limitação de hardware. Para formatar o
+pendrive há o comando `FORMAT` (seção seguinte).
 
 ```basic
 KILL "ARQ.TXT"
@@ -1944,10 +2068,10 @@ MOVE "/JOGOS/ARQ.TXT","ARQ.TXT"
   `COPY`/`MOVE` apaga o destino parcial quando possível (código 7)
   e a origem do `MOVE` só é apagada após a cópia completa.
 - Erro **não para o BASIC**: `PEEK(240)` = 1 sucesso / 0 erro e o
-  código em `PEEK(241)` — 0 ok, 1 sem cartão, 2 não encontrado,
+  código em `PEEK(241)` — 0 ok, 1 sem pendrive, 2 não encontrado,
   5 destino já existe, 6 inválido/em uso, 7 genérico, 8
-  diretório/caminho. Literal inválido dá `?SN ERRO`; expressão
-  inválida registra o código sem parar; tipo errado dá `?TI ERRO`.
+  diretório/caminho. Literal inválido dá `?SINTAXE ERRO`; expressão
+  inválida registra o código sem parar; tipo errado dá `?TIPO INCOMPATIVEL ERRO`.
   `COPY`/`MOVE` gravam o tamanho copiado/movido no contador de
   bytes compartilhado; `KILL`/`RENAME` não mexem nele.
 
@@ -1962,10 +2086,42 @@ sobrescrever o que já estiver lá:
 50 PRINT "COPIADO"
 ```
 
+### FORMAT: formatar o pendrive — NOVO
+
+`FORMAT` (token `$EF`) formata o pendrive de verdade, por setor
+bruto, em FAT12/16/32 conforme o tamanho do meio, até 32 GiB:
+
+```basic
+FORMAT
+FORMAT "ROTULO"
+FORMAT A$
+```
+
+- O rótulo é opcional, de até 11 caracteres; sem rótulo (ou `""`),
+  o volume se chama `MC1000`. Rótulo literal inválido ou longo dá
+  `?SINTAXE ERRO`; em expressão, registra o código 6 sem parar;
+  argumento numérico dá `?TIPO INCOMPATIVEL ERRO`.
+- Antes de apagar, o comando pede confirmação `S/N`: cancelar não
+  apaga nada e registra o código 6 em `PEEK(241)`. Sem pendrive,
+  código 1, sem pedir confirmação. Com arquivo aberto
+  (`PR#3`/`PR#4`), código 6, também sem prompt — feche antes com
+  `EXIT 0`.
+- O tipo de FAT sai do tamanho: de 8 MiB a cerca de 16 MiB, FAT12;
+  acima disso até 2 GiB, FAT16; acima de 2 GiB até 32 GiB, FAT32
+  com a capacidade inteira; acima de 32 GiB, partição FAT32
+  limitada a 32 GiB menos 1 MiB, e o resto fica sem uso.
+- Formatar apaga **todos** os arquivos do pendrive. O resultado
+  segue o padrão dos comandos de arquivo: `PEEK(240)` = 1 sucesso /
+  0 erro e o código em `PEEK(241)`, sem parar o BASIC.
+
+É instrução das ROMs A, B e C; sem o hardware de armazenamento, é
+reconhecida e falha pela limitação de hardware. O programa Format
+Pendrive também prepara o meio, fora do BASIC.
+
 ### Resultado, erro e quantidade: PEEK(240) a PEEK(243) e PEEK(469)/PEEK(470)
 
-**Erro de SD — e erro/timeout da serial no `PR#5` — não para o
-BASIC.** Sem cartão, arquivo não encontrado, disco cheio, timeout
+**Erro de pendrive — e erro/timeout da serial no `PR#5` — não para o
+BASIC.** Sem pendrive, arquivo não encontrado, disco cheio, timeout
 de envio ou de leitura serial etc. apenas atualizam os endereços
 abaixo e a execução continua na instrução seguinte (o resto da
 linha após o comando que falhou é pulado até `:` ou fim, ciente de
@@ -1975,13 +2131,13 @@ aspas):
 |---|---|
 | `PEEK(240)` (`$00F0`) | resultado/quantidade e **contador único de arquivos**: `1` em sucesso de operação de arquivo, `0` em falha/não encontrado; no `LIST` string, as entradas que casaram (saturando em 255) e, no nome exato, 1/0 de existência; `FRE(1)` grava a contagem do diretório corrente e `FRE(5)` lê este contador; no `INPUT A$,n`, a quantidade de bytes lida; no `INPUT` de campos, `1` em sucesso e `0` em fim de arquivo/erro/sem arquivo |
 | `PEEK(241)` (`$00F1`) | código do erro (tabela abaixo), que resolve a ambiguidade do zero em `PEEK(240)` |
-| `PEEK(242)` (`$00F2`) / `PEEK(243)` (`$00F3`) | **contador de bytes de 32 bits compartilhado**, 16 bits baixos: bytes lidos na última leitura; no `LIST` string, soma dos tamanhos que casaram ou tamanho do nome exato; em `FRE(3)`, bytes livres do cartão; em `COPY`/`MOVE`, tamanho copiado/movido |
+| `PEEK(242)` (`$00F2`) / `PEEK(243)` (`$00F3`) | **contador de bytes de 32 bits compartilhado**, 16 bits baixos: bytes lidos na última leitura; no `LIST` string, soma dos tamanhos que casaram ou tamanho do nome exato; em `FRE(3)`, bytes livres do pendrive; em `COPY`/`MOVE`, tamanho copiado/movido |
 | `PEEK(469)` (`$01D5`) / `PEEK(470)` (`$01D6`) | contador de bytes, 16 bits altos — total = `PEEK(242)+256*PEEK(243)+65536*(PEEK(469)+256*PEEK(470))` |
 
 | Código | Significado |
 |---|---|
 | 0 | sem erro |
-| 1 | sem cartão/chip/driver |
+| 1 | sem pendrive/chip/driver |
 | 2 | não encontrado |
 | 3 | sem arquivo aberto ou modo errado (inclusive `EXIT 3`/`EXIT 4` em slot vazio); `SAVE`/`LOAD` de nome com `PR#5` ativo, que não operam |
 | 4 | fim de arquivo, timeout de leitura serial no `INPUT` do `PR#5` (10 s por byte) ou campo de `INPUT` inválido/longo |
@@ -1990,14 +2146,15 @@ aspas):
 | 7 | erro genérico de leitura/escrita/timeout/fechamento; timeout de envio serial no `PRINT`/`LIST` do `PR#5` (~1 s por byte, byte descartado) |
 | 8 | diretório inválido, sem pai, não é diretório, caminho longo demais, nome de diretório/caminho avaliado por expressão inválido, diretório não vazio no `KILL`, `RENAME` entre diretórios, limites do `FRE(4)` |
 
-Cada operação SD atualiza os endereços, inclusive o `EXIT` ao fechar
+Cada operação de pendrive atualiza os endereços, inclusive o `EXIT` ao fechar
 (erro ao fechar: `PEEK(240)` = 0, `PEEK(241)` = 7, sem parar, e o
 segundo arquivo ainda é tentado quando os dois fecham) — capture o
 resultado antes de fechar se ele importar, como nos exemplos
-acima. Outras operações SD sobrescrevem `PEEK(240)` com 1/0, por
+acima. Outras operações de pendrive sobrescrevem `PEEK(240)` com 1/0, por
 isso o `FRE(5)` só é significativo logo após um `LIST` string ou
-um `FRE(1)`. Erros de sintaxe `?SN` e de
-parâmetro `?PI` continuam parando, como no BASIC original.
+um `FRE(1)`. Erros de sintaxe (`?SINTAXE ERRO`) e de
+parâmetro (`?PARAMETRO INVALIDO ERRO`) continuam parando, como no
+BASIC original — nesta ROM, com o nome por extenso (Apêndice A).
 
 Exemplo, capturando o resultado de uma vez depois de uma leitura:
 
@@ -2017,7 +2174,7 @@ E a flag do bip, vizinha deles: `NOBEEP:PRINT PEEK(244)` imprime
 
 **NOVO.** O código dos inteiros exatos e o dos modos de texto moram
 na ROM (bancos 3 e 2) e executam no lugar: `CLEAR2` e `COLUMN`
-ativam de imediato. Não são operações de cartão e **não fecham**
+ativam de imediato. Não são operações de pendrive e **não fecham**
 os arquivos sequenciais: dá para gravar em arquivo dentro do modo
 de texto, por exemplo.
 
@@ -2045,10 +2202,10 @@ RUN
 ```
 
 Saída: ` 1  2  3  2000000001`. Antes de ativar, `AB%`/`AB!` dão
-`?SN ERRO`. Segunda chamada só faz a limpeza normal do `CLEAR`.
+`?SINTAXE ERRO`. Segunda chamada só faz a limpeza normal do `CLEAR`.
 Memória sem programa (`FRE(0)`): 47.382 no boot; 47.370 após o
 `CLEAR2`; 47.382 após o `COLUMN 80`; 47.370 com os dois; 47.382
-depois de operações SD.
+depois de operações de pendrive.
 
 ### Fita cassete (sem aspas), como sempre
 
@@ -2094,14 +2251,13 @@ Continua valendo o desenho original: só paridade por byte.
 
 | Faixa | Uso |
 |---|---|
-| `$0000`–`$00FF` | vetores e área de trabalho (com inteiros ativos, vetores em `$0070`–`$00CB`; resultado SD em `$00F0`–`$00F3`, ou seja, `PEEK(240)` a `PEEK(243)`) |
+| `$0000`–`$00FF` | vetores e área de trabalho (com inteiros ativos, vetores em `$0070`–`$00CB`; resultado do armazenamento em `$00F0`–`$00F3`, ou seja, `PEEK(240)` a `PEEK(243)`) |
 | `$0100`–`$01FF` | variáveis de sistema (Apêndice E); pilha cresce sobre a área livre |
 | `$0200` em diante | buffer de linha, programa BASIC, variáveis, arrays, strings |
-| `$0280`–`$02FF` | buffers de trabalho do driver SD (nome, caminho atual, campo de `INPUT`) |
+| `$0280`–`$02FF` | buffers de trabalho do driver de pendrive (nome, caminho atual, campo de `INPUT`) |
 | `$8000`–`$97FF` | VRAM (6 KiB), quando a porta de vídeo seleciona vídeo |
 | `$A000`–`$BFFF` | RAM de expansão livre para programa/variáveis (himem no topo) |
-| `$C000`–`$FFFF` | ROM paginada de 64 KiB: banco 0 principal com `DEBUG`, banco 1 E/S Centronics/RS-232/PS/2 + tokens novos +
-bootstrap SD, banco 2 driver SD + texto `COLUMN`, banco 3 inteiros `CLEAR2`, bloco comum `$FF9F`–`$FFFF` idêntico nos quatro; 27.696 bytes livres nos bancos 1–3 |
+| `$C000`–`$FFFF` | Janela da ROM paginada da flash SST39SF040 de 512 KiB (32 bancos de 16 KiB, latch de 5 bits na porta `$0A`, reset no banco 0): banco 0 principal com `DEBUG`, banco 1 E/S Centronics/RS-232/PS/2 + tokens novos + bootstrap do armazenamento, banco 2 driver de pendrive + texto `COLUMN`/`INPUT$`/`PUT$`, banco 3 inteiros `CLEAR2`, banco 4 boot do modo 64 KiB, bancos 5–31 reserva segura; bloco comum `$FF9F`–`$FFFF` idêntico nos bancos |
 
 Com a PL48 são 48 KiB de RAM e o banner mostra `47386 BYTES`. O mapa
 detalhado do manual original é imagem na transcrição; o resumo acima
@@ -2113,53 +2269,74 @@ ao BASIC após jogo não é garantido.
 Exemplo: `PRINT FRE(0)` mostra a memória livre (47.382 sem
 programa, no boot).
 
+### Payloads numerados e a flag PEEK(256)
+
+Os recursos incorporados se organizam em três tipos de payload
+numerados, iguais nas ROMs A, B e C: **tipo 1** = inteiros
+(ativador `CLEAR2`), **tipo 2** = gráficos/texto (ativadores
+`COLUMN` e `GR6`) e **tipo 3** = extensão de arquivos/pendrive. O
+byte de flag em `PEEK(256)` guarda 2 bits por tipo, indicando o que
+está alocado/ativo; instrução dependente sem ativar o seu tipo
+retorna erro (por exemplo, `INPUT$`/`PUT$` antes de `COLUMN`/`GR6`
+dão `?FUNCAO INVALIDA ERRO`). Nesta ROM tudo já está nas páginas da
+flash: `PEEK(256)` vale **57** e nenhum comando pede carga de
+payload — `CLEAR2` e `COLUMN` ativam de imediato, e o tipo 3 está
+sempre disponível, sem ativação nem verificação nos comandos de
+arquivo. O flag interno do tipo 2 ativado por `COLUMN`/`GR6` também
+se lê em `PEEK(257)` (`GFXACT`, 0/1): enquanto vale 0, `CIRCLE`,
+`HGR2`, `COLOR2`, `INPUT$` e `PUT$` dão `?FUNCAO INVALIDA ERRO`;
+`COLUMN` já no modo reafirma a habilitação e `POKE 257,0` religa
+a trava.
+
 ### FRE, PEEK, POKE
 
 O `FRE` é função sempre com parênteses e argumento — `FRE 0` e
-`FRE()` dão `?SN ERRO` — e o argumento pode ser expressão
+`FRE()` dão `?SINTAXE ERRO` — e o argumento pode ser expressão
 (`FRE(N)`, `FRE(2+3)`; com `CLEAR2`, também `FRE(AB%)`/`FRE(AB!)`).
-Só os valores numéricos exatos 1 a 5 são especiais, e só nesta ROM;
+Só os valores numéricos exatos 1 a 5 são especiais (grupo de
+armazenamento das ROMs A, B e C; sem o hardware, falham pela
+limitação de hardware);
 qualquer outro número (`FRE(0)`, `FRE(6)`, `FRE(-1)`, `FRE(1.5)`)
 devolve a memória livre, como sempre:
 
 | Chamada | Devolve |
 |---|---|
-| `PRINT FRE(0)` | memória livre para programa e variáveis (sem programa: 47.382 no boot; 47.370 com `CLEAR2` ativo; 47.382 com `COLUMN`/SD) |
+| `PRINT FRE(0)` | memória livre para programa e variáveis (sem programa: 47.382 no boot; 47.370 com `CLEAR2` ativo; 47.382 com `COLUMN`/pendrive) |
 | `FRE("")` | espaço de strings livre |
-| `FRE(1)` | arquivos no diretório corrente do cartão, sem recursão; grava a contagem no contador `PEEK(240)`, saturando em 255 (o valor devolvido é exato mesmo acima de 255) |
-| `FRE(2)` | arquivos abertos nos slots `PR#3`/`PR#4`: 0, 1 ou 2. Não acessa o cartão |
-| `FRE(3)` | bytes livres no cartão; grava o valor exato no contador de bytes de 32 bits compartilhado (Capítulo 14) |
-| `FRE(4)` | arquivos em todo o cartão, recursivo, incluindo subdiretórios |
-| `FRE(5)` | arquivos encontrados pela última consulta do `LIST` string; só lê o contador `PEEK(240)`, sem acessar o cartão. Depois de um `FRE(1)`, é o total do diretório corrente (saturado em 255) |
+| `FRE(1)` | arquivos no diretório corrente do pendrive, sem recursão; grava a contagem no contador `PEEK(240)`, saturando em 255 (o valor devolvido é exato mesmo acima de 255) |
+| `FRE(2)` | arquivos abertos nos slots `PR#3`/`PR#4`: 0, 1 ou 2. Não acessa o pendrive |
+| `FRE(3)` | bytes livres no pendrive; grava o valor exato no contador de bytes de 32 bits compartilhado (Capítulo 14) |
+| `FRE(4)` | arquivos em todo o pendrive, recursivo, incluindo subdiretórios |
+| `FRE(5)` | arquivos encontrados pela última consulta do `LIST` string; só lê o contador `PEEK(240)`, sem acessar o pendrive. Depois de um `FRE(1)`, é o total do diretório corrente (saturado em 255) |
 
 ```basic
-IF FRE(2)=0 THEN PRINT "PODE RETIRAR O CARTAO"
-PRINT "LIVRE NO CARTAO: ";FRE(3);" BYTES"
-PRINT "ARQUIVOS AQUI: ";FRE(1);" NO CARTAO TODO: ";FRE(4)
+IF FRE(2)=0 THEN PRINT "PODE RETIRAR O PENDRIVE"
+PRINT "LIVRE NO PENDRIVE: ";FRE(3);" BYTES"
+PRINT "ARQUIVOS AQUI: ";FRE(1);" NO PENDRIVE TODO: ";FRE(4)
 ```
 
-Sem cartão, `FRE(1)`/`FRE(3)`/`FRE(4)` devolvem **-1**, com o
+Sem pendrive, `FRE(1)`/`FRE(3)`/`FRE(4)` devolvem **-1**, com o
 código em `PEEK(241)`, sem parar o BASIC; `FRE(2)` e `FRE(5)` não
-acessam o cartão e funcionam sem ele. `FRE(1)`/`FRE(3)`/`FRE(4)`
+acessam o pendrive e funcionam sem ele. `FRE(1)`/`FRE(3)`/`FRE(4)`
 preservam arquivos abertos (conteúdo e posição), diretório
 corrente, `PR#` ativo e variáveis. O `FRE(3)` é float: acima de
 16.777.216 bytes livres ele arredonda — o valor exato fica no
 contador de bytes de 32 bits. Limites do `FRE(4)`: caminho de até
 255 caracteres e até 255 subdiretórios por diretório; acima disso,
--1 com código 8. Na ROM A e na original só valem `FRE(0)` e
-`FRE("")` como formas especiais — lá, `FRE(1)` a `FRE(5)` devolvem
-memória livre, como qualquer outro número.
+-1 com código 8. Na ROM original só valem `FRE(0)` e `FRE("")` como formas
+especiais; nas ROMs A e C as instruções são as mesmas desta ROM,
+com a limitação do hardware de cada uma.
 
 - `PEEK(endereco)` lê um byte (endereço trunca em 16 bits:
   `PEEK(65536)` lê o endereço 0). `PEEK(240)`/`PEEK(241)` são o
   resultado/contador de arquivos e o código de erro da última
-  operação SD, e `PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)` o
+  operação de pendrive, e `PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)` o
   contador de bytes de 32 bits (Capítulo 14).
 - `POKE endereco,valor` escreve um byte (`POKE -1,65` escreve em
   `$FFFF`, sem erro). `POKE` em ROM não faz nada; `POKE` em variável
   de sistema faz o que a variável manda — com o risco
   correspondente. `POKE` nos endereços 240–243, nos buffers
-  `$0280`–`$02FF` ou no estado do driver pode corromper a operação SD
+  `$0280`–`$02FF` ou no estado do driver pode corromper a operação de pendrive
   em andamento.
 
 Exemplos clássicos: `POKE 304,201` deixa o cursor estável,
@@ -2191,7 +2368,7 @@ flag `FAST`/`SLOW`; `PEEK(283)`/`PEEK(285)` são a tecla (Capítulo 8).
   teclado PS/2, nos três comandos: `INP(-1)` lê a serial,
   `OUT -1,valor` envia e `WAIT -1,1,0,2` espera haver byte sem
   consumir — e o mesmo vale para `-2` com o PS/2. Qualquer outra porta negativa dá
-  `?PI ERRO`. Na ROM A e na original, porta negativa dá `?PI ERRO` e
+  `?PARAMETRO INVALIDO ERRO`. Na ROM A e na original, porta negativa dá `?PARAMETRO INVALIDO ERRO` e
   o `WAIT` não tem timeout. O Capítulo 16 é o guia completo, com
   exemplos de serial, terminal, PS/2, LEDs, leitor de código de
   barras e `WAIT` na Centronics.
@@ -2199,14 +2376,15 @@ flag `FAST`/`SLOW`; `PEEK(283)`/`PEEK(285)` são a tecla (Capítulo 8).
 Portas que importam: vídeo `$80` (128) — é ela que
 `GR`/`GR6`/`HGR`/`HGR2`/`COLOR` programam, incluindo o bit CSS das
 paletas; som AY nas portas `$20`/`$40`/`$60`; impressora `$04`/`$05`;
-cartão de 80 colunas `$10`–`$12`; o controlador SD CH376 nas portas
+cartão de 80 colunas `$10`–`$12`; o controlador do pendrive CH376S nas portas
 **`$08` (dados) / `$09` (comando/status)**; a PL48 nas portas
 `$0B` (PS/2), `$0C`/`$0D` (Centronics) e `$0E`/`$0F` (UART); e o
-**banco da EEPROM na porta `$0A` (10)** — `OUT 10,0` seleciona o
-banco 0 (principal) e `OUT 10,1` o banco 1 (E/S, tokens novos e
-bootstrap SD). Quem fala com `$08`/`$09`/`$0A` é o driver/gate da
+**banco da flash na porta `$0A` (10)** — latch de 5 bits: `OUT 10,n`,
+com `n` de 0 a 31, seleciona o banco `n` na janela `$C000`–`$FFFF`
+(bits D7–D5 ignorados; `OUT 10,0` é o banco principal; o reset
+seleciona o banco 0; a porta não se lê). Quem fala com `$08`/`$09`/`$0A` é o driver/gate da
 ROM; `OUT`/`INP` direto nessas portas no meio de uma operação
-dessincroniza o cartão, e escrever em `$0A` fora do gate troca a ROM
+dessincroniza o pendrive, e escrever em `$0A` fora do gate troca a ROM
 debaixo do programa — prefira os comandos do Capítulo 14. Para a
 serial e o PS/2, prefira as portas -1/-2 às portas cruas
 `$0B`/`$0E`/`$0F`. Mexer direto na porta de vídeo sem atualizar a
@@ -2214,7 +2392,7 @@ sombra que o BASIC mantém dessincroniza os comandos gráficos —
 prefira os comandos.
 
 Exemplo: `OUT 9,6:OUT 8,87:PRINT INP(8)` imprime ` 168` (teste de
-presença do CH376); `PRINT INP(12)` lê o status da Centronics
+presença do CH376S); `PRINT INP(12)` lê o status da Centronics
 (88 = pronta) e `WAIT 12,64,0,2:PRINT PEEK(62)` espera esse bit por
 no máximo 2 segundos (0 = pronta, 1 = timeout).
 
@@ -2253,15 +2431,15 @@ pelos pontos documentados (tabela de saltos `$C000`), não por
 endereços internos de código morto. As colisões de bit S/C e L/;/M do mapa de dois
 jogadores são sinônimos intencionais e foram mantidas.
 
-### EXIT [N] — NOVO (parâmetro, só na B)
+### EXIT [N] — NOVO (parâmetro)
 
-O `EXIT` fecha arquivo do cartão e, conforme a forma e o canal,
+O `EXIT` fecha arquivo do pendrive e, conforme a forma e o canal,
 continua ou faz warm reset. O parâmetro opcional `N` é expressão
 numérica **sem parênteses**, com truncamento como nos demais
 parâmetros inteiros (`EXIT 3.9` fecha o do `PR#3`; `C=3:EXIT C`
 também serve; com `CLEAR2`, `EXIT AB%`/`AB!` idem), e `:` encadeia
-(`EXIT 3:PRINT ...`). Na ROM A e na original nada muda: lá,
-`EXIT N` continua dando `?SN ERRO`.
+(`EXIT 3:PRINT ...`). É instrução das ROMs A, B e C; na ROM
+original, `EXIT N` dá erro de sintaxe.
 
 | Forma | Fecha | Canal ativo resultante | Fluxo |
 |---|---|---|---|
@@ -2277,13 +2455,13 @@ preservado. **CORRIGIDO:** na ROM original, `EXIT`/warm não
 restaurava estado (IRQ de jogo continuava viva dentro do BASIC) e
 apagava o programa. Contraste: `CLEAR` limpa variáveis preservando
 o programa sem tocar em arquivo nem canal; `NEW` apaga programa e
-variáveis sem fechar arquivo nem desativar `CLEAR2`/`COLUMN`/SD;
+variáveis sem fechar arquivo nem desativar `CLEAR2`/`COLUMN`/pendrive;
 `EXIT` é quem fecha arquivo e, na forma sem parâmetro sob
 `PR#0`/`PR#1`/`PR#2`, restaura o estado preservando o programa.
 
 Erros: valor fora de 0/3/4 (`EXIT 1`, `EXIT 5`, negativo) dá
-`?PI ERRO`; argumento string dá `?TI ERRO`; `EXIT(N)` com
-parênteses e lixo após o parâmetro dão `?SN ERRO` — nos três casos
+`?PARAMETRO INVALIDO ERRO`; argumento string dá `?TIPO INCOMPATIVEL ERRO`; `EXIT(N)` com
+parênteses e lixo após o parâmetro dão `?SINTAXE ERRO` — nos três casos
 nada fecha e o canal não muda. Fechar slot vazio com
 `EXIT 3`/`EXIT 4` não para: `PEEK(240)` = 0 e código 3 em
 `PEEK(241)`. `EXIT`/`EXIT 0` sem nenhum arquivo aberto é sucesso
@@ -2317,17 +2495,17 @@ Cópia com os dois slots e `EXIT 0` ao fim, conferindo o `FRE(2)`:
 110 PRINT "ABERTOS AGORA: ";FRE(2)
 ```
 
-Retirada do cartão e canal em variável:
+Retirada do pendrive e canal em variável:
 
 ```basic
 EXIT 0
-IF FRE(2)=0 THEN PRINT "PODE RETIRAR O CARTAO"
+IF FRE(2)=0 THEN PRINT "PODE RETIRAR O PENDRIVE"
 C=3:EXIT C
 ```
 
 Fechar um sem interromper o outro — sob `PR#4` lendo, `EXIT 3`
 fecha só a saída e a leitura continua no `PR#4`. E os erros:
-`EXIT 1` e `EXIT 5` dão `?PI ERRO`, `EXIT(3)` dá `?SN ERRO`, e
+`EXIT 1` e `EXIT 5` dão `?PARAMETRO INVALIDO ERRO`, `EXIT(3)` dá `?SINTAXE ERRO`, e
 `EXIT 3` com o slot vazio deixa código 3 em `PEEK(241)` sem parar.
 
 
@@ -2349,9 +2527,11 @@ A porta é uma **expressão truncada para zero**, nos três comandos:
 porta 0 (não é serial!) e `P=-2:PRINT INP(P)` lê o PS/2. Porta
 0–255 se comporta de forma idêntica à ROM original e à ROM A.
 Qualquer outra porta negativa (`INP(-3)`, `OUT -3,65`,
-`WAIT -3,1`) dá `?PI ERRO`. **As portas -1/-2 e o timeout do
-`WAIT` são recursos da ROM B com a PL48**: na ROM A e na original,
-porta negativa dá `?PI ERRO` e o `WAIT` só tem as formas sem tempo.
+`WAIT -3,1`) dá `?PARAMETRO INVALIDO ERRO`. **As portas -1/-2 são o grupo de E/S da PL48**: nas ROMs A e C as
+instruções são reconhecidas e falham pela limitação de hardware
+(na C, o grupo PL48 responde `?RECURSO INDISPONIVEL ERRO`); na ROM
+original, porta negativa dá erro de parâmetro e o `WAIT` só tem as
+formas sem tempo.
 A mailbox da placa (Apêndice F) continua existindo como **acesso
 avançado** — baud, status, layout, editor PS/2 e demais funções —,
 mas enviar e receber, no dia a dia, é por `INP`/`OUT` -1/-2.
@@ -2427,13 +2607,13 @@ Regras do tempo:
 - é uma expressão float em **segundos**, com resolução de **0,01 s
   truncada**: `0.5` é meio segundo, `1.239` espera 1,23 s;
 - máximo **655,35 s**; tempo negativo ou maior que o máximo dá
-  `?PI ERRO`; tempo em string dá `?TI ERRO`;
+  `?PARAMETRO INVALIDO ERRO`; tempo em string dá `?TIPO INCOMPATIVEL ERRO`;
 - **tempo zero testa a condição uma única vez**, sem esperar:
   `PEEK(62)` diz se ela já valia;
 - o tempo exige o `xor` explícito: para esperar presença, escreva
   `WAIT -1,1,0,2` (xor 0), não `WAIT -1,1,2` — esta última forma é
   o `WAIT` antigo com xor 2, sem timeout nenhum;
-- lixo depois do tempo (`WAIT 12,64,0,1,2`) dá `?SN ERRO`.
+- lixo depois do tempo (`WAIT 12,64,0,1,2`) dá `?SINTAXE ERRO`.
 
 No `WAIT`, as portas -1/-2 seguem a mesma regra do `INP`/`OUT`,
 mas **sem consumir**: o byte testado é um pseudo-byte de
@@ -2505,19 +2685,20 @@ equipamento remoto espera CR+LF, envie também o 10 em seguida.
 
 **NOVO.** Além de `INP(-1)`/`OUT -1,valor` byte a byte, a serial é
 um dispositivo `PR#`, como a tela (`PR#0`), a impressora
-(`PR#1`/`PR#2`) e os arquivos do cartão (`PR#3`/`PR#4`): com
+(`PR#1`/`PR#2`) e os arquivos do pendrive (`PR#3`/`PR#4`): com
 `PR#5` ativo, `PRINT` e `LIST` numérico **enviam** pela RS-232 e
 `INPUT` **lê** dela, com a mesma formatação e o mesmo parser de
 campos dos arquivos sequenciais (Capítulo 14). Não há abertura nem
 fechamento de arquivo: ativar o `PR#5` já deixa a serial pronta —
 na primeira ativação ela é inicializada em **9600 8N1**; se o baud
 já foi configurado pela mailbox (Apêndice F), ele é **preservado**,
-na ativação e no uso. Valor acima de 5 dá `?PI ERRO` (`PR#6` em
-diante); `PR#0` a `PR#4` funcionam como sempre.
+na ativação e no uso. Valor acima de 6 dá `?PARAMETRO INVALIDO ERRO`; o `PR#6` é a
+comunicação PS/2 sem teclado detectado (seção PS/2 em dois modos,
+adiante) e `PR#0` a `PR#4` funcionam como sempre.
 
 `PR#5` **persiste entre comandos diretos e depois do prompt**, como
 `PR#3`/`PR#4`; `PR#1`/`PR#2` voltam à tela no prompt. Reset quente
-(warm) volta ao `PR#0` (e fecha os dois arquivos do cartão, como
+(warm) volta ao `PR#0` (e fecha os dois arquivos do pendrive, como
 sempre). Trocar de `PR#` **não fecha arquivo nenhum**: dá para
 alternar `PR#3` (arquivo), `PR#5` (serial) e `PR#0` (tela) no meio
 do fluxo, e cada destino continua de onde estava. Só a saída de
@@ -2585,7 +2766,7 @@ para o próximo `INPUT`, `n<0` é código 6 sem consumir byte.
 
 Regras do `PR#5` com os demais comandos:
 
-- **`EXIT` com `PR#5`** fecha **os dois arquivos** do cartão, volta
+- **`EXIT` com `PR#5`** fecha **os dois arquivos** do pendrive, volta
   ao `PR#0` e a execução continua na instrução seguinte, sem warm
   reset. Para fechar os dois mantendo a serial ativa, use
   `EXIT 0`; para sair da serial sem fechar arquivo nenhum, troque
@@ -2593,18 +2774,18 @@ Regras do `PR#5` com os demais comandos:
 - **`SAVE`/`LOAD` de nome com `PR#5` não operam** — programa,
   arquivo ou diretório, nome literal ou expressão string
   (`SAVE "X.BAS"`, `LOAD ".."`, `SAVE A$`): `PEEK(240)` = 0,
-  `PEEK(241)` = **3**, o BASIC continua e nada é tocado (cartão,
+  `PEEK(241)` = **3**, o BASIC continua e nada é tocado (pendrive,
   arquivos abertos e programa ficam como estão; a sintaxe continua
-  validada, nome literal inválido dá `?SN ERRO`). Para gravar ou
+  validada, nome literal inválido dá `?SINTAXE ERRO`). Para gravar ou
   carregar, volte ao `PR#0` (programa/diretório) ou ao
   `PR#3`/`PR#4` (arquivo). Nome nu sem aspas continua sendo fita,
   como sempre.
-- **As demais operações de cartão não mudam** com `PR#5` ativo, que
+- **As demais operações de pendrive não mudam** com `PR#5` ativo, que
   continua ativo depois delas: o `LIST` string com filtro lista o
   diretório na tela preservando os abertos (o nome exato é
   silencioso também na serial), `FRE(1)`/`FRE(3)`/`FRE(4)` e
   `KILL`/`RENAME` preservam os abertos, e `SAVE*`/`LOAD*` com
-  aspas, `TSAVE` e `TLOAD` com aspas operam no cartão — fechando
+  aspas, `TSAVE` e `TLOAD` com aspas operam no pendrive — fechando
   antes os dois arquivos sequenciais, como sempre (Capítulo 14).
 - **Timeout de envio não trava**: cada byte do `PRINT`/`LIST`
   espera até ~1 s pelo transmissor; se vencer, o byte é
@@ -2662,6 +2843,21 @@ A linha 40 cobre a tentativa que caiu num modificador ou frame:
 volta a esperar (o timeout recomeça a cada volta). Sem o `WAIT`,
 o polling é o mesmo laço do `INP(-1)`: `K=INP(-2)` até vir
 diferente de -1.
+
+### PS/2 em dois modos e o seletor PR#6
+
+A porta PS/2 trabalha em dois modos, decididos pela detecção ao
+ligar/reset:
+
+- **Teclado PS/2 detectado**: ele funciona como o teclado do
+  MC-1000 (digita no editor, no `INPUT` e nos programas, junto com
+  o teclado do micro). Nesse modo o seletor `PR#6` está ocupado
+  pelo teclado e responde `?RECURSO INDISPONIVEL ERRO`.
+- **Sem teclado detectado**: a porta PS/2 funciona apenas como
+  porta de comunicação, igual à RS-232 — `INP(-2)`/`OUT -2,valor`/
+  `WAIT -2` leem e enviam bytes, e o `PR#6` seleciona essa
+  comunicação como dispositivo de `PRINT`/`LIST`/`INPUT`, no mesmo
+  padrão do `PR#5` serial.
 
 ### Detectar o teclado PS/2
 
@@ -2778,18 +2974,22 @@ sem travar o programa.
 
 ## Capítulo 17 — Outros comandos
 
-### PR#: tela, impressora, os dois arquivos do cartão SD e a serial
+### PR#: tela, impressora, os dois arquivos do pendrive, a serial e a comunicação PS/2
 
 `PR#0` saída na tela; `PR#1` na impressora; `PR#2` em tela +
-impressora; **`PR#3` no arquivo SD 1 e `PR#4` no arquivo SD 2** —
+impressora; **`PR#3` no arquivo do pendrive 1 e `PR#4` no arquivo do pendrive 2** —
 com um deles ativo, `SAVE "NOME"` abre o arquivo daquele `PR#` para
 saída (`PRINT`/`LIST` numérico gravam) e `LOAD "NOME"` abre para
 leitura (`INPUT` lê campos, `INPUT A$,n` lê bytes); **`PR#5` na
 serial RS-232** — `PRINT`/`LIST` numérico enviam e `INPUT` lê
 campos/`INPUT A$,n` lê bytes (Capítulo 16); sem
 `PR#3`/`PR#4`/`PR#5`, `SAVE "/NOME"`/`LOAD "/NOME"`/`LOAD ".."`
-criam e selecionam subdiretórios (Capítulo 14). Valor acima de 5 dá
-`?PI ERRO`. `PR#3`/`PR#4`/`PR#5` persistem entre comandos diretos e
+criam e selecionam subdiretórios (Capítulo 14); **`PR#6` é a
+comunicação pela porta PS/2** quando nenhum teclado PS/2 foi
+detectado ao ligar/reset — com teclado detectado, ele funciona
+como o teclado do MC-1000 e o `PR#6` responde
+`?RECURSO INDISPONIVEL ERRO` (Capítulo 16). Valor acima de 6 dá
+`?PARAMETRO INVALIDO ERRO`. `PR#3`/`PR#4`/`PR#5` persistem entre comandos diretos e
 depois do prompt; `PR#1`/`PR#2` voltam para a tela no prompt.
 Nenhum `PR#0`/`PR#1`/`PR#2`/`PR#5` fecha arquivo: os dois continuam
 abertos, cada um na sua posição. Quem fecha é o `EXIT`: sem
@@ -2837,8 +3037,8 @@ A saída mostra `[10]A` e `[20]B`.
 ### TAB, SPC, VTAB
 
 Dentro do `PRINT`: `TAB(n)` avança até a coluna n (1-based; `TAB(0)`
-dá `?PI ERRO` — **divergência do manual original**, que dizia 0–31);
-`SPC(n)` imprime n espaços (n ≥ 0; `SPC(-1)` dá `?PI ERRO`);
+dá `?PARAMETRO INVALIDO ERRO` — **divergência do manual original**, que dizia 0–31);
+`SPC(n)` imprime n espaços (n ≥ 0; `SPC(-1)` dá `?PARAMETRO INVALIDO ERRO`);
 `VTAB(n)` posiciona na linha n (0–15 em 32 colunas, 0–23 em 80),
 preservando a coluna — **CORRIGIDO**, ver Capítulo 6.
 
@@ -2854,7 +3054,7 @@ Exemplo:
 
 `WIDTH n` define a largura da linha de saída (quebra automática do
 `PRINT`). **CORRIGIDO:** agora valida 1 até a largura da tela; fora
-disso, `?PI ERRO` (`WIDTH 0` e `WIDTH 200` são rejeitados em tela de
+disso, `?PARAMETRO INVALIDO ERRO` (`WIDTH 0` e `WIDTH 200` são rejeitados em tela de
 32; no mono 64×32 o limite é 64). `WIDTH` só define a largura da
 linha de saída; quem ativa modo de texto é o `COLUMN`. Na ROM
 original qualquer valor era
@@ -2872,7 +3072,7 @@ em 20 colunas e depois volta ao normal.
 `CALL endereco` chama sub-rotina em código de máquina no endereço
 decimal dado; a rotina deve terminar com `RET` (`$C9`). `USR(x)` chama
 a rotina apontada pelo vetor em RAM (`$0303`); sem vetor instalado, dá
-`?PI ERRO`. O argumento e o resultado passam pelo acumulador float da
+`?PARAMETRO INVALIDO ERRO`. O argumento e o resultado passam pelo acumulador float da
 ROM — interface para quem já conhece os endereços internos. Os modos
 de texto `COLUMN` (Capítulo 12) não instalam gancho de impressão
 nem tocam nesse vetor: `USR(x)` continua sendo só da rotina do
@@ -2883,11 +3083,11 @@ Pontos de chamada preservados nesta ROM: a tabela de 33 saltos em
 fita, matemática/tempo, vídeo/modo de jogo e impressora/som; mesmos
 endereços nas três ROMs, com a única diferença de destino no
 `$C003`, o EXIT/warm), as variáveis de sistema `$0100`–`$01FF`, a
-tabela original de 96 palavras (mais os 13 tokens novos
-`$E0`–`$EC`) e os formatos. Somam-se os 6 vetores avulsos e o
+tabela original de 96 palavras (mais os 16 tokens novos
+`$E0`–`$EF`) e os formatos. Somam-se os 6 vetores avulsos e o
 `B_EXT`, abaixo — extensão A/B e só da B, respectivamente: programa
 que os usa não roda na ROM original.
-Residente, gate de troca de banco e bootstrap do SD reutilizam código
+Residente, gate de troca de banco e bootstrap do armazenamento reutilizam código
 morto comprovado (sem chamadores na ROM): programa em linguagem de
 máquina que chame diretamente endereços internos de código morto pode
 quebrar; chame pelos pontos documentados. Todos os comandos BASIC
@@ -2933,49 +3133,49 @@ primeiros, `C9` no último e o endereço do meio apontando para
 a B da A/original.
 
 Convenções únicas: retorno **A = status**, 0 = ok, no padrão de
-códigos SD (1 sem cartão/chip, 2 não encontrado/fim de enumeração,
+códigos de arquivo (1 sem pendrive/chip, 2 não encontrado/fim de enumeração,
 3 sem arquivo/modo errado/sem enumeração/sem `COLUMN`, 5 já
 existe, 6 argumento inválido/em uso/função desconhecida, 7
 genérico/timeout, 8 diretório/caminho); nunca para o BASIC. Slot
-SD **1/2 = `PR#3`/`PR#4`**, com o mesmo estado do BASIC: arquivo
+pendrive **1/2 = `PR#3`/`PR#4`**, com o mesmo estado do BASIC: arquivo
 aberto via `B_EXT` conta no `FRE(2)`, fecha com `EXIT`/`EXIT N` e
 vice-versa, e `PRINT`/`INPUT` e ler/gravar bloco veem o mesmo
 offset/buffer/pushback; o diretório corrente é compartilhado.
-Funções SD atualizam `PEEK(240)`/`PEEK(241)` e, ao transferir, o
+Funções de arquivo atualizam `PEEK(240)`/`PEEK(241)` e, ao transferir, o
 contador de bytes. Nomes são ASCIIZ 8.3 em RAM, validados (nome
 1–8, ponto opcional, extensão 1–3, letras/dígitos/`_`/`-`/`$`,
 minúsculas normalizam; sem barra, exceto `$21`–`$25`, que aceitam
 caminho `"NOME"`/`"/NOME"`/`"/DIR/NOME"` e padrão com `*`/`?`);
 buffers são validados para não escrever em ROM. Destruídos, salvo
-as saídas da tabela: faixa SD `AF/BC/DE/HL/IX`, texto
+as saídas da tabela: faixa de arquivos `AF/BC/DE/HL/IX`, texto
 `AF/BC/DE/HL`, inteiros `AF/AF'/BC/DE/HL/IX`, E/S `A/C/D/F`; `IY`
 sempre preservado. `$26`/`$27` são reservados e retornam 6.
 
 | Nº | Função | Entrada | Saída (além de A = status) |
 |---|---|---|---|
-| `$00` | info/versão/capacidades | — | B = 1, C = 0 (versão 1.0), D = capacidades (bit0 SD, 1 E/S, 2 texto, 3 inteiros), E = 0, HL = `$C14E` |
-| `$10` | SD abrir leitura | B = slot, HL = nome | fecha o anterior do slot; em falha, slot fechado |
-| `$11` | SD abrir escrita (cria/trunca) | B = slot, HL = nome | idem `$10` |
-| `$12` | SD ler bloco | B = slot, HL = buffer, DE = bytes | BC = lidos (menor = EOF, 0 = EOF) |
-| `$13` | SD gravar bloco | B = slot, HL = buffer, DE = bytes | BC = gravados |
-| `$14` | SD fechar slot | B = slot | vazio: 3 |
-| `$15` | SD fechar os dois | — | sem nenhum: sucesso; `PR#5` preservado |
-| `$16` | SD seek | B = slot, HL = offset baixo, DE = offset alto | HL/DE = posição efetiva (limitada ao tamanho; `$FFFFFFFF` = fim) |
-| `$17` | SD posição/tamanho | B = slot, HL = buffer 8 B | `[posição32][tamanho32]` little-endian |
-| `$18` | SD enumerar primeiro | HL = buffer 32 B | registro FAT cru de 32 B (0–7 nome, 8–10 ext, 11 atributo, 28–31 tamanho); fim: 2 |
-| `$19` | SD enumerar próximo | HL = buffer 32 B | idem; sem enumeração ativa: 3 |
-| `$1A` | SD apagar arquivo | HL = nome | aberto num slot: 6; diretório: 8; inexistente: 2 |
-| `$1B` | SD criar diretório | HL = nome | sem entrar; já existe: 5 |
-| `$1C` | SD entrar em diretório | HL = nome, `".."` ou `"/"` | trocar fecha os dois, como `LOAD "/NOME"` |
-| `$1D` | SD bytes livres | — | HL = baixo, DE = alto (u32 exato); grava o contador de bytes |
-| `$1E` | SD contagem no diretório corrente | — | HL/DE = u32; grava `PEEK(240)` saturado, como `FRE(1)` |
-| `$1F` | SD contagem recursiva | — | HL/DE = u32 (todo o cartão) |
-| `$20` | SD slots abertos | — | C = 0–2, D = modos (bits0–1 slot1, bits2–3 slot2; 1 escrita, 2 leitura); não acessa o cartão |
-| `$21` | SD `KILL` | HL = caminho ASCIIZ | arquivo ou diretório vazio, como o comando |
-| `$22` | SD `RENAME` | HL = origem, DE = destino | mesmo diretório, como o comando |
-| `$23` | SD `COPY` | HL = origem, DE = destino | exige slots fechados, como o comando; grava o contador de bytes |
-| `$24` | SD `MOVE` | HL = origem, DE = destino | como o comando |
-| `$25` | SD consulta `LIST` | HL = padrão ASCIIZ com `*`/`?` ou nome exato | sem imprimir; C = quantidade saturada, contadores como no `LIST` string (exato não encontrado: A = 2) |
+| `$00` | info/versão/capacidades | — | versão 1.1, D = capacidades `$1F` (bit0 pendrive, 1 E/S, 2 texto, 3 inteiros, 4 `FORMAT` real), HL = `$C14E` |
+| `$10` | Arquivo abrir leitura | B = slot, HL = nome | fecha o anterior do slot; em falha, slot fechado |
+| `$11` | Arquivo abrir escrita (cria/trunca) | B = slot, HL = nome | idem `$10` |
+| `$12` | Arquivo ler bloco | B = slot, HL = buffer, DE = bytes | BC = lidos (menor = EOF, 0 = EOF) |
+| `$13` | Arquivo gravar bloco | B = slot, HL = buffer, DE = bytes | BC = gravados |
+| `$14` | Arquivo fechar slot | B = slot | vazio: 3 |
+| `$15` | Arquivo fechar os dois | — | sem nenhum: sucesso; `PR#5` preservado |
+| `$16` | Arquivo seek | B = slot, HL = offset baixo, DE = offset alto | HL/DE = posição efetiva (limitada ao tamanho; `$FFFFFFFF` = fim) |
+| `$17` | Arquivo posição/tamanho | B = slot, HL = buffer 8 B | `[posição32][tamanho32]` little-endian |
+| `$18` | Arquivo enumerar primeiro | HL = buffer 32 B | registro FAT cru de 32 B (0–7 nome, 8–10 ext, 11 atributo, 28–31 tamanho); fim: 2 |
+| `$19` | Arquivo enumerar próximo | HL = buffer 32 B | idem; sem enumeração ativa: 3 |
+| `$1A` | Arquivo apagar arquivo | HL = nome | aberto num slot: 6; diretório: 8; inexistente: 2 |
+| `$1B` | Arquivo criar diretório | HL = nome | sem entrar; já existe: 5 |
+| `$1C` | Arquivo entrar em diretório | HL = nome, `".."` ou `"/"` | trocar fecha os dois, como `LOAD "/NOME"` |
+| `$1D` | Arquivo bytes livres | — | HL = baixo, DE = alto (u32 exato); grava o contador de bytes |
+| `$1E` | Arquivo contagem no diretório corrente | — | HL/DE = u32; grava `PEEK(240)` saturado, como `FRE(1)` |
+| `$1F` | Arquivo contagem recursiva | — | HL/DE = u32 (todo o pendrive) |
+| `$20` | Arquivo slots abertos | — | C = 0–2, D = modos (bits0–1 slot1, bits2–3 slot2; 1 escrita, 2 leitura); não acessa o pendrive |
+| `$21` | Arquivo `KILL` | HL = caminho ASCIIZ | arquivo ou diretório vazio, como o comando |
+| `$22` | Arquivo `RENAME` | HL = origem, DE = destino | mesmo diretório, como o comando |
+| `$23` | Arquivo `COPY` | HL = origem, DE = destino | exige slots fechados, como o comando; grava o contador de bytes |
+| `$24` | Arquivo `MOVE` | HL = origem, DE = destino | como o comando |
+| `$25` | Arquivo consulta `LIST` | HL = padrão ASCIIZ com `*`/`?` ou nome exato | sem imprimir; C = quantidade saturada, contadores como no `LIST` string (exato não encontrado: A = 2) |
 | `$28` | E/S por registradores | B = função mailbox 0–21 ou `$FF` GETKEY, C = arg, D = arg2 | A = resultado da mailbox (0 ok, 1 timeout/sem dado, 2 erro, 3 argumento inválido, 4 fila cheia), C = valor, D = valor2; é a mailbox do Apêndice F sem passar por memória |
 | `$30`–`$32` | texto `COLUMN` 80 / 32 / desligar | — | mono 64×32, colorido 32 colunas, volta ao `TEXT` sem limpar a VRAM |
 | `$33` | texto cursor ler | — | B = linha, C = coluna, D = linhas, E = colunas; sem `COLUMN`: 3 |
@@ -3015,15 +3215,15 @@ NOME:   DB   "DADOS.BIN",0
 ### O monitor DEBUG
 
 O comando `DEBUG` entra no monitor de linguagem de máquina integral,
-que mora no banco 0 da EEPROM paginada (o bootstrap do SD ocupa o
-mesmo endereço no banco 1, e a troca de banco é automática). Antes de
-entrar, os **dois arquivos sequenciais do cartão são fechados** — o
+que mora no banco 0 da flash paginada (o bootstrap do armazenamento
+ocupa o mesmo endereço no banco 1, e a troca de banco é automática). Antes de
+entrar, os **dois arquivos sequenciais do pendrive são fechados** — o
 monitor não convive com arquivo aberto. Dentro dele valem os comandos
 de uma letra do monitor original (examinar/alterar memória e
 registradores, dump, fill, move, executar e voltar ao BASIC), com
 breakpoint por `RST $30`. Código de máquina que use os registradores
 alternativos (`EXX`/`EX AF`) deve lembrar que o gate de troca de
-banco também os usa como área de trabalho durante as operações SD; o
+banco também os usa como área de trabalho durante as operações de pendrive; o
 próprio `DEBUG` os usa em banco 0, sem gate, sem colisão.
 
 Exemplo (modo direto; dentro do monitor, `Q` volta ao BASIC):
@@ -3132,7 +3332,7 @@ PRINT ABS(-3)
 ### ASC(a$)
 
 Código do primeiro caractere. `PRINT ASC("A")` → ` 65 `. `ASC("")` dá
-`?PI ERRO`.
+`?PARAMETRO INVALIDO ERRO`.
 
 Exemplo:
 
@@ -3179,7 +3379,7 @@ bipa mesmo após `NOBEEP` e não altera o estado — depois dele,
 `PEEK(244)` vale o mesmo de antes. Os bips de fim de linha do
 editor, `SOUND` e `TEMPO` tocam como sempre, e o teclado PS/2 da
 PL48 continua sem bipar. `BEEP`/`NOBEEP` são palavras reservadas:
-`BEEP=5` dá `?SN ERRO`. Capítulo 11.
+`BEEP=5` dá `?SINTAXE ERRO`. Capítulo 11.
 
 Exemplo:
 
@@ -3205,7 +3405,7 @@ Exemplo (rotina de um `RET` em 8192):
 
 ### CHR$(n)
 
-String de um caractere, código n de 0 a 255; fora disso, `?PI ERRO`.
+String de um caractere, código n de 0 a 255; fora disso, `?PARAMETRO INVALIDO ERRO`.
 Códigos de controle movem o cursor (Capítulo 7) — **CORRIGIDO**:
 `CHR$(12)` avança, `CHR$(127)` apaga à esquerda, `ESC =` posiciona na
 linha/coluna certas.
@@ -3220,7 +3420,7 @@ PRINT CHR$(66);CHR$(7);"BIPOU"
 
 Círculo de centro (x,y), raio r de 0 a 127, em `GR`/`GR6`/`HGR`/
 `HGR2`, cor/paleta atuais, recorte nas bordas. `R` fora de 0–127:
-`?FC ERRO`; em `TEXT`: `?TI ERRO`. `GR6:COLOR=3:CIRCLE 64,96,60`.
+`?FUNCAO INVALIDA ERRO`; em `TEXT`: `?TIPO INCOMPATIVEL ERRO`. `GR6:COLOR=3:CIRCLE 64,96,60`.
 
 Exemplo:
 
@@ -3235,7 +3435,7 @@ Exemplo:
 
 Zera variáveis/strings/`DATA`/`CONT` e redefine espaço de strings
 (e himem, se dado), sem apagar o programa. O argumento é
-obrigatório: `CLEAR` sozinho dá `?FO ERRO`. `CLEAR 1000` é o
+obrigatório: `CLEAR` sozinho dá `?FALTA OPERANDO ERRO`. `CLEAR 1000` é o
 remédio para string longa em laço.
 
 Exemplo:
@@ -3268,7 +3468,7 @@ RUN
 Seleciona cor de desenho n (0–3) e força a paleta 1
 (verde/amarelo/azul/vermelho) em `GR`/`GR6`; em `HGR`/`HGR2` troca o
 CSS sem apagar; em `TEXT` guarda para depois. Sem o `=`, erro de
-sintaxe. Fora de 0–3: `?PI ERRO`. `COLOR=3:PLOT 0,0`.
+sintaxe. Fora de 0–3: `?PARAMETRO INVALIDO ERRO`. `COLOR=3:PLOT 0,0`.
 
 Exemplo:
 
@@ -3299,7 +3499,7 @@ o texto colorido de 32 colunas; `COLUMN 32` dentro do mono vai direto
 ao colorido em `GR6`; `TEXT` sai para o texto normal. A ativação é
 imediata, direto da ROM; alternar entre os modos não limpa
 variáveis nem fecha os arquivos sequenciais. Outro parâmetro,
-`?PI ERRO`. Capítulos 12 e 14.
+`?PARAMETRO INVALIDO ERRO`. Capítulos 12 e 14.
 
 Exemplo:
 
@@ -3312,7 +3512,7 @@ Exemplo:
 ### CONT
 
 Retoma programa pausado por `STOP` ou ^C. Sem pausa válida (ou após
-editar): `?NC ERRO`.
+editar): `?NAO PODE CONTINUAR ERRO`.
 
 Exemplo (rode, e no `PAUSA EM 20` digite `CONT`):
 
@@ -3322,9 +3522,9 @@ Exemplo (rode, e no `PAUSA EM 20` digite `CONT`):
 30 PRINT "DEPOIS"
 ```
 
-### COPY origem,destino — NOVO, só na B
+### COPY origem,destino — NOVO
 
-Copia arquivo no cartão (token `$EB`): `COPY "ARQ.TXT","COPIA.TXT"`,
+Copia arquivo no pendrive (token `$EB`): `COPY "ARQ.TXT","COPIA.TXT"`,
 `COPY "ARQ.TXT","/JOGOS/ARQ.TXT"`. Literal ou expressão string,
 caminho `/DIR/` de um nível, sem curinga. Destino existente nunca
 é sobrescrito (código 5); exige `FRE(2)=0` (slot aberto: código
@@ -3364,8 +3564,8 @@ Exemplo:
 
 ### DEBUG
 
-Entra no monitor de linguagem de máquina integral (banco 0 da EEPROM
-paginada), fechando antes os dois arquivos sequenciais do cartão.
+Entra no monitor de linguagem de máquina integral (banco 0 da flash
+paginada), fechando antes os dois arquivos sequenciais do pendrive.
 Capítulo 18.
 
 Exemplo (modo direto; dentro do monitor, `Q` volta ao BASIC):
@@ -3377,7 +3577,7 @@ DEBUG
 ### DEF FN nome(parametro)=expr
 
 Define função de um parâmetro float; chama-se com `FN nome(expr)`. Em
-modo direto: `?DI ERRO`. Parâmetro com sufixo inteiro: erro de
+modo direto: `?SO EM PROGRAMA ERRO`. Parâmetro com sufixo inteiro: erro de
 sintaxe.
 
 Exemplo:
@@ -3391,7 +3591,7 @@ Exemplo:
 
 Dimensiona array (índices de 0 ao limite dado), de qualquer tipo,
 inclusive `DIM A%(100),B!(10)`. Sem `DIM`, primeiro uso cria 0–10.
-Redimensionar: `?MR ERRO`.
+Redimensionar: `?ARRAY REDIMENSIONADO ERRO`.
 
 Exemplo:
 
@@ -3404,8 +3604,8 @@ Exemplo:
 ### DRAW dx,dy / UNDRAW dx,dy
 
 Linha relativa ao último ponto (deslocamentos podem ser negativos);
-`UNDRAW` apaga. Em `TEXT`: `?TI ERRO`; resultado fora da tela:
-`?PI ERRO`. **CORRIGIDO:** diagonal de 45° até x=255 não trava mais.
+`UNDRAW` apaga. Em `TEXT`: `?TIPO INCOMPATIVEL ERRO`; resultado fora da tela:
+`?PARAMETRO INVALIDO ERRO`. **CORRIGIDO:** diagonal de 45° até x=255 não trava mais.
 
 Exemplo:
 
@@ -3440,9 +3640,9 @@ Exemplo:
 30 PRINT "NAO EXECUTA"
 ```
 
-### EXIT [N] — CORRIGIDO/NOVO (parâmetro só na B)
+### EXIT [N] — CORRIGIDO/NOVO (parâmetro)
 
-Fecha arquivo do cartão. Sem parâmetro: fecha **os dois**
+Fecha arquivo do pendrive. Sem parâmetro: fecha **os dois**
 (`PR#3` e `PR#4`) qualquer que seja o canal — sob
 `PR#3`/`PR#4`/`PR#5` volta ao `PR#0` e continua preservando
 programa e variáveis; sob `PR#0`/`PR#1`/`PR#2` é warm reset
@@ -3452,10 +3652,10 @@ serial continua; sob `PR#3`/`PR#4` volta ao `PR#0`). `EXIT 3`/
 `EXIT 4` fecha só o slot indicado e continua, preservando o outro
 e o canal se não era o fechado. `N` é expressão numérica sem
 parênteses, com truncamento (`C=3:EXIT C`); fora de 0/3/4 dá
-`?PI ERRO`, string `?TI ERRO`, `EXIT(N)`/lixo `?SN ERRO`, `:` encadeia.
+`?PARAMETRO INVALIDO ERRO`, string `?TIPO INCOMPATIVEL ERRO`, `EXIT(N)`/lixo `?SINTAXE ERRO`, `:` encadeia.
 Slot vazio em `EXIT 3`/`EXIT 4`: código 3 em `PEEK(241)` sem
 parar; erro de fechamento: código 7 sem parar, tentando o segundo.
-Na A/original, `EXIT N` dá `?SN ERRO`. Capítulos 14 e 15.
+Na A/original, `EXIT N` dá `?SINTAXE ERRO`. Capítulos 14 e 15.
 
 Exemplo (fecha só a saída e continua):
 
@@ -3469,7 +3669,7 @@ Exemplo (fecha só a saída e continua):
 
 ### EXP(x)
 
-e elevado a x. Estouro: `?SE ERRO`; x muito negativo: 0.
+e elevado a x. Estouro: `?ESTOURO NUMERICO ERRO`; x muito negativo: 0.
 
 Exemplo:
 
@@ -3479,8 +3679,12 @@ PRINT EXP(0);EXP(1)
 
 ### FAST / SLOW — CORRIGIDO (SLOW)
 
-`SLOW` liga a pausa breve entre comandos (flag 864 = 1); `FAST`
-desliga. Na ROM original `SLOW` caía no `SET` e dava erro.
+`FAST` (ao ligar): teclado lido 1 vez a cada 8 comandos em `RUN`,
+espaço sem efeito, `^C`/`^S` com latência máxima de 8 comandos,
+`INKEY$` fresco. `SLOW`: leitura a cada comando, sem pausa
+automática adicional; espaço apertado provoca a pausa breve.
+Flag 864: 0 = FAST, 1 = SLOW. Na ROM original `SLOW` caía no `SET`
+e dava erro. Capítulo 8.
 
 Exemplo:
 
@@ -3493,7 +3697,7 @@ Exemplo:
 
 Laço contado; teste só no `NEXT` (corpo executa ao menos uma vez);
 `STEP 0` não termina. Variável pode ser `I%`/`I!` com `STEP` inteiro.
-`NEXT` sem `FOR`: `?NF ERRO`.
+`NEXT` sem `FOR`: `?NEXT SEM FOR ERRO`.
 
 Exemplo:
 
@@ -3503,20 +3707,35 @@ Exemplo:
 30 NEXT I
 ```
 
-### FRE(expr) / FRE(a$) — NOVO (1–5, só na B)
+### FORMAT ["rotulo"] / FORMAT expr$ — NOVO
+
+Formata o pendrive de verdade (token `$EF`), FAT12/16/32 conforme o
+tamanho, até 32 GiB (acima disso, partição FAT32 de 32 GiB menos
+1 MiB). Rótulo opcional de até 11 caracteres; sem rótulo, `MC1000`.
+Pede confirmação `S/N` antes de apagar; cancelar ou arquivo aberto
+registra código 6, sem pendrive código 1, sem parar o BASIC
+(`PEEK(240)`/`PEEK(241)`). Capítulo 14.
+
+Exemplo:
+
+```basic
+FORMAT "JOGOS"
+```
+
+### FRE(expr) / FRE(a$) — NOVO (1–5)
 
 Função sempre com parênteses e argumento (`FRE 0`/`FRE()` dão
-`?SN ERRO`); o argumento pode ser expressão. `FRE(0)`: memória
+`?SINTAXE ERRO`); o argumento pode ser expressão. `FRE(0)`: memória
 livre para programa e variáveis — sem programa, 47.382 no boot e
-com `COLUMN`/SD, 47.370 com `CLEAR2`. `FRE("")`: espaço de strings
+com `COLUMN`/pendrive, 47.370 com `CLEAR2`. `FRE("")`: espaço de strings
 livre. Só na B: `FRE(1)` arquivos no diretório corrente (grava a
 contagem saturada em `PEEK(240)`, devolve a exata); `FRE(2)`
-arquivos abertos `PR#3`/`PR#4` (0–2, sem acessar o cartão);
-`FRE(3)` bytes livres no cartão (exato no contador de bytes de
+arquivos abertos `PR#3`/`PR#4` (0–2, sem acessar o pendrive);
+`FRE(3)` bytes livres no pendrive (exato no contador de bytes de
 32 bits; float arredonda acima de 16.777.216); `FRE(4)` arquivos
-em todo o cartão, recursivo; `FRE(5)` arquivos da última consulta
+em todo o pendrive, recursivo; `FRE(5)` arquivos da última consulta
 do `LIST` string (só lê `PEEK(240)`). Qualquer outro número
-devolve memória livre, como `FRE(0)`. Sem cartão,
+devolve memória livre, como `FRE(0)`. Sem pendrive,
 `FRE(1)`/`FRE(3)`/`FRE(4)` devolvem -1 com código em `PEEK(241)`,
 sem parar. Capítulo 15.
 
@@ -3524,8 +3743,8 @@ Exemplo:
 
 ```basic
 PRINT FRE(0);FRE("")
-IF FRE(2)=0 THEN PRINT "PODE RETIRAR O CARTAO"
-PRINT "LIVRE NO CARTAO: ";FRE(3);" BYTES"
+IF FRE(2)=0 THEN PRINT "PODE RETIRAR O PENDRIVE"
+PRINT "LIVRE NO PENDRIVE: ";FRE(3);" BYTES"
 ```
 
 ### FN nome(expr)
@@ -3541,7 +3760,7 @@ Exemplo:
 
 ### GOSUB linha / RETURN
 
-Sub-rotina e retorno. `RETURN` sem `GOSUB`: `?RG ERRO`.
+Sub-rotina e retorno. `RETURN` sem `GOSUB`: `?RETURN SEM GOSUB ERRO`.
 
 Exemplo:
 
@@ -3554,7 +3773,7 @@ Exemplo:
 
 ### GOTO linha
 
-Desvio incondicional. Linha inexistente: `?LI ERRO`.
+Desvio incondicional. Linha inexistente: `?LINHA INEXISTENTE ERRO`.
 
 Exemplo:
 
@@ -3580,8 +3799,9 @@ Exemplo:
 ### GR6 — NOVO
 
 Modo gráfico colorido 128×192, 4 cores, limpa a tela com a cor 0.
-x 0–127, y 0–191. `PRINT` escreve texto legível na grade 32×32
-sobre o desenho; `TEXT` volta ao modo de texto.
+x 0–127, y 0–191. Ativa também o texto incorporado (payload tipo 2): `PRINT` escreve
+na grade legível sobre o gráfico e `HOME` limpa permanecendo em
+gráfico; `TEXT` volta ao texto normal.
 
 Exemplo:
 
@@ -3620,7 +3840,9 @@ Exemplo:
 
 ### HOME
 
-Limpa a tela de texto, cursor no canto superior esquerdo.
+Limpa a tela de texto, cursor no canto superior esquerdo. Em modo
+gráfico com o texto ativado por `COLUMN`/`GR6`, limpa a grade e
+permanece em modo gráfico.
 
 Exemplo:
 
@@ -3649,7 +3871,7 @@ Exemplo:
 
 Lê a porta de E/S. A porta é expressão truncada para zero
 (`INP(12.9)` = porta 12, `INP(-0.9)` = porta 0). Porta 0–255:
-byte da porta, como no original. **NOVO, só na B/PL48:**
+byte da porta, como no original. **NOVO (grupo PL48):**
 `INP(-1)` devolve o byte da RS-232 sem bloquear (-1 sem dado,
 0–255 consumindo; auto-init 9600 8N1 se nunca inicializada,
 preservando baud da mailbox; erro de linha devolve o byte com
@@ -3657,8 +3879,8 @@ preservando baud da mailbox; erro de linha devolve o byte com
 bloquear (-1 sem tecla; código ASCII/especial ABNT2/US
 consumindo; uma tentativa por chamada — modificador/frame/
 resposta dão -1, repita em laço; não inicializa o teclado).
-Outra porta negativa: `?PI ERRO` (na A/original, qualquer porta
-negativa dá `?PI ERRO`). Capítulo 16.
+Outra porta negativa: `?PARAMETRO INVALIDO ERRO` (na A/original, qualquer porta
+negativa dá `?PARAMETRO INVALIDO ERRO`). Capítulo 16.
 
 Exemplo (espera byte serial por até 2 s e lê; status da Centronics
 é `INP(12)`, 88 = pronta):
@@ -3672,10 +3894,10 @@ Exemplo (espera byte serial por até 2 s e lê; status da Centronics
 ### INPUT ["prompt";] var[,var...] | INPUT A$,n — NOVO (quantidade)
 
 Lê dados do teclado. Dado inválido: `?REENTRE DADOS` e pede de novo —
-**CORRIGIDO** (antes: `?SN ERRO`). Sobrando dado: `?IGNOROU EXTRA`.
-Em modo direto: `?DI ERRO`. `INPUT AB!` é exato. **NOVO:** com
+**CORRIGIDO** (antes: `?SINTAXE ERRO`). Sobrando dado: `?IGNOROU EXTRA`.
+Em modo direto: `?SO EM PROGRAMA ERRO`. `INPUT AB!` é exato. **NOVO:** com
 `PR#3`/`PR#4` e arquivo de leitura aberto por `LOAD "NOME"`, lê
-campos do cartão SD (também em modo direto); sem arquivo, fim de
+campos do pendrive (também em modo direto); sem arquivo, fim de
 arquivo ou campo inválido/longo não param o BASIC — variável recebe
 `0`/`""` e o erro fica em `PEEK(240)`/`PEEK(241)` (códigos 3/4).
 **NOVO:** com `PR#5`, lê os mesmos campos da serial RS-232 (prompt
@@ -3689,7 +3911,7 @@ curto: string com o que veio, quantidade em
 lê 255 e o resto fica para o próximo `INPUT`. `n<0`: código 6, sem
 parar. Capítulos 14 e 16.
 
-Exemplo (teclado; com arquivo aberto no `PR#3`/`PR#4`, lê do cartão — Capítulo 14; com `PR#5`, lê da serial — Capítulo 16):
+Exemplo (teclado; com arquivo aberto no `PR#3`/`PR#4`, lê do pendrive — Capítulo 14; com `PR#5`, lê da serial — Capítulo 16):
 
 ```basic
 10 INPUT "SEU NOME ";N$
@@ -3697,21 +3919,34 @@ Exemplo (teclado; com arquivo aberto no `PR#3`/`PR#4`, lê do cartão — Capít
 30 PRINT "OLA ";N$;A
 ```
 
+### INPUT$(x,y,m,n) — NOVO
+
+Lê área retangular da tela para string (token `$ED`), coordenadas
+de byte: coluna 0–31, linha 0–191, largura `m` e altura `n` em
+bytes, teto de 255 bytes (acima, `?FUNCAO INVALIDA ERRO`). Só após
+ativar o payload gráfico/texto pelo `COLUMN` ou pelo `GR6`; antes,
+`?FUNCAO INVALIDA ERRO`. Capítulo 12.
+
+Exemplo:
+
+```basic
+10 GR6:A$=INPUT$(0,0,16,8)
+```
+
 ### INKEY$ — NOVO
 
 Função de string sem parênteses e sem argumento (token `$E8`,
 palavra reservada): devolve `""` se nenhuma tecla estava
-pressionada na última checagem do laço de comandos, ou uma string
-de 1 caractere com a tecla. Não bloqueia, não consome e não tem
-fila: tecla segurada repete a cada comando, e avaliações repetidas
-no mesmo comando veem o mesmo estado; em modo direto vale o estado
-da última checagem. `INKEY$()` e `INKEY$` como comando solto dão
-`?SN ERRO`. Equivale a `A$="":IF PEEK(285) THEN
-A$=CHR$(PEEK(283))` (Capítulo 8). ^C quebra e ^S pausa antes do
-próximo comando, sem entregar `CHR$(3)`/`CHR$(19)` ao programa;
-espaço segurado freia o laço e devolve `" "`. O joystick entra como
-tecla pelo mesmo caminho, e a função vale também com o cartão SD
-ativo.
+pressionada, ou uma string de 1 caractere com a tecla. Não
+bloqueia, não consome e não tem fila: tecla segurada repete a cada
+comando; a leitura é fresca nos dois modos, inclusive em `FAST`
+(no máximo uma por comando). `INKEY$()` e `INKEY$` como comando
+solto dão `?SINTAXE ERRO` (Capítulo 8). ^C quebra e ^S pausa na
+leitura entre comandos, sem entregar `CHR$(3)`/`CHR$(19)` ao
+programa; o espaço é devolvido como `" "` (em `FAST` sem efeito na
+execução; em `SLOW`, a pausa breve é da leitura entre comandos). O
+joystick entra como tecla pelo mesmo caminho, e a função vale
+também com arquivos do pendrive abertos.
 
 Exemplo (espera uma tecla; Q sai):
 
@@ -3744,9 +3979,9 @@ Exemplo:
 20 NORMAL:PRINT "NORMAL"
 ```
 
-### KILL nome — NOVO, só na B
+### KILL nome — NOVO
 
-Apaga arquivo ou diretório vazio do cartão (token `$E9`):
+Apaga arquivo ou diretório vazio do pendrive (token `$E9`):
 `KILL "ARQ.TXT"`, `KILL "/JOGOS"`. Literal ou expressão string,
 sem curinga. Recusa arquivo aberto e o diretório corrente (código
 6); diretório não vazio, código 8; erro não para, código em
@@ -3757,7 +3992,7 @@ Exemplo: `KILL "VELHO.TXT":PRINT PEEK(240);PEEK(241)`.
 ### LEFT$(a$,n) / RIGHT$(a$,n) / MID$(a$,i[,n])
 
 Pedaços de string, com clamp nas bordas; `MID$` é 1-based e `i ≤ 0`
-dá `?PI ERRO`. Capítulo 13.
+dá `?PARAMETRO INVALIDO ERRO`. Capítulo 13.
 
 Exemplo:
 
@@ -3768,7 +4003,7 @@ Exemplo:
 
 ### LEN(a$)
 
-Comprimento da string. Literal acima de 255 caracteres dá `?FC ERRO`
+Comprimento da string. Literal acima de 255 caracteres dá `?FUNCAO INVALIDA ERRO`
 — **CORRIGIDO** (antes o comprimento dava a volta).
 
 Exemplo:
@@ -3780,7 +4015,7 @@ PRINT LEN("MC-1000")
 ### LET var=expr
 
 Atribuição; `LET` é opcional. Conversões e erros no Capítulo 5
-(`?SE` fora da faixa do inteiro, `?TI` tipo errado).
+(`?ESTOURO NUMERICO ERRO` fora da faixa do inteiro, `?TIPO INCOMPATIVEL ERRO` tipo errado).
 
 Exemplo:
 
@@ -3789,12 +4024,12 @@ Exemplo:
 20 PRINT A
 ```
 
-### LIST [faixa] / LIST string — NOVO (filtro, só na B)
+### LIST [faixa] / LIST string — NOVO (filtro)
 
 Numérico: lista o programa ou faixa (`LIST`, `LIST 50`,
 `LIST 50-90`, `LIST 50-`, `LIST -90`) no `PR#` ativo; ^S pausa,
 ^C interrompe, tecla segurada não congela — **CORRIGIDO**. String
-(só na B): lista o diretório corrente do cartão — `LIST ""`/
+lista o diretório corrente do pendrive — `LIST ""`/
 `LIST "*"`/`LIST "*.*"` tudo; filtro `*`/`?` por componente 8.3
 sem caixa (`LIST "*.BAS"`, `LIST "PROG?.TXT"`, `LIST "JOGO*"`;
 sem ponto, qualquer extensão; `"PROG."` só sem extensão); nome
@@ -3803,10 +4038,10 @@ imprimir em nenhuma saída sob qualquer `PR#`. Literal ou
 expressão. Contadores compartilhados: `PEEK(240)` entradas que
 casaram (saturando em 255; `FRE(1)` reconta e grava, `FRE(5)`
 lê), `PEEK(241)` código (0 ok, 2 nome exato não encontrado, 1 sem
-cartão) e o contador de bytes de 32 bits
+pendrive) e o contador de bytes de 32 bits
 (`PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)`) com a soma dos
 tamanhos. Preserva arquivos abertos, diretório corrente e `PR#`.
-Padrão inválido literal dá `?SN ERRO`; em expressão, registra o
+Padrão inválido literal dá `?SINTAXE ERRO`; em expressão, registra o
 código. Capítulos 7 e 14.
 
 Exemplo:
@@ -3819,25 +4054,25 @@ LIST "ARQ.TXT" : REM silencio
 PRINT FRE(5)
 ```
 
-### LOAD "nome" | LOAD expr$ | LOAD nome / LOAD* matriz[,"nome"|,expr$] — NOVO (cartão)
+### LOAD "nome" | LOAD expr$ | LOAD nome / LOAD* matriz[,"nome"|,expr$] — NOVO (pendrive)
 
 Com aspas e **`PR#5` ativo**: não opera — código 3 em `PEEK(241)`,
-sem parar e sem tocar cartão, arquivos ou programa (Capítulo 16).
-Com aspas e **sem `PR#3`/`PR#4`/`PR#5`**: carrega o programa do cartão SD
+sem parar e sem tocar pendrive, arquivos ou programa (Capítulo 16).
+Com aspas e **sem `PR#3`/`PR#4`/`PR#5`**: carrega o programa do pendrive
 (diretório atual, fechando os dois arquivos sequenciais antes),
 validando antes de apagar o atual; erro não para o BASIC e fica em
 `PEEK(240)`/`PEEK(241)` (inexistente: 0/2); `LOAD "/NOME"` entra no
 subdiretório `NOME` e `LOAD ".."` sobe ao pai. Com aspas e
 **`PR#3`/`PR#4` ativo**: `LOAD "NOME"` abre o arquivo daquele `PR#`
 para leitura (`INPUT` lê campos, `INPUT A$,n` lê bytes; `EXIT 3`/`EXIT 4`
-fecha só o slot, `EXIT`/`EXIT 0` fecham os dois). `LOAD* AB,"ARQ.BIN"` carrega dados de matriz do cartão,
+fecha só o slot, `EXIT`/`EXIT 0` fecham os dois). `LOAD* AB,"ARQ.BIN"` carrega dados de matriz do pendrive,
 fechando os dois arquivos antes. Sem
 aspas: fita, pelo nome de até 5 caracteres — **CORRIGIDO:**
 cabeçalho inválido rejeitado sem escrever memória, leitura com
 timeout, paridade com retry, retorno com interrupções restauradas.
 Capítulo 14.
 
-Exemplo (programa do cartão; nome por expressão também vale):
+Exemplo (programa do pendrive; nome por expressão também vale):
 
 ```basic
 LOAD "MEUPROG.BAS"
@@ -3846,7 +4081,7 @@ PRINT PEEK(240);PEEK(241)
 
 ### LOG(x)
 
-Logaritmo natural. x ≤ 0: `?PI ERRO`.
+Logaritmo natural. x ≤ 0: `?PARAMETRO INVALIDO ERRO`.
 
 Exemplo:
 
@@ -3854,9 +4089,9 @@ Exemplo:
 PRINT LOG(10)
 ```
 
-### MOVE origem,destino — NOVO, só na B
+### MOVE origem,destino — NOVO
 
-Move/renomeia arquivo no cartão (token `$EC`):
+Move/renomeia arquivo no pendrive (token `$EC`):
 `MOVE "ARQ.TXT","/JOGOS/ARQ.TXT"` e de volta
 `MOVE "/JOGOS/ARQ.TXT","ARQ.TXT"`. Literal ou expressão string,
 sem curinga. Destino existente nunca é sobrescrito (código 5);
@@ -3869,7 +4104,7 @@ Exemplo: `MOVE "ARQ.TXT","/JOGOS/ARQ.TXT":PRINT PEEK(240);PEEK(241)`.
 
 Apaga programa, variáveis, arrays e `DEF FN` e reinicia a
 execução — idêntico nas três ROMs (token `$AC`, rotina `$D9A1`).
-Não limpa tela/modo, não desativa `CLEAR2`/`COLUMN`/inteiros/SD e
+Não limpa tela/modo, não desativa `CLEAR2`/`COLUMN`/inteiros/pendrive e
 preserva o teto de memória. Contraste: `CLEAR` preserva o
 programa; `EXIT` fecha arquivo e, sem parâmetro sob
 `PR#0`/`PR#1`/`PR#2`, faz warm reset preservando o programa.
@@ -3883,7 +4118,7 @@ PRINT FRE(0)
 
 ### NEXT [var]
 
-Fecha o `FOR`. Sem `FOR` correspondente: `?NF ERRO`.
+Fecha o `FOR`. Sem `FOR` correspondente: `?NEXT SEM FOR ERRO`.
 
 Exemplo:
 
@@ -3916,7 +4151,7 @@ PRINT NOT 0;NOT -1;1<2 AND 2<3
 ### ON expr GOTO linhas / ON expr GOSUB linhas
 
 Desvio múltiplo: valor trunca; 0 ou acima da lista continua no comando
-seguinte; negativo ou acima de 255: `?PI ERRO`.
+seguinte; negativo ou acima de 255: `?PARAMETRO INVALIDO ERRO`.
 
 Exemplo:
 
@@ -3932,17 +4167,17 @@ Exemplo:
 ### OUT porta,valor — NOVO (portas -1/-2)
 
 Escreve na porta de E/S. A porta é expressão truncada para zero.
-Porta 0–255: como no original. **NOVO, só na B/PL48:**
+Porta 0–255: como no original. **NOVO (grupo PL48):**
 `OUT -1,valor` envia `trunc(valor) AND 255` pela RS-232 (timeout
 não para o BASIC: `PEEK(724)` = 1; 0 quando envia) e
 `OUT -2,valor` envia comando ao teclado PS/2 (`PEEK(724)`: 0 ok,
 1 timeout, 2 sem ACK; a resposta fica no fluxo cru e o próximo
 `INP(-2)` a descarta — a função 17 da mailbox a lê). Outra porta
-negativa: `?PI ERRO` (na A/original, qualquer porta negativa dá
-`?PI ERRO`). Capítulo 16; baud e funções avançadas no Apêndice F.
+negativa: `?PARAMETRO INVALIDO ERRO` (na A/original, qualquer porta negativa dá
+`?PARAMETRO INVALIDO ERRO`). Capítulo 16; baud e funções avançadas no Apêndice F.
 
 Exemplo (envia `A` pela serial e confere; teste de presença do
-CH376 continua `OUT 9,6:OUT 8,87:PRINT INP(8)`, imprime 168):
+CH376S continua `OUT 9,6:OUT 8,87:PRINT INP(8)`, imprime 168):
 
 ```basic
 10 OUT -1,65
@@ -3953,12 +4188,12 @@ CH376 continua `OUT 9,6:OUT 8,87:PRINT INP(8)`, imprime 168):
 
 Lê byte da memória. Endereço trunca em 16 bits. Úteis: **62
 resultado do último `WAIT`** (0 condição, 1 timeout; Capítulo 16),
-**240 resultado da última operação SD e 241 código de erro SD**
+**240 resultado da última operação de pendrive e 241 código de erro de pendrive**
 (0–8; Capítulo 14), 262 modo, 283 tecla, 285 tecla pressionada,
 724 resultado da última operação serial/PS/2 ou da mailbox,
 864 `FAST`/`SLOW` (Apêndice E).
 
-Exemplo (resultado/código da última operação SD e flag do bip):
+Exemplo (resultado/código da última operação de pendrive e flag do bip):
 
 ```basic
 10 LIST ""
@@ -3968,7 +4203,7 @@ Exemplo (resultado/código da última operação SD e flag do bip):
 ### PLOT x,y [TO x,y ...] / PLOT TO x,y
 
 Ponto e polilinha com a cor atual, coordenadas absolutas do modo.
-Em `TEXT`: `?TI ERRO`; fora da faixa: `?PI ERRO`. **CORRIGIDO:**
+Em `TEXT`: `?TIPO INCOMPATIVEL ERRO`; fora da faixa: `?PARAMETRO INVALIDO ERRO`. **CORRIGIDO:**
 diagonal de 45° até x=255 termina.
 
 Exemplo:
@@ -4002,11 +4237,11 @@ Exemplo:
 PRINT "ABC";POS(0)
 ```
 
-### PR#0 | PR#1 | PR#2 | PR#3 | PR#4 | PR#5 — NOVO (PR#3/PR#4/PR#5)
+### PR#0 | PR#1 | PR#2 | PR#3 | PR#4 | PR#5 | PR#6 — NOVO (PR#3/PR#4/PR#5/PR#6)
 
 Destino de `PRINT`/`LIST` numérico e fonte de `INPUT`: `PR#0` tela;
-`PR#1` impressora; `PR#2` tela + impressora; `PR#3` arquivo SD 1 e
-`PR#4` arquivo SD 2 (`SAVE "NOME"` abre o arquivo daquele `PR#` para
+`PR#1` impressora; `PR#2` tela + impressora; `PR#3` arquivo do pendrive 1 e
+`PR#4` arquivo do pendrive 2 (`SAVE "NOME"` abre o arquivo daquele `PR#` para
 saída, `PRINT`/`LIST` numérico gravam, `LOAD "NOME"` abre para
 leitura, `INPUT` lê; `EXIT 3`/`EXIT 4` fecha só o slot, `EXIT`/`EXIT 0`
 os dois); `PR#5` serial
@@ -4014,15 +4249,18 @@ RS-232 (`PRINT`/`LIST` numérico enviam, `INPUT` lê campos e
 `INPUT A$,n` lê bytes; init 9600 8N1 na primeira ativação,
 preservando baud configurado; `EXIT` fecha os dois arquivos e volta
 ao `PR#0`, `EXIT 0` fecha os dois mantendo a serial;
-`SAVE`/`LOAD` de nome não operam, código 3).
-`PR#0`/`PR#1`/`PR#2`/`PR#5` não fecham arquivo nenhum. Acima de 5:
-`?PI ERRO`. `PR#3`/`PR#4`/`PR#5` persistem após o prompt;
+`SAVE`/`LOAD` de nome não operam, código 3); `PR#6` comunicação
+pela porta PS/2 sem teclado detectado (com teclado, funciona como
+o teclado do MC-1000 e o `PR#6` responde
+`?RECURSO INDISPONIVEL ERRO`).
+`PR#0`/`PR#1`/`PR#2`/`PR#5` não fecham arquivo nenhum. Acima de 6:
+`?PARAMETRO INVALIDO ERRO`. `PR#3`/`PR#4`/`PR#5` persistem após o prompt;
 `PR#1`/`PR#2` voltam à tela no prompt; warm volta ao `PR#0`.
 **CORRIGIDO:** impressora ausente não trava mais (timeout ~1,4 s).
 
 Capítulos 14 e 16.
 
-Exemplo (arquivo sequencial no cartão e serial; `PR#1`/`PR#2` são a impressora):
+Exemplo (arquivo sequencial no pendrive e serial; `PR#1`/`PR#2` são a impressora):
 
 ```basic
 10 PR#3
@@ -4037,8 +4275,9 @@ Exemplo (arquivo sequencial no cartão e serial; `PR#1`/`PR#2` são a impressora
 ### PRINT [lista]
 
 Imprime expressões/strings com separadores `;` e `,` (campo de 14),
-cláusulas `TAB(n)`/`SPC(n)`/`VTAB(n)`. Em modo gráfico escreve na
-VRAM. `VTAB` **CORRIGIDO**; `TAB(0)` dá `?PI ERRO`. Destino pelo
+cláusulas `TAB(n)`/`SPC(n)`/`VTAB(n)`; `PRINT` vazio imprime linha
+em branco. Em modo gráfico, com o texto ativado por `COLUMN`/`GR6`,
+escreve na grade legível sobre o desenho. `VTAB` **CORRIGIDO**; `TAB(0)` dá `?PARAMETRO INVALIDO ERRO`. Destino pelo
 `PR#`: tela, impressora, ambos, — **NOVO** — o arquivo sequencial
 do `PR#3`/`PR#4` ativo com `SAVE "NOME"` aberto, ou a serial do
 `PR#5`, com a mesma formatação, byte a byte como iria para a tela;
@@ -4053,9 +4292,22 @@ Exemplo:
 20 PRINT "";TAB(5);"COLUNA 5"
 ```
 
+### PUT$(w$,x,y,m,n) — NOVO
+
+Escreve a string `w$` (expressão string completa) na tela (token
+`$EE`), coordenadas de byte como no `INPUT$`: coluna 0–31, linha
+0–191, teto de 255 bytes (acima, `?FUNCAO INVALIDA ERRO`). Só após
+`COLUMN`/`GR6`. Capítulo 12.
+
+Exemplo:
+
+```basic
+10 GR6:PUT$("OLA",0,0,3,1)
+```
+
 ### READ var[,var...]
 
-Lê constantes dos `DATA` na ordem. Fim dos dados: `?FD ERRO`.
+Lê constantes dos `DATA` na ordem. Fim dos dados: `?SEM DADOS ERRO`.
 `READ AB!` é exato.
 
 Exemplo:
@@ -4076,9 +4328,9 @@ Exemplo:
 20 PRINT "EXECUTA"
 ```
 
-### RENAME velho,novo — NOVO, só na B
+### RENAME velho,novo — NOVO
 
-Renomeia no mesmo diretório do cartão (token `$EA`):
+Renomeia no mesmo diretório do pendrive (token `$EA`):
 `RENAME "VELHO.TXT","NOVO.TXT"`, `RENAME "/DIR/A.TXT","/DIR/B.TXT"`.
 Literal ou expressão string, sem curinga. Destino existente nunca
 é sobrescrito (código 5); recusa arquivo aberto (código 6); entre
@@ -4101,7 +4353,7 @@ Exemplo:
 
 ### RETURN
 
-Retorno de `GOSUB`. Sem `GOSUB`: `?RG ERRO`.
+Retorno de `GOSUB`. Sem `GOSUB`: `?RETURN SEM GOSUB ERRO`.
 
 Exemplo:
 
@@ -4133,23 +4385,23 @@ RUN
 RUN 10
 ```
 
-### SAVE "nome" | SAVE expr$ | SAVE nome / SAVE* matriz[,"nome"|,expr$] — NOVO (cartão)
+### SAVE "nome" | SAVE expr$ | SAVE nome / SAVE* matriz[,"nome"|,expr$] — NOVO (pendrive)
 
 Com aspas e **`PR#5` ativo**: não opera — código 3 em `PEEK(241)`,
-sem parar e sem tocar cartão, arquivos ou programa (Capítulo 16).
-Com aspas e **sem `PR#3`/`PR#4`/`PR#5`**: grava o programa no cartão SD
+sem parar e sem tocar pendrive, arquivos ou programa (Capítulo 16).
+Com aspas e **sem `PR#3`/`PR#4`/`PR#5`**: grava o programa no pendrive
 (diretório atual, fechando os dois arquivos sequenciais antes); erro
 não para o BASIC e fica em `PEEK(240)`/`PEEK(241)`;
 `SAVE "/NOME"` cria subdiretório no atual, sem entrar. Com aspas e
 **`PR#3`/`PR#4` ativo**: `SAVE "NOME"` cria/trunca o arquivo daquele
 `PR#` e o deixa aberto para saída (`PRINT`/`LIST` numérico gravam;
 `EXIT 3`/`EXIT 4` fecha só o slot). `SAVE* AB,"ARQ.BIN"` grava dados de matriz no
-cartão, fechando os dois arquivos antes. Sem aspas: fita, nome de até
+pendrive, fechando os dois arquivos antes. Sem aspas: fita, nome de até
 5 caracteres — **CORRIGIDO:** faixa inválida rejeitada, retorno com
 interrupções restauradas. `SAVE`/`LOAD` consomem o resto da linha.
 Capítulo 14.
 
-Exemplo (programa no cartão; nome por expressão também vale):
+Exemplo (programa no pendrive; nome por expressão também vale):
 
 ```basic
 10 A$="MEUPROG.BAS"
@@ -4182,7 +4434,7 @@ PRINT SGN(-9);SGN(0);SGN(9)
 ### SIN(x) / COS(x) / TAN(x)
 
 Trigonométricas em radianos, precisão ~1e-6. `TAN` perto de π/2 pode
-dar `?DZ ERRO`.
+dar `?DIVISAO POR ZERO ERRO`.
 
 Exemplo:
 
@@ -4193,7 +4445,7 @@ PRINT SIN(0);COS(0);TAN(0)
 ### SOUND nota,duracao,canal
 
 Toca nota (código da tabela de 96 notas), duração 0–255, canal 1–3.
-Fora da faixa: `?PI ERRO`. **CORRIGIDO:** não trava mais sem
+Fora da faixa: `?PARAMETRO INVALIDO ERRO`. **CORRIGIDO:** não trava mais sem
 interrupções (nota descartada) e a espera tem teto.
 
 Exemplo:
@@ -4218,7 +4470,7 @@ Exemplo:
 
 ### SQR(x)
 
-Raiz quadrada — é `SQR`, não `SQRT`. x < 0: `?PI ERRO`.
+Raiz quadrada — é `SQR`, não `SQRT`. x < 0: `?PARAMETRO INVALIDO ERRO`.
 
 Exemplo:
 
@@ -4263,7 +4515,7 @@ Exemplo:
 
 ### TEMPO envelope,compasso,canal
 
-Envelope 0–255, compasso 0–3, canal 1–3. Fora da faixa: `?PI ERRO`.
+Envelope 0–255, compasso 0–3, canal 1–3. Fora da faixa: `?PARAMETRO INVALIDO ERRO`.
 Uma vez por canal, salvo redefinir compasso.
 
 Exemplo:
@@ -4296,9 +4548,9 @@ Exemplo:
 20 IF A=1 THEN PRINT "UM"
 ```
 
-### TLOAD ["nome"] — NOVO (cartão)
+### TLOAD ["nome"] — NOVO (pendrive)
 
-Com aspas: carrega bloco binário do cartão SD, fechando os dois
+Com aspas: carrega bloco binário do pendrive, fechando os dois
 arquivos sequenciais antes, exige cabeçalho com início `$0100`,
 valida tamanho, não sobrescreve o driver e executa em `$0200`, modo
 de jogo (262 = 0); inexistente não para o BASIC (código 2 em
@@ -4340,13 +4592,13 @@ TROF
 
 ### TSAVE "nome",endereco,tamanho — NOVO
 
-Grava bloco binário no cartão SD (token `$E7`; fecha os dois
+Grava bloco binário no pendrive (token `$E7`; fecha os dois
 arquivos sequenciais antes). O nome é literal 8.3 entre aspas, sem
 expressão string; endereço e tamanho são expressões numéricas:
 `TSAVE "BLOCO.BIN",A+16,N*16`. Grava cabeçalho início/fim + dados,
 compatível com `TLOAD "nome"` se o endereço for `$0100`. Tamanho
-zero ou fim acima de `$BFFF`: `?PI ERRO`. Encerra a linha: `:` após
-os argumentos dá `?SN ERRO`. Resultado em
+zero ou fim acima de `$BFFF`: `?PARAMETRO INVALIDO ERRO`. Encerra a linha: `:` após
+os argumentos dá `?SINTAXE ERRO`. Resultado em
 `PEEK(240)`/`PEEK(241)`. Capítulo 14.
 
 Exemplo (nome literal entre aspas; endereço e tamanho são expressões):
@@ -4376,7 +4628,7 @@ Exemplo:
 ### USR(x)
 
 Chama rotina de máquina pelo vetor em RAM (`$0303`); sem vetor,
-`?PI ERRO`. Livre para o usuário também nos modos de texto
+`?PARAMETRO INVALIDO ERRO`. Livre para o usuário também nos modos de texto
 `COLUMN`: escreve-se com `PRINT`.
 
 Exemplo (vetor em 771 apontando para um `RET` em 8192; mailbox da PL48 no Apêndice F):
@@ -4391,7 +4643,7 @@ Exemplo (vetor em 771 apontando para um `RET` em 8192; mailbox da PL48 no Apênd
 
 Número lido do início da string; para no primeiro caractere inválido.
 Exato para inteiro de 32 bits: `VAL("2000000000")` não perde dígito.
-Expoente absurdo: `?SE ERRO` — **CORRIGIDO** (antes dava a volta).
+Expoente absurdo: `?ESTOURO NUMERICO ERRO` — **CORRIGIDO** (antes dava a volta).
 
 Exemplo:
 
@@ -4415,10 +4667,10 @@ PRINT "";VTAB(2);"LINHA 2"
 
 Espera `((byte XOR xor) AND mascara) <> 0` na porta (expressão
 truncada para zero; `xor` omitido vale 0). Sem tempo, idêntico ao
-original: espera para sempre. **NOVO, só na B/PL48:** `tempo` é
+original: espera para sempre. **NOVO (grupo PL48):** `tempo` é
 float em segundos, resolução de 0,01 s truncada, máximo 655,35;
-negativo ou maior dá `?PI ERRO`, string dá `?TI ERRO`, lixo após o
-tempo dá `?SN ERRO`, e o tempo exige o `xor` explícito
+negativo ou maior dá `?PARAMETRO INVALIDO ERRO`, string dá `?TIPO INCOMPATIVEL ERRO`, lixo após o
+tempo dá `?SINTAXE ERRO`, e o tempo exige o `xor` explícito
 (`WAIT p,m,0,tempo`). Tempo zero testa uma vez, sem esperar. O
 resultado fica em `PEEK(62)` em toda saída: 0 = condição,
 1 = timeout (boot frio zera; reset quente/`DEBUG` preservam;
@@ -4427,7 +4679,7 @@ o `WAIT` espera disponibilidade **sem consumir**: pseudo-byte
 `$FF` se há dado/tecla, `$00` se não há, com máscara/xor aplicados
 como sempre — `WAIT -1,1,0,2` espera byte serial,
 `WAIT -2,1,0,5` espera tecla, `WAIT -1,1,1,0.1` espera ausência e
-máscara 0 só sai por timeout. Outra porta negativa: `?PI ERRO`.
+máscara 0 só sai por timeout. Outra porta negativa: `?PARAMETRO INVALIDO ERRO`.
 Na A/original não há timeout nem portas negativas. Capítulo 16.
 
 Exemplo (espera tecla PS/2 por até 5 s e lê; pronta da Centronics
@@ -4443,7 +4695,7 @@ com timeout é `WAIT 12,64,0,2`):
 ### WIDTH n — CORRIGIDO
 
 Largura da linha de saída, validada de 1 até a largura da tela; fora
-disso, `?PI ERRO`. Antes qualquer valor era aceito e quebrava a
+disso, `?PARAMETRO INVALIDO ERRO`. Antes qualquer valor era aceito e quebrava a
 tabulação.
 
 Exemplo:
@@ -4455,33 +4707,45 @@ Exemplo:
 
 ## Apêndice A — Mensagens de erro
 
-Formato: `?XX ERRO` em modo direto, `?XX ERRO EM n` em programa, onde
-`XX` é o código e `n` a linha. A lista do Apêndice A do manual de 1985
-é imagem na transcrição; a tabela abaixo é a tabela real de códigos
-da ROM (19 códigos), com o significado medido nas rotinas que os
-geram.
+Formato: `?NOME ERRO` em modo direto, `?NOME ERRO EM n` em programa,
+onde `NOME` é o nome do erro por extenso em português e `n` a linha.
+Os códigos internos de erro não mudam: só o texto impresso é o nome,
+no lugar do código de duas letras das ROMs A e T. A tabela abaixo é
+a tabela real da ROM (19 erros), com o código interno, o nome
+impresso e as causas típicas.
 
-| Código | Significado | Causas típicas |
+| Código | Nome impresso | Causas típicas |
 |---|---|---|
-| `?NF` | `NEXT` sem `FOR` | `NEXT` solto; variável de `FOR` reusada em laço interno |
-| `?SN` | erro de sintaxe | comando malformado; lixo após o tempo do `WAIT`; `AB%` antes do `CLEAR2`; nome começando com palavra reservada |
-| `?RG` | `RETURN` sem `GOSUB` | `RETURN` solto ou caindo em sub-rotina |
-| `?FD` | fim dos dados | `READ` além do último `DATA` |
-| `?PI` | parâmetro inválido | coordenada/cor/canal fora da faixa; `SQR`/`LOG` fora do domínio; `WIDTH` fora da tela; `TAB(0)`; `USR` sem vetor; `PR#` acima de 5; `TSAVE` com tamanho/endereço fora da faixa; porta negativa outra que -1/-2; tempo do `WAIT` negativo ou acima de 655,35 |
-| `?SE` | estouro numérico | float acima de ~1,7×10³⁸; `1E256`; inteiro fora da faixa ou `+`/`-` estourando |
-| `?FM` | falta memória | programa/array/recursão grandes demais |
-| `?LI` | linha inexistente | `GOTO`/`GOSUB`/`RUN`/`RESTORE` para linha que não existe |
-| `?II` | índice fora da faixa | acesso além do `DIM` |
-| `?MR` | redimensionamento | `DIM` repetido no mesmo array |
-| `?DZ` | divisão por zero | inclusive `0/0` e `0^-1` |
-| `?DI` | só em programa | `INPUT` de teclado/`DEF FN` em modo direto (o `INPUT` de arquivo com `PR#3`/`PR#4` e o da serial com `PR#5` funcionam direto) |
-| `?TI` | tipo incompatível | string em variável numérica e vice-versa; tempo do `WAIT` em string; `PLOT`/`CIRCLE` em `TEXT`; comandos gráficos dentro dos modos de texto `COLUMN` |
-| `?FC` | chamada de função inválida | literal de string acima de 255; raio de `CIRCLE` fora de 0–127 |
-| `?CL` | string longa demais | concatenação acima de 255 caracteres |
-| `?CC` | expressão de string complexa demais | temporários de string esgotados numa expressão só |
-| `?NC` | não pode continuar | `CONT` sem pausa válida |
-| `?FI` | recurso indisponível | operação inválida para o recurso (ex.: nome de arquivo SD inválido) |
-| `?FO` | falta operando | expressão ou comando incompleto |
+| NF | NEXT SEM FOR | `NEXT` solto; variável de `FOR` reusada em laço interno |
+| SN | SINTAXE | comando malformado; lixo após o tempo do `WAIT`; `AB%` antes do `CLEAR2`; nome começando com palavra reservada |
+| RG | RETURN SEM GOSUB | `RETURN` solto ou caindo em sub-rotina |
+| FD | SEM DADOS | `READ` além do último `DATA` |
+| PI | PARAMETRO INVALIDO | coordenada/cor/canal fora da faixa; `SQR`/`LOG` fora do domínio; `WIDTH` fora da tela; `TAB(0)`; `USR` sem vetor; `PR#` acima de 6; `TSAVE` com tamanho/endereço fora da faixa; porta negativa outra que -1/-2; tempo do `WAIT` negativo ou acima de 655,35 |
+| SE | ESTOURO NUMERICO | float acima de ~1,7×10³⁸; `1E256`; inteiro fora da faixa ou `+`/`-` estourando |
+| FM | SEM MEMORIA | programa/array/recursão grandes demais |
+| LI | LINHA INEXISTENTE | `GOTO`/`GOSUB`/`RUN`/`RESTORE` para linha que não existe |
+| II | INDICE FORA DA FAIXA | acesso além do `DIM` |
+| MR | ARRAY REDIMENSIONADO | `DIM` repetido no mesmo array |
+| DZ | DIVISAO POR ZERO | inclusive `0/0` e `0^-1` |
+| DI | SO EM PROGRAMA | `INPUT` de teclado/`DEF FN` em modo direto (o `INPUT` de arquivo com `PR#3`/`PR#4` e o da serial com `PR#5` funcionam direto) |
+| TI | TIPO INCOMPATIVEL | string em variável numérica e vice-versa; tempo do `WAIT` em string; `PLOT`/`CIRCLE` em `TEXT`; comandos gráficos dentro dos modos de texto `COLUMN` |
+| FC | FUNCAO INVALIDA | literal de string acima de 255; raio de `CIRCLE` fora de 0–127; `INPUT$`/`PUT$` antes de `COLUMN`/`GR6` ou com área acima de 255 bytes |
+| CL | STRING LONGA | concatenação acima de 255 caracteres |
+| CC | STRING COMPLEXA | temporários de string esgotados numa expressão só |
+| NC | NAO PODE CONTINUAR | `CONT` sem pausa válida |
+| FI | RECURSO INDISPONIVEL | recurso ocupado ou indisponível (ex.: `PR#6` com teclado PS/2 detectado; grupo PL48 sem a placa) |
+| FO | FALTA OPERANDO | expressão ou comando incompleto |
+
+Exemplos:
+
+```
+PRINT 1/0
+?DIVISAO POR ZERO ERRO
+
+10 PRINT 1/0
+RUN
+?DIVISAO POR ZERO ERRO EM 10
+```
 
 Mensagens que não são erro: `OK` (prompt), `PAUSA EM n` (`STOP`/^C),
 `?REENTRE DADOS` (dado inválido no `INPUT`, pede de novo),
@@ -4490,11 +4754,11 @@ Mensagens que não são erro: `OK` (prompt), `PAUSA EM n` (`STOP`/^C),
 
 ## Apêndice B — Palavras reservadas
 
-São 109 palavras-chave tokenizadas: as 96 originais, na mesma
-tabela e com os mesmos tokens (`$80`–`$DF`), mais 13 novas
-(`$E0`–`$EC`). Nome de variável não pode começar com nenhuma
+São 112 palavras-chave tokenizadas: as 96 originais, na mesma
+tabela e com os mesmos tokens (`$80`–`$DF`), mais 16 novas
+(`$E0`–`$EF`), as mesmas nas ROMs A, B e C. Nome de variável não pode começar com nenhuma
 delas — inclusive as novas, em nenhum tipo (`BEEP=5`, `CIRCLE=5`,
-`TSAVE=5`, `KILL=5` dão `?SN ERRO`, e `INKEY$` é função reservada).
+`TSAVE=5`, `KILL=5` dão `?SINTAXE ERRO`, e `INKEY$` é função reservada).
 Programas antigos tokenizam idênticos.
 
 Comandos originais (54): `END FOR NEXT DATA EXIT INPUT DIM READ LET
@@ -4509,7 +4773,7 @@ VTAB( + - * / ^ AND OR > = <`.
 Funções originais (24): `SGN INT ABS USR FRE INP POS SQR RND LOG EXP
 COS SIN TAN ATN PEEK LEN STR$ VAL ASC CHR$ LEFT$ RIGHT$ MID$`.
 
-**NOVO — 13 palavras com token próprio:**
+**NOVO — 16 palavras com token próprio:**
 
 | Token | Palavra | Uso |
 |---|---|---|
@@ -4520,12 +4784,15 @@ COS SIN TAN ATN PEEK LEN STR$ VAL ASC CHR$ LEFT$ RIGHT$ MID$`.
 | `$E4` | `COLOR2` | `COLOR2=n`, segunda paleta |
 | `$E5` | `HGR2` | alta resolução preto/verde |
 | `$E6` | `CLEAR2` | ativa os inteiros exatos |
-| `$E7` | `TSAVE` | `TSAVE "NOME",endereço,tamanho` no cartão SD |
+| `$E7` | `TSAVE` | `TSAVE "NOME",endereço,tamanho` no pendrive |
 | `$E8` | `INKEY$` | função de string sem parênteses: tecla sem bloquear (Capítulo 8) |
-| `$E9` | `KILL` | apaga arquivo/diretório vazio do cartão — só na B (Capítulo 14) |
-| `$EA` | `RENAME` | renomeia no mesmo diretório do cartão — só na B |
-| `$EB` | `COPY` | copia arquivo no cartão — só na B |
-| `$EC` | `MOVE` | move/renomeia arquivo no cartão — só na B |
+| `$E9` | `KILL` | apaga arquivo/diretório vazio do pendrive (Capítulo 14) |
+| `$EA` | `RENAME` | renomeia no mesmo diretório do pendrive |
+| `$EB` | `COPY` | copia arquivo no pendrive |
+| `$EC` | `MOVE` | move/renomeia arquivo no pendrive |
+| `$ED` | `INPUT$` | `INPUT$(X,Y,M,N)` lê área da tela (bytes, teto 255; após `COLUMN`/`GR6`) |
+| `$EE` | `PUT$` | `PUT$(W$,X,Y,M,N)` escreve string na tela (idem) |
+| `$EF` | `FORMAT` | formata o pendrive, FAT12/16/32 até 32 GiB (Capítulo 14) |
 
 A palavra nova é uma só, colada: `GR 6`, `HGR 2`, `COLOR 2=1` e
 `CLEAR 2` (com espaço) são os comandos originais com argumento.
@@ -4533,13 +4800,14 @@ Colado a dígito, o dígito é argumento do comando novo:
 `CLEAR25` é `CLEAR2` com argumento 5. `TRON`/`TROF` são o token
 `TRO` seguido de `N`/`F`. Sem token próprio, mas parte da sintaxe:
 `PR#3`/`PR#4` como dispositivos de arquivo, `PR#5` como
-dispositivo serial, `INPUT A$,n` com
+dispositivo serial, `PR#6` como comunicação PS/2 sem teclado, `INPUT A$,n` com
 quantidade, nome por expressão string em `SAVE`/`LOAD`, os
 sufixos de tipo `%` e `!`, as portas -1/-2 de `INP`/`OUT`/`WAIT`,
 o tempo do `WAIT` (Capítulo 16), o parâmetro do `EXIT [N]`, os
 valores 1–5 do `FRE` e o filtro do `LIST` string (Capítulos 14 e
 15). Não existem nesta ROM: `ELSE`, `SCRN`, `SQRT` (é `SQR`), `?`
-para `PRINT`, `FORMAT` e `EXISTS`.
+para `PRINT` e `EXISTS` (a consulta de nome exato do `LIST` faz
+esse papel).
 
 ## Apêndice C — Compatibilidade
 
@@ -4561,72 +4829,81 @@ para `PRINT`, `FORMAT` e `EXISTS`.
   o `INKEY$` da ROM (e `PEEK(285)`/`PEEK(283)`, sua base) faz o
   mesmo papel sem hook.
 - Programa com recursos novos (`GR6`, `CIRCLE X,Y,R`, `BEEP`/
-  `NOBEEP`, `INKEY$`, `AB%`/`AB!`, `PR#5`, portas -1/-2 de
-  `INP`/`OUT`/`WAIT` e timeout do `WAIT` etc.) só roda nesta ROM
-  (o `INKEY$` e os tokens `$E0`–`$E8` também existem na A): na
-  original, `PR#5` e porta negativa dão `?PI ERRO` e o `WAIT` não
-  tem timeout. Porta 0–255 e `WAIT` sem tempo se comportam como no
-  original. As linhas levam os tokens novos `$E0`–`$EC`, que a ROM
-  original não conhece; `KILL`/`RENAME`/`COPY`/`MOVE`
-  (`$E9`–`$EC`), `FRE(1)`–`FRE(5)`, o `LIST` com filtro/nome exato
-  e o `EXIT [N]` só existem nesta ROM — na A, `FRE(1)`–`FRE(5)`
-  devolvem memória livre e `EXIT N` dá `?SN ERRO`. Fitas antigas,
-  `LOAD`/`SAVE`/`TLOAD`, Freeway e H.E.R.O. continuam compatíveis.
+  `NOBEEP`, `INKEY$`, `INPUT$`/`PUT$`, `AB%`/`AB!`, arquivos do
+  pendrive, `FORMAT`, `PR#5`/`PR#6`, portas -1/-2 de
+  `INP`/`OUT`/`WAIT` e timeout do `WAIT` etc.) usa as mesmas
+  instruções nas ROMs A, B e C — mesmos tokens `$E0`–`$EF`, sintaxe e
+  semântica —, com limitações só de hardware: sem o hardware de
+  armazenamento ou de E/S da PL48, a instrução é reconhecida e falha
+  pela limitação (na C, o grupo PL48 responde
+  `?RECURSO INDISPONIVEL ERRO`), não como erro de sintaxe. Na ROM
+  original os tokens novos não existem e as linhas que os usam não
+  rodam. As mensagens de erro desta ROM imprimem o nome por extenso
+  em português; nas ROMs A e T, o código de duas letras — os códigos
+  internos são os mesmos. Fitas antigas, `LOAD`/`SAVE`/`TLOAD`,
+  Freeway e H.E.R.O. continuam compatíveis.
 - Código de máquina: tabela de saltos `$C000` (33 vetores, mesmos
-  endereços nas três ROMs; só o destino do `$C003` difere),
-  variáveis de sistema, tabela original de 96 palavras e formatos
-  preservados; os 13 tokens novos ocupam `$E0`–`$EC`. Os 6 vetores
-  avulsos (`$CCB7`, `$D48F`, `$D4D9`, `$DB39`, `$F8A4`, `$FCFD`)
-  são extensão A/B nos mesmos endereços — programa que os usa não
-  roda na original — e o `B_EXT` em `$C14E` é só da B, com detecção
-  pela assinatura `CD A5 FF … C9` (Capítulo 18). Residente, gate de
-  troca de banco e bootstrap do SD reutilizam código morto
-  comprovado: chamar diretamente endereços internos de código
-  morto pode quebrar. Todos os comandos BASIC estão presentes; o
-  `DEBUG` é integral no banco 0, E/S, tokens novos, despachante
-  `B_EXT` e bootstrap SD moram no banco 1, driver SD + texto
-  `COLUMN` no banco 2 e inteiros `CLEAR2`/32 bits no banco 3, com o
-  bloco comum `$FF9F`–`$FFFF` idêntico nos quatro e 27.696 bytes
-  livres nos bancos 1–3. Escrever direto na porta `$0A` fora do
-  gate troca a ROM debaixo do código em execução.
+  endereços nas ROMs; só o destino do `$C003` difere), variáveis de
+  sistema, tabela original de 96 palavras e formatos preservados;
+  os 16 tokens novos ocupam `$E0`–`$EF`. Os 6 vetores avulsos
+  (`$CCB7`, `$D48F`, `$D4D9`, `$DB39`, `$F8A4`, `$FCFD`) são
+  extensão nos mesmos endereços — programa que os usa não roda na
+  original — e o `B_EXT` em `$C14E` é só da B, com detecção pela
+  assinatura `CD A5 FF … C9` (Capítulo 18). Residente, gate de troca
+  de banco e bootstrap do armazenamento reutilizam código morto
+  comprovado: chamar diretamente endereços internos de código morto
+  pode quebrar. Todos os comandos BASIC estão presentes; o `DEBUG`
+  é integral no banco 0, E/S, tokens novos, despachante `B_EXT` e
+  bootstrap do armazenamento moram no banco 1, driver de pendrive +
+  texto `COLUMN`/`INPUT$`/`PUT$` no banco 2 e inteiros
+  `CLEAR2`/32 bits no banco 3, com o bloco comum `$FF9F`–`$FFFF`
+  idêntico nos bancos e os banco 4 boot 64 KiB, bancos 5–31 de reserva segura. Escrever
+  direto na porta `$0A` fora do gate troca a ROM debaixo do código
+  em execução; quem trocar de banco por `OUT $0A` direto tem de
+  voltar ao banco 0 antes de chamar qualquer rotina da ROM.
 - Com inteiros ativos, `POKE` nos vetores `$0070`–`$00CB` ou no
   estado de sistema `$006B`–`$006F`/`$019B`–`$01FA` pode quebrar
-  inteiros, texto ou cartão.
-- Cartão SD: erro de operação não para o BASIC (resultado em
+  inteiros, texto ou pendrive.
+- Pendrive: erro de operação não para o BASIC (resultado em
   `PEEK(240)`/`PEEK(241)`, contador de bytes de 32 bits em
-  `PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)`); operação SD
+  `PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)`); operação de pendrive
   não sequencial fecha os dois arquivos sequenciais antes, exceto
   `LIST` string, `FRE(1)`/`FRE(3)`/`FRE(4)`, `KILL`/`RENAME` e
   `CLEAR2`/`COLUMN`, que preservam os abertos.
 
 ### Esta ROM, em resumo
 
-Imagem `pl48-27c512.bin` (64 KiB, 4 bancos de 16 KiB, CRC32
-`3a025bef`, cristal UART de 1,8432 MHz; por banco: `7480df51`,
-`af548a9c`, `46610326`, `1a076367`): banco 0 principal com `DEBUG`
-integral e os 6 vetores avulsos, banco 1 E/S
-Centronics/RS-232/PS/2 + tokens novos `$E0`–`$EC` + despachante
-`B_EXT` + bootstrap SD, banco 2 driver SD + texto `COLUMN` e banco
+Imagem única `pl48-rom-b-512k.bin` (512 KiB, 32 bancos de 16 KiB na
+flash SST39SF040, CRC32 `b64a04d1`, cristal UART de 11,0592 MHz; por
+banco: 0 `7175128d`, 1 `fc8ac1e9`, 2 `8e6b4d0e`, 3 `1a076367`,
+4 boot 64 KiB, 5–31 reserva segura): banco 0 principal com `DEBUG` integral e os 6
+vetores avulsos, banco 1 E/S Centronics/RS-232/PS/2 + tokens novos
+`$E0`–`$EF` + despachante `B_EXT` + bootstrap do armazenamento,
+banco 2 driver de pendrive + texto `COLUMN`/`INPUT$`/`PUT$` e banco
 3 inteiros `CLEAR2`/32 bits, com o bloco comum `$FF9F`–`$FFFF`
-idêntico nos quatro e 27.696 bytes livres nos bancos 1–3
-(10.462 + 4.464 + 12.770). Para a placa rev C (11,0592 MHz), a
-imagem é `pl48-rom-b.bin`, CRC32 `6c34928f` (bancos `fd39e8b1`,
-`995b84ba`, `46610326`, `1a076367`).
+idêntico nos bancos e livres de 9.286/1.669/12.770 bytes nos bancos
+1/2/3. Latch de banco de 5 bits na porta `$0A` (0–31, reset no
+banco 0).
 Com a PL48 conectada são sempre 48 KiB de RAM, banner
 `MC-1000B CCE COLOR COMPUTER` e `47386 BYTES`; `FRE(0)` sem programa
-vale 47.382 no boot/`COLUMN`/SD e 47.370 com `CLEAR2`. Cartão SD por
+vale 47.382 no boot/`COLUMN`/pendrive e 47.370 com `CLEAR2`;
+`PEEK(256)` = 57 (payloads tipos 1/2/3 residentes). Pendrive por
 `PR#3`/`PR#4` (dois arquivos sequenciais, `INPUT A$,n`), programa,
 matriz e binário com aspas, `TSAVE`, subdiretórios,
-`KILL`/`RENAME`/`COPY`/`MOVE`, `LIST` com filtro e nome exato
-silencioso, `FRE(1)`–`FRE(5)`, `EXIT [N]` e resultado/contadores
-em `PEEK(240)`/`PEEK(241)` e no contador de bytes de 32 bits
-`PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)`; o cartão guarda só
-arquivos do usuário, e
-`CLEAR2`/`COLUMN` ativam de imediato, direto da ROM. RS-232 como
-dispositivo `PR#5` (`PRINT`/`LIST`/`INPUT`), RS-232 e PS/2 por
-`INP`/`OUT` -1/-2 e `WAIT` com timeout em segundos
+`KILL`/`RENAME`/`COPY`/`MOVE`, `FORMAT` real FAT12/16/32 até
+32 GiB, `LIST` com filtro e nome exato silencioso,
+`FRE(1)`–`FRE(5)`, `EXIT [N]` e resultado/contadores em
+`PEEK(240)`/`PEEK(241)` e no contador de bytes de 32 bits
+`PEEK(242)`/`PEEK(243)`/`PEEK(469)`/`PEEK(470)`; o pendrive guarda
+só arquivos do usuário, e `CLEAR2`/`COLUMN` ativam de imediato,
+direto da ROM. RS-232 como dispositivo `PR#5`
+(`PRINT`/`LIST`/`INPUT`), PS/2 em dois modos com `PR#6`, RS-232 e
+PS/2 por `INP`/`OUT` -1/-2 e `WAIT` com timeout em segundos
 (resultado em `PEEK(62)`), Capítulo 16; mailbox como acesso
-avançado, Apêndice F.
+avançado, Apêndice F. Erros por extenso em português
+(`?NOME ERRO EM n`, Apêndice A); `FAST` com teclado rareado 1 em 8
+e espaço sem efeito, `SLOW` com leitura a cada comando e pausa
+breve do espaço, `PEEK(864)` (Capítulo 8).
 
 ## Apêndice D — As 25 correções, uma a uma
 
@@ -4635,9 +4912,9 @@ e patches) está nos documentos da ROM. “Antes” é a ROM original.
 
 | # | Correção | Antes → agora |
 |---:|---|---|
-| 1 | Tecla segurada | congelava o BASIC/LIST → não congela; `INKEY$` novo lê a tecla sem bloquear (base `PEEK(285)`/`PEEK(283)`); ^C quebra sem soltar, ^S pausa, espaço freia |
+| 1 | Tecla segurada | congelava o BASIC/LIST → não congela; `INKEY$` novo lê a tecla sem bloquear e fresco; ^C quebra, ^S pausa; em `FAST` leitura rareada 1 em 8 e espaço sem efeito, em `SLOW` leitura a cada comando e pausa breve do espaço |
 | 2 | Diagonal `PLOT` 45° até x=255 | laço infinito → termina, nos dois sentidos |
-| 3 | `SLOW` | caía no `SET` e dava erro → liga a flag 864; `FAST` desliga |
+| 3 | `SLOW` | caía no `SET` e dava erro → leitura a cada comando e pausa breve do espaço (flag 864 = 1); `FAST` rareia 1 em 8, espaço sem efeito (flag 0) |
 | 4 | `VTAB(n)` | cursor fora da VRAM → linha certa, coluna preservada, 32/80 colunas |
 | 5 | `CHR$(12)` e ^H/^J/^K/^L | cursor não avançava na tela → avança; última célula bipa e fica |
 | 6 | `CHR$(127)` DEL | impresso como caractere → apaga uma célula à esquerda e recua uma |
@@ -4646,9 +4923,9 @@ e patches) está nos documentos da ROM. “Antes” é a ROM original.
 | 9 | Cassete sem validação | cabeçalho inválido carregava ~64 KiB sobre tudo → rejeitado sem escrever; paridade com retry |
 | 10 | Leitura de fita sem timeout | esperava para sempre → timeout ~3,9 s/fase, limites de pulso, mensagem e retry |
 | 11 | Scroll | última linha recebia lixo de além da VRAM → copia certo e limpa a última linha |
-| 12 | Expoente de número | `1E256` = 1 → `?SE ERRO`; `1E-999` = 0; cancelamento legítimo exato |
-| 13 | Literal de string > 255 | comprimento dava a volta (`LEN` 256 = 0) → `?FC ERRO` |
-| 14 | `INPUT` dado inválido | `?SN ERRO` → `?REENTRE DADOS` e pede de novo |
+| 12 | Expoente de número | `1E256` = 1 → `?ESTOURO NUMERICO ERRO`; `1E-999` = 0; cancelamento legítimo exato |
+| 13 | Literal de string > 255 | comprimento dava a volta (`LEN` 256 = 0) → `?FUNCAO INVALIDA ERRO` |
+| 14 | `INPUT` dado inválido | `?SINTAXE ERRO` → `?REENTRE DADOS` e pede de novo |
 | 15 | `SAVE`/`LOAD`/`TLOAD` | retornavam com interrupções desligadas → restauram; jogo entra com `EI` |
 | 16 | Bip/leitura do AY | religavam interrupções sem avisar → preservam o estado do chamador |
 | 17 | IRQ de música × AY | monopolizava o chip → restaura direção das portas combinada aos tons |
@@ -4656,7 +4933,7 @@ e patches) está nos documentos da ROM. “Antes” é a ROM original.
 | 19 | Bip × AY | destruía registradores/sombra → salva e restaura |
 | 20 | Shape/placar/record (código de máquina) | sem limite de VRAM/valor/ponteiro → limites conferidos, fora não escreve |
 | 21 | `SOUND` sem IRQ | travava esperando o canal → descarta a nota; com IRQ, espera com teto ~7,3 s |
-| 22 | `WIDTH` | qualquer valor aceito, quebrava tabulação → valida 1..largura da tela, fora `?PI ERRO` |
+| 22 | `WIDTH` | qualquer valor aceito, quebrava tabulação → valida 1..largura da tela, fora `?PARAMETRO INVALIDO ERRO` |
 | 23 | Inicialização fria | estado parcial (placar/record/tecla aleatórios com RAM suja) → página de sistema zerada, boot limpo |
 | 24 | Warm reset/`EXIT` | não restaurava estado e apagava o programa → restaura tudo e preserva o programa |
 | 25 | Impressora | espera infinita sem impressora → timeout ~1,4 s |
@@ -4678,7 +4955,9 @@ página `$0100`–`$01FF` é estado interno.
 | 62 (`$003E`) | resultado do último `WAIT`: 0 = condição atendida, 1 = timeout; gravado em toda saída do `WAIT`, zerado no boot frio, preservado em reset quente/`DEBUG` (Capítulo 16) |
 | 63 (`$003F`) | área de trabalho (scratch) do `WAIT` com tempo. Não use |
 | 240 (`$00F0`) | resultado/contador único de arquivos: 1 sucesso, 0 falha/não encontrado/timeout; no `LIST` string, entradas que casaram (saturando em 255) ou 1/0 do nome exato; `FRE(1)` grava e `FRE(5)` lê; no `INPUT A$,n`, bytes lidos (Capítulos 14 e 16) |
-| 241 (`$00F1`) | código de erro SD/serial `PR#5` 0–8 (Capítulos 14 e 16) |
+| 241 (`$00F1`) | código de erro de pendrive/serial `PR#5` 0–8 (Capítulos 14 e 16) |
+| 256 (`$0100`) | flag dos payloads numerados, 2 bits por tipo (1 inteiros, 2 gráficos/texto, 3 arquivos/pendrive); nesta ROM vale 57, tudo residente (Capítulo 15) |
+| 257 (`$0101`) | flag interno do tipo 2 ativado por `COLUMN`/`GR6`: 0/1 |
 | 242 (`$00F2`) / 243 (`$00F3`) | contador de bytes de 32 bits compartilhado, 16 bits baixos (leitura, soma/tamanho do `LIST`, bytes livres do `FRE(3)`, tamanho de `COPY`/`MOVE`) |
 | 469 (`$01D5`) / 470 (`$01D6`) | contador de bytes, 16 bits altos — total = `PEEK(242)+256*PEEK(243)+65536*(PEEK(469)+256*PEEK(470))` |
 | 244 (`$00F4`) | flag do bip de tecla: 1 = ligado (`BEEP`), 0 = desligado (`NOBEEP`) |
@@ -4692,13 +4971,13 @@ página `$0100`–`$01FF` é estado interno.
 | 349 (`$015D`) | coluna atual do cursor |
 | 724 (`$02D4`) | resultado da última operação serial/PS/2 (`INP`/`OUT` -1/-2) ou da mailbox: 0 ok, 1 timeout/sem dado, 2 erro/sem ACK (Capítulo 16, Apêndice F) |
 | 725 (`$02D5`) | valor devolvido pela última chamada da mailbox (Apêndice F) |
-| 864 (`$0360`) | flag `FAST` (0) / `SLOW` (1) |
+| 864 (`$0360`) | flag `FAST` (0, teclado rareado 1 em 8, espaço sem efeito) / `SLOW` (1, leitura a cada comando, pausa breve do espaço) |
 | 910 (`$038E`) | coluna interna do `PRINT` (ver resíduo no Capítulo 7) |
 
-Driver SD, texto e inteiros moram na ROM paginada; em RAM ficam só
+Driver de pendrive, texto e inteiros moram na ROM paginada; em RAM ficam só
 estado e buffers de sistema (`$006B`–`$006F`, `$019B`–`$01FA`,
 `$0280`–`$02FF`). Com inteiros ativos, vetores em `$0070`–`$00CB`.
-`FRE(0)` sem programa: 47.382 no boot/`COLUMN`/SD, 47.370 com
+`FRE(0)` sem programa: 47.382 no boot/`COLUMN`/pendrive, 47.370 com
 `CLEAR2`.
 
 
@@ -4773,7 +5052,7 @@ reinicializa na próxima chamada.
 
 ---
 
-*Fim do Manual do BASIC MC-1000B (ROM MC-1000B paginada de 64 KiB, expansão PL48 com cartão SD).
+*Fim do Manual do BASIC MC-1000B (ROM MC-1000B paginada de 512 KiB/32 bancos na flash SST39SF040, expansão PL48 com pendrive).
 Estrutura e cobertura a partir do Manual de Instruções e BASIC da CCE
 (1985), transcrição em
 <https://sites.google.com/site/ccemc1000/manual-do-basic>;

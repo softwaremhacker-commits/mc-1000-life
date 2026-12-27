@@ -1,6 +1,12 @@
 # EMU1000 — Manual de Utilização
 
-**EMU1000, versão 0.01 — Marcelo Coelho Silva**
+**EMU1000, versão 0.02 entregue (0.04 local em preparação)**
+
+Preparado por Marcelo Coelho Silva.
+
+A versão entregue é a **0.02**; a simulação da PL48 vigente
+(pendrive e flash de 512 KiB/32 bancos) descrita neste manual é a
+da **0.04 local em preparação**, ainda não entregue.
 
 Simulador do CCE MC-1000 para Windows 32 bits. A tela de abertura,
 o título da janela e o menu **Ajuda → Sobre** mostram o nome do
@@ -79,23 +85,34 @@ expansão; a PL48 tem precedência).
 
 ### PL48 — placa do projeto
 
-Com a PL48 ligada, a máquina roda a **ROM B paginada** (4 bancos
-de 16 KiB, latch na porta `$0A`) com **48 KiB** de RAM. Sem a
-PL48, ROM A e 16 KiB (ou EM1000). Simulado conforme o projeto
+Com a PL48 ligada, a máquina roda a **ROM B paginada** (na 0.04
+local: flash SST39SF040 de 512 KiB, 32 bancos de 16 KiB, latch de
+5 bits na porta `$0A`, imagem `pl48-rom-b-512k.bin`; imagem de
+64 KiB é aceita e espelhada nos 32 bancos) com **48 KiB** de RAM.
+Sem a PL48, ROM A e 16 KiB (ou EM1000). Simulado conforme o projeto
 vigente:
 
-- **SD via CH376** (portas `$08`/`$09`) a partir da pasta `sd`:
-  `SAVE "NOME"`/`LOAD "NOME"`, `PR#3`/`PR#4` com `PRINT`/`LIST`/
-  `INPUT`/`INPUT A$,n`/`EXIT`, diretórios, `LIST ""`, `TLOAD
-  "JOGO.BIN"`, `TSAVE "NOME",endereço,tamanho`, resultado em
+- **Pendrive USB via CH376S** (portas `$08`/`$09`, modo host USB;
+  0.04 local): o meio é o arquivo-imagem `pendrive/pendrive.img`
+  (setores de 512 B, FAT real dentro; criado virgem com 512 MiB na
+  primeira vez — formate com o `FORMAT` da ROM B ou com o Format
+  Pendrive): `SAVE "NOME"`/`LOAD "NOME"`, `PR#3`/`PR#4` com
+  `PRINT`/`LIST`/`INPUT`/`INPUT A$,n`/`EXIT`, diretórios,
+  `LIST ""`, `KILL`/`RENAME`/`COPY`/`MOVE`, `FORMAT` real
+  FAT12/16/32 até 32 GiB, `TLOAD "JOGO.BIN"`,
+  `TSAVE "NOME",endereço,tamanho`, resultado em
   `PEEK(240)`–`PEEK(243)`. Divergências declaradas em relação ao
   chip: apagar diretório apaga recursivamente, diretórios
   intermediários são criados, nomes inválidos são rejeitados e
-  nomes longos do Windows são truncados na enumeração.
+  nomes longos são truncados na enumeração.
 - **PS/2** (porta `$0B`, bit a bit DATA/CLK): teclado USB do
   Windows como teclado PS/2 (capítulo 2), `INP(-2)`/`OUT -2`,
   `WAIT -2`, detecção e editor PS/2 da ROM B, LEDs na barra de
-  estado. Mouse PS/2 não é simulado (a ROM também não o lê).
+  estado. Na ROM B vigente são dois modos: teclado detectado ao
+  ligar/reset funciona como o teclado do MC-1000 (e o `PR#6`
+  responde `?RECURSO INDISPONIVEL ERRO`); sem teclado, a porta é só
+  comunicação, com o seletor `PR#6`. Mouse PS/2 não é simulado (a
+  ROM também não o lê).
 - **Centronics** (portas `$0C`/`$0D`): `PR#1`/`PR#2` saem para a
   impressora do Windows ou `impressora.txt`, como na IP1000.
 - **RS-232** (UART 16C550 indexada, portas `$0E`/`$0F`): ligada à
@@ -106,8 +123,11 @@ vigente:
   primeira ativação). Sem porta escolhida, a saída é descartada e
   a entrada fica vazia — o BASIC não trava.
 - `CLEAR2`, `COLUMN 80`/`COLUMN 32`, `DEBUG`, `BEEP`/`NOBEEP`,
-  `CIRCLE`, `GR6`/`COLOR2`/`HGR2` e `TSAVE` funcionam como nas
-  ROMs vigentes, porque quem executa é a própria ROM B.
+  `CIRCLE`, `GR6`/`COLOR2`/`HGR2`, `TSAVE`, `INPUT$`/`PUT$` (após
+  `COLUMN`/`GR6`), `FORMAT`, `PRINT`/`HOME` na grade em gráfico,
+  erros por extenso em português e `FAST`/`SLOW` (rareamento 1 em
+  8 / pausa breve do espaço, `PEEK(864)`) funcionam como nas ROMs
+  vigentes, porque quem executa é a própria ROM B.
 
 ## 4. Vídeo e som
 
@@ -176,14 +196,11 @@ Duas limpezas declaradas do player:
 
 ## 6. Compatibilidades declaradas do simulador
 
-A ROM B incluída (`rom-b/pl48-27c512.bin`, CRC32 `94933eb8`) já
-traz corrigidos o GETKEY da mailbox de E/S (grava `IOFUNC=$FF`
-antes de ler a tecla e inicializa a mailbox no boot frio, sem
-depender da RAM ao ligar), a escrita da linha de varredura do
-teclado no AY (atômica frente à IRQ de música) e a janela de
-calibração de cassete (pulso curto aceito de 16 a 39 contagens,
-de modo que a fita na velocidade nominal do `SAVE` carrega sem
-ajuste de velocidade). O simulador não contorna nenhum desses
+A ROM B incluída na 0.04 local é a imagem da PL48
+(`rom-b/pl48-rom-b-512k.bin`, 512 KiB/32 bancos), com o GETKEY da
+mailbox de E/S, a escrita da linha de
+varredura do teclado no AY e a janela de calibração de cassete
+corrigidos na própria ROM. O simulador não contorna nenhum desses
 pontos para a ROM B.
 
 Restam duas ajudas declaradas, para a ROM A e para sequências AY
@@ -211,14 +228,15 @@ do usuário, sem alterar as imagens das ROMs:
   áudio).
 - Vídeo: fonte própria, cores/semigráficos aproximados, sem
   artefatos de RF/NTSC. Som AY aproximado.
-- CH376: divergências listadas no capítulo 3. PS/2: sem mouse,
+- CH376S: divergências listadas no capítulo 3. PS/2: sem mouse,
   LEDs só na barra de estado.
 - A velocidade de play da fita é ajustada (capítulo 5); fora isso,
   a temporização é a do hardware.
 - Projeto teórico, sem teste em hardware MC-1000 real; a validação
   foi por testes automatizados do simulador (boot A/B, BASIC,
   fita INT32/Freeway, gravação e recarga de programa, EM1000,
-  IP1000, SD, Centronics, PR#5, INP/OUT −1/−2, WAIT, CLEAR2 e
+  IP1000, pendrive, Centronics, PR#5/PR#6, INP/OUT −1/−2, WAIT,
+  FORMAT, CLEAR2 e
   COLUMN na ROM B).
 
 ## 8. Solução de problemas
@@ -240,4 +258,4 @@ do usuário, sem alterar as imagens das ROMs:
 - **Sem som**: menu **Som → Som ligado** e volume; confira a saída
   de áudio padrão do Windows.
 - **Programa sumiu ao alternar expansão**: é o reset frio
-  esperado; salve antes (fita ou SD) se for alternar.
+  esperado; salve antes (fita ou pendrive) se for alternar.
