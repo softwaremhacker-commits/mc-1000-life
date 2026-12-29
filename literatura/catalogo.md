@@ -40,3 +40,11 @@ Preparado por Marcelo Coelho Silva
 - Em preparação: nenhuma.
 - PDFs: gerados a partir das fontes em `obras/` e distribuídos como
   anexos de Release.
+
+## FORTH (29/12/2026)
+
+| # | Título | Gênero | Estado |
+|---|---|---|---|
+| 17 | Começando no MCS-FORTH | Manual de FORTH p/ ROMs B/C | **Pronta** — fonte em `obras/`, PDF gerado |
+| 18 | Referência de Palavras do MCS-FORTH | Glossário | **Pronta** — fonte em `obras/`, PDF gerado |
+| 19 | Pensar em FORTH | Tradução de Thinking Forth (Leo Brodie), CC BY-NC-SA 2.0, notas MCS-FORTH | **Pronta** — fonte em `obras/`, PDF gerado |
