@@ -10,9 +10,9 @@ esteja em `$D542`. A tabela jumper ampliada da ROM A é mantida:
 sequência em `$C063–$C072`, com as convenções da A.
 
 Imagem vigente na
-[release v0.07](https://github.com/softwaremhacker-commits/mc-1000-life/releases/tag/v0.07):
-`mc1000t-16k.bin`, 16.384 B, CRC32 `b909b304`
-(`MC1000_ROM_T.zip`, 13.646 B, CRC32 `eaecddfb`).
+[release v0.08](https://github.com/softwaremhacker-commits/mc-1000-life/releases/tag/v0.08):
+`MC1000_ROM_T.bin`, 16.384 B, CRC32 `b909b304`
+(`MC1000_ROM_T.zip`, 13.642 B, CRC32 `98bfd181`).
 
 Os comandos novos `CIRCLE`, `COLOR2` e `HGR2` dão `?FC` até o
 `GR6` residente habilitar a escrita gráfica — na T não há
@@ -23,7 +23,7 @@ de comandos é rareada 1 em 8.
 Documentos nesta pasta:
 
 - `manuais/manual-basic-mc1000t.md` — manual do BASIC da ROM T
-  (também como asset da release v0.07).
+  (também como asset da release v0.08).
 - `CONTRATO.md` — contrato de comportamento vigente da ROM T.
 
 Preparado por Marcelo Coelho Silva.

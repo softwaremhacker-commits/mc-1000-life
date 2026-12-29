@@ -2,22 +2,22 @@
 
 Projetos de Marcelo Coelho Silva para o CCE MC-1000, reunidos em um único repositório.
 
-## ROMs — release v0.07
+## ROMs — release v0.08
 
 As imagens vigentes das ROMs A, B, C e T, as fitas de payload da
 ROM A e os manuais em PDF estão na
-[release v0.07](https://github.com/softwaremhacker-commits/mc-1000-life/releases/tag/v0.07)
-(rodada de 27/12/2026):
+[release v0.08](https://github.com/softwaremhacker-commits/mc-1000-life/releases/tag/v0.08)
+(rodada de 28/12/2026):
 
 - **ROM A** — `MC1000_ROM_A.zip`, 13.771 B, CRC32 `83f54f8e`
-  (binário de 16 KiB: `mc1000a-coluna-sem-usr-16k.bin`, CRC32
+  (binário de 16 KiB: `MC1000_ROM_A.bin`, CRC32
   `c4ae2b2b`).
-- **ROM B** — `pl48-rom-b-512k.bin`, 524.288 B, CRC32 `b64a04d1`
+- **ROM B** — `MC1000_ROM_B.bin`, 524.288 B, CRC32 `5074894d`
   (flash de 512 KiB da PL48).
-- **ROM C** — `mc1000c-512k.bin`, 524.288 B, CRC32 `5373d16b`
+- **ROM C** — `MC1000_ROM_C.bin`, 524.288 B, CRC32 `6b6236da`
   (flash de 512 KiB da PEN1000).
-- **ROM T** — `mc1000t-16k.bin`, 16.384 B, CRC32 `b909b304`
-  (`MC1000_ROM_T.zip`, CRC32 `eaecddfb`).
+- **ROM T** — `MC1000_ROM_T.bin`, 16.384 B, CRC32 `b909b304`
+  (`MC1000_ROM_T.zip`, 13.642 B, CRC32 `98bfd181`).
 
 As ROMs A, B e C têm as mesmas instruções BASIC (mesmos tokens,
 sintaxe e semântica), com limitações só em função do hardware; a
@@ -28,13 +28,13 @@ somente algumas instruções novas.
 
 ## Projetos
 
-- **rom-a/** — MC-1000A: ROM interna corrigida e ampliada (16 KiB, fita), com gráficos, `CIRCLE`, `BEEP`/`NOBEEP`, `INKEY$`, inteiros exatos via `CLEAR2` e modos de texto via `COLUMN`, sem sacrificar comandos originais. Manuais em `rom-a/manuais/`; imagem vigente na release v0.07 (acima).
+- **rom-a/** — MC-1000A: ROM interna corrigida e ampliada (16 KiB, fita), com gráficos, `CIRCLE`, `BEEP`/`NOBEEP`, `INKEY$`, inteiros exatos via `CLEAR2` e modos de texto via `COLUMN`, sem sacrificar comandos originais. Manuais em `rom-a/manuais/`; imagem vigente na release v0.08 (acima).
 
-- **rom-b/** — MC-1000B: ROM da PL48 na flash de 512 KiB (32 bancos), totalmente compatível com software da ROM A, com pendrive e tudo residente nas páginas da flash. Manuais em `rom-b/manuais/`; imagem vigente na release v0.07 (acima).
+- **rom-b/** — MC-1000B: ROM da PL48 na flash de 512 KiB (32 bancos), totalmente compatível com software da ROM A, com pendrive e tudo residente nas páginas da flash. Manuais em `rom-b/manuais/`; imagem vigente na release v0.08 (acima).
 
-- **rom-c/** — MC-1000C: ROM da PEN1000, residente na flash de 512 KiB da placa externa de pendrive, que assume o lugar da ROM interna ao ligar. Manual em `rom-c/manuais/MANUAL-ROM-C-PEN1000.md`; imagem vigente na release v0.07 (acima).
+- **rom-c/** — MC-1000C: ROM da PEN1000, residente na flash de 512 KiB da placa externa de pendrive, que assume o lugar da ROM interna ao ligar. Manual em `rom-c/manuais/MANUAL-ROM-C-PEN1000.md`; imagem vigente na release v0.08 (acima).
 
-- **rom-t/** — MC-1000T (Turbo): ROM A otimizada de 16 KiB, sem payload. Manual em `rom-t/manuais/manual-basic-mc1000t.md` e contrato em `rom-t/CONTRATO.md`; imagem vigente na release v0.07 (acima).
+- **rom-t/** — MC-1000T (Turbo): ROM A otimizada de 16 KiB, sem payload. Manual em `rom-t/manuais/manual-basic-mc1000t.md` e contrato em `rom-t/CONTRATO.md`; imagem vigente na release v0.08 (acima).
 
 - **roms/** — referência comum das ROMs: rotinas fixas e variáveis do sistema em `roms/rotinas-e-variaveis-rom-mc1000.md`.
 
@@ -48,6 +48,6 @@ somente algumas instruções novas.
 
 - **literatura/** — Coleção de obras novas e originais para o MC-1000 com a ROM A: manuais e curso de BASIC, dicionário de comandos, coletâneas de jogos e programas, aplicações, desenhos e cursos de Assembly/linguagem de máquina Z80, com fontes editáveis e PDFs em Release.
 
-Cada pasta traz fontes, manuais e anexos do respectivo projeto; as imagens vigentes das ROMs ficam na release v0.07.
+Cada pasta traz fontes, manuais e anexos do respectivo projeto; as imagens vigentes das ROMs ficam na release v0.08.
 
 Preparado por Marcelo Coelho Silva.

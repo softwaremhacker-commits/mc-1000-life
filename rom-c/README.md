@@ -8,8 +8,8 @@ instruções expandidas e comandos de arquivo); o pendrive guarda
 só os arquivos.
 
 Imagem vigente na
-[release v0.07](https://github.com/softwaremhacker-commits/mc-1000-life/releases/tag/v0.07):
-`mc1000c-512k.bin`, 524.288 B, CRC32 `5373d16b`.
+[release v0.08](https://github.com/softwaremhacker-commits/mc-1000-life/releases/tag/v0.08):
+`MC1000_ROM_C.bin`, 524.288 B, CRC32 `6b6236da`.
 
 As ROMs A, B e C têm as mesmas instruções BASIC (mesmos tokens,
 sintaxe e semântica), com limitações só em função do hardware, e
@@ -20,6 +20,6 @@ escrita gráfica ser habilitada pelo `COLUMN` ou pelo `GR6`
 (estado em `GFXACT`, lido por `PEEK(257)`).
 
 Manual: `manuais/MANUAL-ROM-C-PEN1000.md` (também como asset da
-release v0.07).
+release v0.08).
 
 Preparado por Marcelo Coelho Silva.
